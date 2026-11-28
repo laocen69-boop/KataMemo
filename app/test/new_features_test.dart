@@ -250,9 +250,9 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('文章生词高亮阅读'), findsOneWidget);
+      expect(find.text('文章精读'), findsOneWidget);
       expect(find.textContaining('词汇覆盖率'), findsOneWidget);
-      expect(find.text('换一篇'), findsOneWidget);
+      expect(find.byTooltip('返回阅读列表'), findsOneWidget);
       await tester.runAsync(() => db.close());
     });
   });

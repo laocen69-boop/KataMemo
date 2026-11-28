@@ -29,6 +29,7 @@ import '../telemetry.dart' show TelemetryService, kTranslateEndpoint;
 import '../text_reader.dart';
 import '../theme/k_colors.dart';
 import '../widgets/kata_coach_tour.dart';
+import '../widgets/segmented_pill_bar.dart';
 import '../version.dart' show kAiChat;
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/ai_widgets.dart' show AiContextHub;
@@ -878,23 +879,20 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
           child: CoachAnchor(
             id: 'reader.tabs',
-            child: _SegmentedPillBar(
-              selectedIndex: _hubTab,
+            child: SegmentedPillBar(
+              padding: EdgeInsets.zero,
+              activeIndex: _hubTab,
               onChanged: (i) => setState(() => _hubTab = i),
-              items: [
-                const _PillTabItem(
-                  label: '精读库',
-                  icon: Icons.menu_book_rounded,
-                ),
-                const _PillTabItem(
-                  label: '自由粘贴',
-                  icon: Icons.content_paste_go_rounded,
-                ),
-                _PillTabItem(
-                  label: '最近阅读',
-                  icon: Icons.history_rounded,
-                  badge: _history.isEmpty ? null : '${_history.length}',
-                ),
+              labels: const ['精读库', '自由粘贴', '最近阅读'],
+              icons: const [
+                Icons.menu_book_rounded,
+                Icons.content_paste_go_rounded,
+                Icons.history_rounded,
+              ],
+              badgeTexts: [
+                null,
+                null,
+                _history.isEmpty ? null : '${_history.length}',
               ],
             ),
           ),
@@ -1570,17 +1568,13 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                   const SizedBox(width: 12),
                   SizedBox(
                     width: 158,
-                    child: _SegmentedPillBar(
+                    child: SegmentedPillBar(
+                      padding: EdgeInsets.zero,
                       compact: true,
-                      selectedIndex: _viewTab,
+                      activeIndex: _viewTab,
                       onChanged: (i) => setState(() => _viewTab = i),
-                      items: [
-                        const _PillTabItem(label: '原文'),
-                        _PillTabItem(
-                          label: '清单',
-                          badge: '${unknownCards.length}',
-                        ),
-                      ],
+                      labels: const ['原文', '清单'],
+                      badgeTexts: [null, '${unknownCards.length}'],
                     ),
                   ),
                 ],
@@ -2060,131 +2054,6 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   }
 }
 
-class _PillTabItem {
-  final String label;
-  final IconData? icon;
-  final String? badge;
-
-  const _PillTabItem({
-    required this.label,
-    this.icon,
-    this.badge,
-  });
-}
-
-class _SegmentedPillBar extends StatelessWidget {
-  final List<_PillTabItem> items;
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
-  final bool compact;
-
-  const _SegmentedPillBar({
-    required this.items,
-    required this.selectedIndex,
-    required this.onChanged,
-    this.compact = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: EdgeInsets.all(compact ? 2.5 : 3.5),
-      decoration: BoxDecoration(
-        color: dark ? k.surface : k.line.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(compact ? 10 : 13),
-        border: Border.all(
-          color: k.line.withValues(alpha: dark ? 0.7 : 0.45),
-          width: 0.6,
-        ),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.symmetric(
-                    vertical: compact ? 5 : 7,
-                    horizontal: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: i == selectedIndex
-                        ? (dark ? k.tint : k.surface)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(compact ? 8 : 10),
-                    boxShadow: i == selectedIndex && !dark
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 6,
-                              offset: const Offset(0, 1.5),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (items[i].icon != null) ...[
-                        Icon(
-                          items[i].icon,
-                          size: compact ? 13 : 15,
-                          color: i == selectedIndex ? k.deep : k.t2,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      Flexible(
-                        child: Text(
-                          items[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: compact ? 12 : 13,
-                            fontWeight: i == selectedIndex
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: i == selectedIndex ? k.deep : k.t2,
-                          ),
-                        ),
-                      ),
-                      if (items[i].badge != null) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 0.5),
-                          decoration: BoxDecoration(
-                            color: i == selectedIndex
-                                ? k.brand.withValues(alpha: 0.14)
-                                : k.line.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            items[i].badge!,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: i == selectedIndex ? k.deep : k.t2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class _FontSizePill extends StatelessWidget {
   final bool canDecrease;

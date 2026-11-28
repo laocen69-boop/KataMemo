@@ -117,4 +117,66 @@ void main() {
 
     await tester.runAsync(() => app.db.close());
   });
+
+  testWidgets('关闭自动指引后，手动 requestReplay 仍可通过 maybeStart 强触发，且无悬空锚点',
+      (tester) async {
+    final ids = [
+      for (final t in kCoachTours)
+        for (final s in t.steps) s.anchorId,
+    ];
+    expect(ids, everyElement(isNotEmpty));
+    expect(ids, isNot(contains('study.actions')));
+    expect(ids, isNot(contains('reader.toolbar')));
+
+    final app = (await tester.runAsync(seedApp))!;
+    await tester.runAsync(() => CoachTourController.markSeen(app.db, 'core'));
+    await tester.runAsync(() => CoachTourController.setAutoEnabled(app.db, false));
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: app,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const CoachAnchor(
+                  id: 'core.today',
+                  child: SizedBox(width: 200, height: 60, child: Text('今日卡片')),
+                ),
+                Builder(
+                  builder: (ctx) => ElevatedButton(
+                    onPressed: () {
+                      CoachTourController.requestReplay('core');
+                      CoachTourController.maybeStart(
+                        ctx,
+                        'core',
+                        delay: Duration.zero,
+                      );
+                    },
+                    child: const Text('手动重看'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('手动重看'));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('kata_coach_card')), findsOneWidget);
+
+    await tester.tap(find.text('知道了'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    expect(find.byKey(const ValueKey('kata_coach_card')), findsNothing);
+
+    await tester.runAsync(() => app.db.close());
+  });
 }

@@ -62,8 +62,9 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
     final app = context.read<AppState>();
     final full = await app.db.aiChatGet(c.id);
     await app.db.aiChatDelete(c.id);
+    if (!mounted) return;
     setState(() => _rows = [for (final r in _rows ?? const <AiConvSummary>[]) if (r.id != c.id) r]);
-    if (!mounted || full == null) return;
+    if (full == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(

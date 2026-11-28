@@ -290,6 +290,7 @@ class _HomeShellState extends State<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (i == 0) CoachTourController.maybeStart(context, 'study');
+      if (i == 1) CoachTourController.maybeStart(context, 'core');
       if (i == 2) CoachTourController.maybeStart(context, 'tools');
       if (i == 3) CoachTourController.maybeStart(context, 'stats');
     });

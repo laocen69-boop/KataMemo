@@ -156,19 +156,13 @@ final List<CoachTourDef> kCoachTours = [
         anchorId: 'study.card',
         titleBuilder: (_) => '正面看词 · 点击翻面',
         descriptionBuilder: (_) =>
-            '先回忆词义与读音，轻点卡片或按空格/回车翻面查看完整释义、例句与派生词。',
+            '先回忆词义与读音，轻点卡片或按空格/回车翻面查看完整释义、例句，并可使用助记、编辑与 AI 讲词。',
       ),
       CoachStepSpec(
         anchorId: 'study.ratings',
         titleBuilder: (_) => '如实评分 · FSRS-6 智能排期',
         descriptionBuilder: (_) =>
             '根据回忆难易选择「困难 / 模糊 / 记得 / 轻松」，算法会自动计算最佳复习间隔；右滑可撤销上一张。',
-      ),
-      CoachStepSpec(
-        anchorId: 'study.actions',
-        titleBuilder: (_) => '助记 · 编辑 · AI 讲词',
-        descriptionBuilder: (_) =>
-            '翻面后可随时写助记、编辑词条，或直接点 ✨ 让 AI 结合当前词给出例句与用法辨析。',
       ),
     ],
   ),
@@ -212,13 +206,7 @@ final List<CoachTourDef> kCoachTours = [
         anchorId: 'reader.articles',
         titleBuilder: (_) => '分级文章与外部新闻入口',
         descriptionBuilder: (_) =>
-            '卡片标注了当前文章的已掌握比例，点击进入精读；下方还附带印尼语主流新闻网站直达入口。',
-      ),
-      CoachStepSpec(
-        anchorId: 'reader.toolbar',
-        titleBuilder: (_) => '高亮过滤 · 译文 · 字号调节',
-        descriptionBuilder: (_) =>
-            '进入文章后，可一键切换只看生词、纯净模式、双语对照译文与字号大小；点任意单词都能即时查义与加卡。',
+            '卡片标注了当前文章的已掌握比例，点击进入精读（支持生词高亮、译文对照与字号调节）；下方还附带印尼语主流新闻网站直达入口。',
       ),
     ],
   ),
@@ -279,6 +267,12 @@ class CoachTourController {
   static bool autoTriggerEnabledInTests = false;
 
   static bool _showing = false;
+  static final Set<String> _pendingForced = <String>{};
+
+  /// 标记某模块为手动重看：下一次进入对应页面时忽略自动开关与已读状态强制播放一次。
+  static void requestReplay(String tourId) {
+    _pendingForced.add(tourId);
+  }
 
   static bool get _isTestEnv =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -371,14 +365,15 @@ class CoachTourController {
     Duration delay = const Duration(milliseconds: 360),
   }) async {
     if (_showing) return false;
-    if (_isTestEnv && !autoTriggerEnabledInTests) return false;
+    final forced = _pendingForced.remove(tourId);
+    if (!forced && _isTestEnv && !autoTriggerEnabledInTests) return false;
     final tour = tourById(tourId);
     if (tour == null) return false;
 
     final app = context.read<AppState>();
     if (!app.ready) return false;
     final st = await loadState(app.db);
-    if (!st.auto || st.seen.contains(tourId)) return false;
+    if (!forced && (!st.auto || st.seen.contains(tourId))) return false;
 
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);

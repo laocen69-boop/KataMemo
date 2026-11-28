@@ -9,10 +9,13 @@ class SegmentedPillBar extends StatelessWidget {
   final List<String> labels;
   final ValueChanged<int> onChanged;
   final List<int?>? badges;
+  final List<String?>? badgeTexts;
+  final List<IconData?>? icons;
   final List<Key?>? itemKeys;
   final EdgeInsetsGeometry padding;
   final double fontSize;
   final double verticalPadding;
+  final bool compact;
 
   const SegmentedPillBar({
     super.key,
@@ -20,22 +23,28 @@ class SegmentedPillBar extends StatelessWidget {
     required this.labels,
     required this.onChanged,
     this.badges,
+    this.badgeTexts,
+    this.icons,
     this.itemKeys,
     this.padding = const EdgeInsets.fromLTRB(14, 2, 14, 8),
     this.fontSize = 13,
     this.verticalPadding = 7,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
+    final effectiveFontSize = compact && fontSize == 13 ? 12.0 : fontSize;
+    final effectiveVerticalPadding =
+        compact && verticalPadding == 7 ? 5.0 : verticalPadding;
     return Padding(
       padding: padding,
       child: Container(
-        padding: const EdgeInsets.all(3),
+        padding: EdgeInsets.all(compact ? 2.5 : 3),
         decoration: BoxDecoration(
           color: context.k.nFaint2.withValues(alpha: 0.11),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(compact ? 10 : 12),
         ),
         child: Row(
           children: [
@@ -50,12 +59,15 @@ class SegmentedPillBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     curve: Curves.easeOut,
-                    padding: EdgeInsets.symmetric(vertical: verticalPadding),
+                    padding: EdgeInsets.symmetric(
+                      vertical: effectiveVerticalPadding,
+                      horizontal: compact ? 6 : 0,
+                    ),
                     decoration: BoxDecoration(
                       color: i == activeIndex
                           ? context.k.surface
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(compact ? 8 : 9),
                       boxShadow: i == activeIndex && isLight
                           ? [
                               BoxShadow(
@@ -71,6 +83,18 @@ class SegmentedPillBar extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (icons != null &&
+                            i < icons!.length &&
+                            icons![i] != null) ...[
+                          Icon(
+                            icons![i],
+                            size: compact ? 13 : 15,
+                            color: i == activeIndex
+                                ? context.k.deep
+                                : context.k.nT2,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
                         Flexible(
                           child: Text(
                             labels[i],
@@ -78,7 +102,7 @@ class SegmentedPillBar extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: fontSize,
+                              fontSize: effectiveFontSize,
                               fontWeight: i == activeIndex
                                   ? FontWeight.w700
                                   : FontWeight.w600,
@@ -88,9 +112,12 @@ class SegmentedPillBar extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (badges != null &&
-                            i < badges!.length &&
-                            badges![i] != null) ...[
+                        if ((badgeTexts != null &&
+                                i < badgeTexts!.length &&
+                                badgeTexts![i] != null) ||
+                            (badges != null &&
+                                i < badges!.length &&
+                                badges![i] != null)) ...[
                           const SizedBox(width: 5),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -100,9 +127,13 @@ class SegmentedPillBar extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${badges![i]}',
+                              badgeTexts != null &&
+                                      i < badgeTexts!.length &&
+                                      badgeTexts![i] != null
+                                  ? badgeTexts![i]!
+                                  : '${badges![i]}',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: compact ? 10 : 11,
                                 fontWeight: FontWeight.w600,
                                 color: context.k.catDeep,
                               ),

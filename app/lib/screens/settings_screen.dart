@@ -450,6 +450,7 @@ class _CoachTourManagerSheetState extends State<_CoachTourManagerSheet> {
   Future<void> _replay(CoachTourDef tour) async {
     final db = context.read<AppState>().db;
     await CoachTourController.resetOne(db, tour.id);
+    CoachTourController.requestReplay(tour.id);
     if (!mounted) return;
     setState(() => _seen = {..._seen}..remove(tour.id));
     final tabIdx = switch (tour.id) {
