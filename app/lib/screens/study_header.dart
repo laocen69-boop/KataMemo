@@ -11,9 +11,27 @@ extension _StudyHeader on _StudyScreenState {
       {required bool spelling}) {
     final zh2id = app.studyMode == 'zh2id';
     final promptFront = spelling && !_flipped;
+    final pCtx = app.resolvePriorityContext(card);
+    final senseRes = pCtx.book != null && card.zhClean != null
+        ? resolveSenseHighlight(
+            card: card,
+            book: pCtx.book,
+            enableHighlight: app.smartSenseOn,
+          )
+        : null;
+    final exRes = pCtx.book != null
+        ? prioritizeExamplesForBook(
+            card.examples,
+            card: card,
+            book: pCtx.book,
+            enabled: app.smartSenseOn,
+          )
+        : null;
+    final prioritizedZh =
+        (senseRes != null && senseRes.reordered) ? senseRes.fullText : card.zhClean;
     final mainText = promptFront
         ? null
-        : (zh2id && !_flipped ? (card.zhClean ?? card.word) : card.word);
+        : (zh2id && !_flipped ? (prioritizedZh ?? card.word) : card.word);
     final showPhonetic = !zh2id || _flipped;
 
     final kbbiOn =
@@ -23,14 +41,23 @@ extension _StudyHeader on _StudyScreenState {
         : (_flipped
             ? (kbbiOn
                 ? _kbbiStripText(card)
-                : (card.zhClean == null
+                : (prioritizedZh == null
                     ? (kKbbiLocal ? '（暂无中文释义，见下方 KBBI 释义）' : '（暂无中文释义）')
-
-                    : (card.zhPosLabeled ??
-                        (card.posCodePrefix != null
-                            ? '${card.posCodePrefix}. ${card.zhClean}'
-                            : card.zhClean!))))
+                    : (senseRes != null && senseRes.reordered
+                        ? (card.posCodePrefix != null
+                            ? '${card.posCodePrefix}. $prioritizedZh'
+                            : prioritizedZh)
+                        : (card.zhPosLabeled ??
+                            (card.posCodePrefix != null
+                                ? '${card.posCodePrefix}. ${card.zhClean}'
+                                : card.zhClean!)))))
             : null);
+    final showPriorityBanner = _flipped &&
+        !kbbiOn &&
+        pCtx.book != null &&
+        ((senseRes?.reordered ?? false) ||
+            (exRes?.reordered ?? false) ||
+            (senseRes?.hasHighlight ?? false));
 
     final bool canToggleKbbi =
         _flipped && (!kKbbiLocal || card.senses.isNotEmpty);
@@ -362,6 +389,17 @@ extension _StudyHeader on _StudyScreenState {
                             child: stripBody,
                           )
                         : stripBody,
+                  ),
+                ),
+
+              if (showPriorityBanner)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 14, 4),
+                  child: ContextPriorityBanner(
+                    bookName: pCtx.book!.name,
+                    fromPlanSource: pCtx.fromPlanSource,
+                    onDisable: () => disableSmartSenseWithUndo(context, app),
+                    margin: const EdgeInsets.only(top: 2),
                   ),
                 ),
 

@@ -233,7 +233,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('profile-writing')));
+      await tester.tap(navLabel('工具'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump();
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('tools-writing')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -244,15 +251,20 @@ void main() {
     expect(find.text('写作'), findsWidgets);
     await tester.pageBack();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
 
-    final tileTitle = find.byWidgetPredicate(
-        (w) => w is Text && w.data == '语法' && w.style?.fontSize != 10.5);
-    expect(tileTitle, findsOneWidget);
-    await tester.tap(tileTitle);
-    await tester.pump();
-    final selected = tester.widget<Text>(navLabel('语法'));
-    expect(selected.style!.color, KColors.light.brand);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('tools-grammar')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await tester.pump();
+    });
+    final grammarHubs =
+        tester.widgetList<GrammarHubScreen>(find.byType(GrammarHubScreen));
+    expect(grammarHubs.any((h) => !h.writing), isTrue);
+    expect(find.text('语法'), findsWidgets);
 
     await tester.pump(const Duration(milliseconds: 200));
   });

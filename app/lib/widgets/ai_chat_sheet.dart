@@ -1308,59 +1308,67 @@ class _AiChatSheetState extends State<AiChatSheet> {
               ),
             ],
           ),
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  key: const ValueKey('ai.header.status'),
-                  onTap: () => openAiSettings(context),
-                  child: Row(
-                    children: [
-                      AiProviderAvatar(provider: cfg.provider, size: 18),
-                      const SizedBox(width: 5),
-                      AiStatusPill(status: app.aiStatus, configured: cfg.ready),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          cfg.ready ? cfg.model : cfg.provider.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: k.t3),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: k.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: k.line.withValues(alpha: 0.75), width: 0.6),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    key: const ValueKey('ai.header.status'),
+                    onTap: () => openAiSettings(context),
+                    child: Row(
+                      children: [
+                        AiProviderAvatar(provider: cfg.provider, size: 18),
+                        const SizedBox(width: 5),
+                        AiStatusPill(status: app.aiStatus, configured: cfg.ready),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            cfg.ready ? cfg.model : cfg.provider.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: k.t3),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-
-              TextButton.icon(
-                key: const ValueKey('ai.history'),
-                onPressed: _busy ? null : _openHistory,
-                style: TextButton.styleFrom(
-                  foregroundColor: k.t2,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 34),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                TextButton.icon(
+                  key: const ValueKey('ai.history'),
+                  onPressed: _busy ? null : _openHistory,
+                  style: TextButton.styleFrom(
+                    foregroundColor: k.t2,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.history, size: 18),
+                  label: const Text('历史', style: TextStyle(fontSize: 12)),
                 ),
-                icon: const Icon(Icons.history, size: 19),
-                label: const Text('历史', style: TextStyle(fontSize: 12)),
-              ),
-              if (_msgs.isNotEmpty)
+                if (_msgs.isNotEmpty)
+                  IconButton(
+                    key: const ValueKey('ai.new'),
+                    tooltip: '新对话（当前这段保存在历史里）',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.add_comment_outlined, size: 19, color: k.t2),
+                    onPressed: _busy ? null : _newConversation,
+                  ),
                 IconButton(
-                  key: const ValueKey('ai.new'),
-                  tooltip: '新对话（当前这段保存在历史里）',
+                  tooltip: 'AI 设置',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.add_comment_outlined, color: k.t2),
-                  onPressed: _busy ? null : _newConversation,
+                  icon: Icon(Icons.tune, size: 19, color: k.t2),
+                  onPressed: () => openAiSettings(context),
                 ),
-              IconButton(
-                tooltip: 'AI 设置',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.tune, color: k.t2),
-                onPressed: () => openAiSettings(context),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1382,9 +1390,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
                   fontSize: 17, fontWeight: FontWeight.w700, color: k.text)),
           const SizedBox(height: 8),
           Text(
-            '支持 ${aiVendorNames()}，以及任意 OpenAI 兼容接口。'
-            '填入你自己的 API Key 和模型名就能用，按用量计费，'
-            'Key 只存在本机。${miss == null ? '' : '\n（当前：$miss）'}',
+            '支持 ${aiVendorNames()} 等兼容接口。\n'
+            '填入自己的 API Key 即可使用，密钥仅保存在本机。'
+            '${miss == null ? '' : '\n（当前：$miss）'}',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13.5, height: 1.6, color: k.t2),
           ),
@@ -2276,24 +2284,6 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     icon: Icon(Icons.add_photo_alternate_outlined, color: k.t2),
                     onPressed: _busy ? null : _pickImage,
                   ),
-                  if (context.watch<AppState>().aiAsrConfigured)
-                    IconButton(
-                      key: const ValueKey('ai.mic'),
-                      tooltip: '语音输入（ASR）',
-                      icon: Icon(Icons.mic_none_outlined, color: k.t2),
-                      onPressed: _busy
-                          ? null
-                          : () {
-                              final cfg = context.read<AppState>().aiAsrConfig;
-                              final label =
-                                  cfg.model.isNotEmpty ? cfg.model : cfg.endpoint;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content:
-                                        Text('已接入 ASR（$label），语音输入将在后续版本开放')),
-                              );
-                            },
-                    ),
                   Expanded(
                     child: TextField(
                       key: const ValueKey('ai.input'),
@@ -2306,6 +2296,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
                         hintText: _ctx.card != null
                             ? '问点什么，或发一个句子让它批改'
                             : '提问，或让 AI 帮你整理词单…',
+                        hintStyle: TextStyle(color: k.faint),
                         isDense: true,
                         filled: true,
                         fillColor: k.bg,

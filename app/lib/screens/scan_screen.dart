@@ -1,5 +1,6 @@
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, PlatformException;
 import 'package:image_picker/image_picker.dart';
@@ -232,7 +233,7 @@ class _ScanScreenState extends State<ScanScreen> {
               tooltip: '返回',
               onPressed: () => Navigator.pop(context),
             ),
-            const Text('拍照抓词',
+            const Text(kIsWeb ? '粘贴文本抓词' : '拍照抓词',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           ],
         ),
@@ -254,51 +255,88 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget _idleView() => Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.document_scanner,
-                  size: 64, color: context.k.brand.withValues(alpha: 0.85)),
-              const SizedBox(height: 18),
-              const Text('拍下书本或笔记上的生词',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text('识别印尼语单词和旁边的中文释义，也可以粘贴文本：\n词库里的直接加入记忆，没收录的一键建卡。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: context.k.nT2)),
-              const SizedBox(height: 26),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.k.brand,
-                  foregroundColor: context.k.onbrand,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          child: kIsWeb
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.text_snippet_outlined,
+                        size: 64,
+                        color: context.k.brand.withValues(alpha: 0.85)),
+                    const SizedBox(height: 18),
+                    const Text('粘贴段落或笔记批量抓词',
+                        style: TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text('自动识别印尼语单词，词库里有的直接勾选加入记忆，未收录的一键建卡。',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: context.k.nT2)),
+                    const SizedBox(height: 26),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.k.brand,
+                        foregroundColor: context.k.onbrand,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 13),
+                      ),
+                      onPressed: _pasteText,
+                      icon: const Icon(Icons.content_paste_outlined, size: 20),
+                      label: const Text('粘贴文本抓词',
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('拍照 OCR 识词可在 Android 客户端使用',
+                        style: TextStyle(fontSize: 12, color: context.k.t3)),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.document_scanner,
+                        size: 64,
+                        color: context.k.brand.withValues(alpha: 0.85)),
+                    const SizedBox(height: 18),
+                    const Text('拍下书本或笔记上的生词',
+                        style: TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text('识别印尼语单词和旁边的中文释义，也可以粘贴文本：\n词库里的直接加入记忆，没收录的一键建卡。',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: context.k.nT2)),
+                    const SizedBox(height: 26),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.k.brand,
+                        foregroundColor: context.k.onbrand,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 13),
+                      ),
+                      onPressed: () => _pick(true),
+                      icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                      label: const Text('拍照扫描',
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: () => _pick(false),
+                      icon: Icon(Icons.photo_library_outlined,
+                          size: 18, color: context.k.nT2),
+                      label:
+                          Text('从相册选择', style: TextStyle(color: context.k.nT2)),
+                    ),
+                    const SizedBox(height: 4),
+                    OutlinedButton.icon(
+                      onPressed: _pasteText,
+                      icon: Icon(Icons.content_paste_outlined,
+                          size: 18, color: context.k.brand),
+                      label: Text('粘贴文本抓词',
+                          style: TextStyle(
+                              color: context.k.brand,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ],
                 ),
-                onPressed: () => _pick(true),
-                icon: const Icon(Icons.photo_camera_outlined, size: 20),
-                label: const Text('拍照扫描',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(height: 10),
-              TextButton.icon(
-                onPressed: () => _pick(false),
-                icon: Icon(Icons.photo_library_outlined,
-                    size: 18, color: context.k.nT2),
-                label:
-                    Text('从相册选择', style: TextStyle(color: context.k.nT2)),
-              ),
-              const SizedBox(height: 4),
-              OutlinedButton.icon(
-                onPressed: _pasteText,
-                icon: Icon(Icons.content_paste_outlined,
-                    size: 18, color: context.k.brand),
-                label: Text('粘贴文本抓词',
-                    style: TextStyle(
-                        color: context.k.brand, fontWeight: FontWeight.w600)),
-              ),
-            ],
-          ),
         ),
       );
 

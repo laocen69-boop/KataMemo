@@ -149,6 +149,7 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: '搜索标题或对话内容',
+                hintStyle: TextStyle(color: k.faint),
                 prefixIcon: Icon(Icons.search, size: 20, color: k.t3),
                 isDense: true,
                 filled: true,

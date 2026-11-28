@@ -11,13 +11,14 @@ import '../native_channel.dart';
 import '../platform/io_shim.dart' show Platform;
 import '../theme/k_colors.dart';
 import '../widgets/first_notice.dart';
+import '../widgets/kata_coach_tour.dart';
 import '../widgets/web_audio_pill.dart';
 import 'study_screen.dart';
-import 'grammar/grammar_hub_screen.dart';
 import 'search_screen.dart';
 import 'select_screen.dart';
 import 'stats_screen.dart';
 import 'text_reader_screen.dart';
+import 'tools_screen.dart';
 import 'profile_screen.dart';
 
 String cleanLookupText(String raw) {
@@ -39,6 +40,7 @@ class _HomeShellState extends State<HomeShell> {
   final _studyActive = ValueNotifier<bool>(true);
   final _studyTick = ValueNotifier<int>(0);
   final _libraryTick = ValueNotifier<int>(0);
+  final _toolsTick = ValueNotifier<int>(0);
 
   final _statsTick = ValueNotifier<int>(0);
   final _profileTick = ValueNotifier<int>(0);
@@ -46,7 +48,7 @@ class _HomeShellState extends State<HomeShell> {
     StudyScreen(focusTick: _studyTick, activeListenable: _studyActive),
     SelectScreen(focusTick: _libraryTick, onGoStudy: _goStudyTab),
 
-    const GrammarHubScreen(),
+    ToolsScreen(focusTick: _toolsTick),
     StatsScreen(focusTick: _statsTick),
     ProfileScreen(focusTick: _profileTick),
   ];
@@ -135,10 +137,22 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _maybeShowNotice() async {
-    if (_app.noticeSeen || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_app.noticeSeen || Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            CoachTourController.maybeStart(context, 'core');
+          }
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     await showFirstNotice(context);
     await _app.markNoticeSeen();
+    if (mounted) {
+      await CoachTourController.maybeStart(context, 'core');
+    }
   }
 
   void _onAppChanged() {
@@ -205,6 +219,7 @@ class _HomeShellState extends State<HomeShell> {
     _studyActive.dispose();
     _studyTick.dispose();
     _libraryTick.dispose();
+    _toolsTick.dispose();
     _statsTick.dispose();
     _profileTick.dispose();
     super.dispose();
@@ -240,9 +255,9 @@ class _HomeShellState extends State<HomeShell> {
               ),
 
               (
-                icon: Icons.account_tree_outlined,
-                active: Icons.account_tree,
-                label: '语法'
+                icon: Icons.widgets_outlined,
+                active: Icons.widgets,
+                label: '工具'
               ),
               (
                 icon: Icons.insights_outlined,
@@ -266,11 +281,18 @@ class _HomeShellState extends State<HomeShell> {
         _refreshTaskBadge();
       }
       if (i == 1) _libraryTick.value++;
+      if (i == 2) _toolsTick.value++;
       if (i == 3) _statsTick.value++;
       if (i == 4) _profileTick.value++;
     }
     _studyActive.value = i == 0;
     setState(() => _tab = i);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (i == 0) CoachTourController.maybeStart(context, 'study');
+      if (i == 2) CoachTourController.maybeStart(context, 'tools');
+      if (i == 3) CoachTourController.maybeStart(context, 'stats');
+    });
   }
 }
 
@@ -319,37 +341,41 @@ class _FlatNavBar extends StatelessWidget {
           children: [
             for (var i = 0; i < items.length; i++)
               Expanded(
-                child: InkWell(
-                  onTap: () => onTap(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Icon(i == index ? items[i].active : items[i].icon,
-                              size: 23, color: i == index ? active : inactive),
-                          if (i == 0 && taskBadge > 0)
-                            Positioned(
-                              top: -6,
-                              left: 12,
-                              child: _Badge(count: taskBadge),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(items[i].label,
-                          style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1.1,
-                              fontWeight: i == index
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: i == index ? active : inactive)),
-                    ],
-                  ),
-                ),
+                child: Builder(builder: (context) {
+                  final tile = InkWell(
+                    onTap: () => onTap(i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(i == index ? items[i].active : items[i].icon,
+                                size: 23, color: i == index ? active : inactive),
+                            if (i == 0 && taskBadge > 0)
+                              Positioned(
+                                top: -6,
+                                left: 12,
+                                child: _Badge(count: taskBadge),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(items[i].label,
+                            style: TextStyle(
+                                fontSize: 10.5,
+                                height: 1.1,
+                                fontWeight: i == index
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: i == index ? active : inactive)),
+                      ],
+                    ),
+                  );
+                  return i == 2
+                      ? CoachAnchor(id: 'core.tools_tab', child: tile)
+                      : tile;
+                }),
               ),
           ],
         ),

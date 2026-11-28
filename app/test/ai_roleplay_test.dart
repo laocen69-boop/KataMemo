@@ -16,10 +16,11 @@ void main() {
   });
 
   group('kAiRoleplayScenarios · EYD V 与结构校验', () {
-    test('12 个 BIPA A1-B2 场景齐全、ID 唯一、开场白符合 EYD V 拼写规范', () {
-      expect(kAiRoleplayScenarios.length, 12);
+    test('18 个 BIPA A1-B2 与职场出海场景齐全、ID 唯一、开场白符合 EYD V 拼写规范', () {
+      expect(kAiRoleplayScenarios.length, 18);
       final ids = kAiRoleplayScenarios.map((s) => s.id).toSet();
-      expect(ids.length, 12);
+      expect(ids.length, 18);
+      expect(kAiRoleplayScenarios.where((s) => s.category == 'workplace').length, 6);
 
       final levels = kAiRoleplayScenarios.map((s) => s.level).toSet();
       expect(levels, containsAll(['A1', 'A2', 'B1', 'B2']));
@@ -172,6 +173,15 @@ void main() {
 
       expect(find.text('餐馆点菜与忌口'), findsNothing);
       expect(find.text('银行开户与银行卡挂失'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('roleplay.level.WORK')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('餐馆点菜与忌口'), findsNothing);
+      expect(find.text('中企赴印尼岗位双语面试'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('roleplay.level.B2')));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('roleplay.card.bank_rekening')));
       await tester.pumpAndSettle();

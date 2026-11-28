@@ -136,8 +136,8 @@ class _BookChildrenScreenState extends State<BookChildrenScreen> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: _isTopicRoot ? '搜卡组 / 单词' : '搜卡组',
-                  hintStyle: TextStyle(fontSize: 15, color: context.k.t3),
+                  hintText: _isTopicRoot ? '搜词库 / 单词' : '搜词库',
+                  hintStyle: TextStyle(fontSize: 15, color: context.k.faint),
                 ),
               ),
             ),
@@ -291,8 +291,8 @@ class _BookChildrenScreenState extends State<BookChildrenScreen> {
             const _ChildrenSearchEntry(),
             if (_isTopicRoot && q.isNotEmpty && _wordTopics != null)
               _ChildrenTextEntry(_wordTopics!.isEmpty
-                  ? '没有主题卡组收录「$q」（它可能不在主题轴里）'
-                  : '「$q」已收录在以下 ${_wordTopics!.length} 个卡组：'),
+                  ? '没有主题词库收录「$q」（它可能不在主题轴里）'
+                  : '「$q」已收录在以下 ${_wordTopics!.length} 个词库：'),
             if (q.isNotEmpty && shown.isEmpty && !_topicSearching)
               const _ChildrenEmptyEntry(),
 
@@ -319,7 +319,7 @@ class _BookChildrenScreenState extends State<BookChildrenScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 40),
                   child: Center(
-                    child: Text('没有匹配「$q」的卡组',
+                    child: Text('没有匹配「$q」的词库',
                         style: TextStyle(color: context.k.nFaint2)),
                   ),
                 );

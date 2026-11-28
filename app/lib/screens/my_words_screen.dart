@@ -17,6 +17,7 @@ import '../db.dart';
 import '../export_dir.dart';
 import '../models.dart';
 import '../platform/io_shim.dart';
+import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/swipe_reveal_row.dart';
 import '../widgets/word_list_actions.dart';
@@ -103,52 +104,19 @@ class _MyScreenState extends State<MyScreen>
     });
   }
 
-  Widget _tabLabel(String text, int? n) => Tab(
-        height: 44,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(text),
-            if (n != null) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5.5, vertical: 0.5),
-                decoration: BoxDecoration(
-                  color: context.k.catTint,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text('$n',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: context.k.catDeep)),
-              ),
-            ],
-          ],
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: context.k.nBg,
       appBar: AppBar(
-
         title: const Text('自建卡片'),
-        bottom: TabBar(
-          controller: _tab,
-
-          labelColor: context.k.deep,
-          unselectedLabelColor: context.k.nT2,
-          indicatorColor: kSpeakGreen,
-          labelStyle:
-              const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-          unselectedLabelStyle:
-              const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-          tabs: [
-            _tabLabel('自建词', _nWords),
-            _tabLabel('词单', _nLists),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50),
+          child: SegmentedTabPillBar(
+            controller: _tab,
+            labels: const ['自建词', '词单'],
+            badges: [_nWords, _nLists],
+          ),
         ),
       ),
       body: TabBarView(

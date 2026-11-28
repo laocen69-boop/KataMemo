@@ -3,6 +3,7 @@ library;
 import 'dart:async';
 import 'dart:math' as m;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,7 @@ import '../app_state.dart';
 import '../db.dart';
 import '../models.dart';
 import '../widgets/memory_ring.dart';
+import '../widgets/kata_coach_tour.dart';
 import '../widgets/quota_dialog.dart';
 import '../widgets/speak_button.dart';
 import '../widgets/swipe_reveal_row.dart';
@@ -324,9 +326,11 @@ class _SelectScreenState extends State<SelectScreen> {
       appBar: AppBar(
 
         leading: IconButton(
-          icon: Icon(Icons.photo_camera_outlined,
-              size: 22, color: context.k.t2),
-          tooltip: '拍照抓词',
+          icon: Icon(
+              kIsWeb ? Icons.text_snippet_outlined : Icons.photo_camera_outlined,
+              size: 22,
+              color: context.k.t2),
+          tooltip: kIsWeb ? '粘贴文本抓词' : '拍照抓词',
 
           onPressed: () async {
             await Navigator.push(
@@ -408,7 +412,7 @@ class _SelectScreenState extends State<SelectScreen> {
                       children: [
                         Icon(Icons.search, size: 20, color: context.k.t3),
                         const SizedBox(width: 10),
-                        Text('搜单词 / 词本',
+                        Text('搜单词 / 词库',
                             style:
                                 TextStyle(fontSize: 15, color: context.k.t3)),
                       ],
@@ -1249,8 +1253,9 @@ class _SelectScreenState extends State<SelectScreen> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
         children: [
 
-          _searchRow(padded: false),
-          _todayProgressCard(app, padded: false),
+          CoachAnchor(id: 'core.search', child: _searchRow(padded: false)),
+          CoachAnchor(
+              id: 'core.today', child: _todayProgressCard(app, padded: false)),
 
           if (!_onboardSeen) _onboardBar(app),
 
@@ -1260,8 +1265,10 @@ class _SelectScreenState extends State<SelectScreen> {
           _quickToolsStrip(),
           const SizedBox(height: 2),
 
-          Padding(
-            padding: const EdgeInsets.only(top: 18, left: 2, right: 2),
+          CoachAnchor(
+            id: 'core.books',
+            child: Padding(
+              padding: const EdgeInsets.only(top: 18, left: 2, right: 2),
             child: Row(
               children: [
                 Container(
@@ -1272,7 +1279,7 @@ class _SelectScreenState extends State<SelectScreen> {
                       borderRadius: BorderRadius.circular(2)),
                 ),
                 const SizedBox(width: 8),
-                Text('词库与卡组',
+                Text('全部词库',
                     style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -1285,6 +1292,7 @@ class _SelectScreenState extends State<SelectScreen> {
                 ],
               ],
             ),
+          ),
           ),
 
           for (var si = 0; si < segs.length; si++) ...[
@@ -1614,7 +1622,7 @@ class _SelectScreenState extends State<SelectScreen> {
               const SizedBox(height: 10),
 
               if (inMemory == 0)
-                Text('还没有加入记忆的单词：点进下面的卡组，用每行末尾的「＋」挑几个',
+                Text('还没有加入记忆的单词：点进下面的词库，用每行末尾的「＋」挑几个',
                     style: TextStyle(fontSize: 12, color: context.k.t3))
               else
                 Wrap(
@@ -1650,8 +1658,11 @@ class _SelectScreenState extends State<SelectScreen> {
             controller: ctl,
             autofocus: true,
             maxLength: 30,
-            decoration:
-                const InputDecoration(hintText: '给这个词单起个名字', counterText: ''),
+            decoration: InputDecoration(
+              hintText: '给这个词单起个名字',
+              hintStyle: TextStyle(color: ctx.k.faint),
+              counterText: '',
+            ),
             onSubmitted: (v) => Navigator.pop(ctx, v),
           ),
           actions: [

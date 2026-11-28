@@ -13,9 +13,12 @@ import '../fsrs.dart';
 import '../models.dart' show MemoryBands, kEmptyBands;
 import '../ratings.dart';
 import '../widgets/day_stats_sheet.dart';
+import '../widgets/kata_coach_tour.dart';
 import '../widgets/memory_ring.dart'
     show kMemorySegmentsOf, MemorySegmentBar, memoryBandCounts;
+import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
+import '../widgets/study_report_sheet.dart';
 
 part 'stats_charts.dart';
 
@@ -38,14 +41,26 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Container(
       width: double.infinity,
-      padding: padding ?? const EdgeInsets.all(14),
+      padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.k.surface,
-        borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: Colors.black.withValues(alpha: 0.06), width: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.k.line.withValues(alpha: 0.75),
+          width: 0.8,
+        ),
+        boxShadow: isLight
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
@@ -179,6 +194,26 @@ class _StatsScreenState extends State<StatsScreen>
     });
   }
 
+  void _openStudyReport() {
+    final totalSec = _dailySeconds.values.fold<int>(0, (a, b) => a + b);
+    final data = StudyReportData(
+      generatedAt: DateTime.now(),
+      streakDays: _streak,
+      todayTotal: _today['total'] ?? 0,
+      todayNew: _today['new'] ?? 0,
+      totalStarted:
+          _bands.mastered + _bands.familiar + _bands.fair + _bands.weak,
+      totalEnrolled: _memTotal,
+      bands: _bands,
+      recallRate: _recallRate,
+      medianStabilityDays: _medianS,
+      totalStudyMinutes: (totalSec / 60).round(),
+      last14DaysActive: computeLast14DaysActive(_daily),
+      currentBookName: context.read<AppState>().book?.name,
+    );
+    showStudyReportSheet(context, data);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -187,27 +222,23 @@ class _StatsScreenState extends State<StatsScreen>
         title: const Text('统计'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
+          IconButton(
+            key: const ValueKey('stats.report'),
+            icon: const Icon(Icons.ios_share_outlined),
+            tooltip: '生成学习战报',
+            onPressed: _loading ? null : _openStudyReport,
+          ),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
         ],
-        bottom: TabBar(
-          controller: _tab,
-
-          labelColor: context.k.deep,
-          unselectedLabelColor: context.k.nT2,
-          indicatorColor: kSpeakGreen,
-
-          dividerColor: context.k.line,
-          dividerHeight: 0.5,
-          labelStyle:
-              const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-          unselectedLabelStyle:
-              const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-          tabs: const [
-            Tab(text: '总览'),
-            Tab(text: '主题'),
-            Tab(text: '趋势'),
-            Tab(text: '模型'),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50),
+          child: CoachAnchor(
+            id: 'stats.tabs',
+            child: SegmentedTabPillBar(
+              controller: _tab,
+              labels: const ['总览', '主题', '趋势', '模型'],
+            ),
+          ),
         ),
       ),
       body: _loading
@@ -215,35 +246,23 @@ class _StatsScreenState extends State<StatsScreen>
           : TabBarView(
               controller: _tab,
               children: [
-
                 _page([
-                  _summaryHeader(),
-                  const SizedBox(height: 12),
+                  CoachAnchor(id: 'stats.hero', child: _summaryHeader()),
+                  const SizedBox(height: 14),
                   _sectionLabel('掌握情况'),
                   const SizedBox(height: 8),
                   _masteryCard(),
+                  const SizedBox(height: 14),
+                  CoachAnchor(id: 'stats.report', child: _reportActionCard()),
                   const SizedBox(height: 20),
-                  Center(
-                    child: Text('数据来源：本机学习记录 · 音标参考 KBBI（本版不含 KBBI 释义）',
-                        style: TextStyle(
-                            fontSize: kStatCaptionSize,
-                            color: context.k.nFaint2)),
-                  ),
+                  _sourceFooter(context),
                 ]),
-
                 _page([
                   _topicMapCard(),
                   const SizedBox(height: 20),
-                  Center(
-                    child: Text('数据来源：本机学习记录 · 音标参考 KBBI（本版不含 KBBI 释义）',
-                        style: TextStyle(
-                            fontSize: kStatCaptionSize,
-                            color: context.k.nFaint2)),
-                  ),
+                  _sourceFooter(context),
                 ]),
-
                 _trendPage(context),
-
                 _page([
                   _memoryCurveCard(),
                   const SizedBox(height: 12),
@@ -254,6 +273,23 @@ class _StatsScreenState extends State<StatsScreen>
     );
   }
 
+  Widget _sourceFooter(BuildContext context) => Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.verified_user_outlined,
+                size: 13, color: context.k.nFaint2),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                '数据来源：本机学习记录 · 音标参考 KBBI（本版不含 KBBI 释义）',
+                style: TextStyle(fontSize: 11, color: context.k.nFaint2),
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _page(List<Widget> children) => RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -263,7 +299,6 @@ class _StatsScreenState extends State<StatsScreen>
       );
 
   Widget _trendPage(BuildContext context) {
-    const source = '数据来源：本机学习记录 · 音标参考 KBBI（本版不含 KBBI 释义）';
     return LayoutBuilder(
       builder: (context, box) {
         final h = math.max(360.0, box.maxHeight - 74);
@@ -276,12 +311,7 @@ class _StatsScreenState extends State<StatsScreen>
               children: [
                 SizedBox(height: h, child: _trendCard()),
                 const SizedBox(height: 20),
-                Center(
-                  child: Text(source,
-                      style: TextStyle(
-                          fontSize: kStatCaptionSize,
-                          color: context.k.nFaint2)),
-                ),
+                _sourceFooter(context),
               ],
             ),
           ),
@@ -311,18 +341,54 @@ class _StatsScreenState extends State<StatsScreen>
   Widget _summaryHeader() {
     final newW = _today['new'] ?? 0;
     final revW = _today['review'] ?? 0;
-    return StatCard(
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            context.k.brand.withValues(alpha: isLight ? 0.09 : 0.14),
+            context.k.surface,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: context.k.brand.withValues(alpha: 0.18),
+          width: 1,
+        ),
+        boxShadow: isLight
+            ? [
+                BoxShadow(
+                  color: context.k.brand.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.insights_outlined, size: 17, color: kSpeakGreen),
-              const SizedBox(width: 6),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: kSpeakGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.insights_outlined,
+                    size: 16, color: kSpeakGreen),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(_headline(),
                     style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         height: 1.35)),
               ),
@@ -336,16 +402,23 @@ class _StatsScreenState extends State<StatsScreen>
                 label: '今日新学',
                 color: kSpeakGreen,
               ),
+              const SizedBox(width: 8),
               _QuadCell(
                 value: '$revW',
                 label: '今日复习',
                 color: context.k.q2,
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
               _QuadCell(
                 value: '$_streak',
                 label: '连续天数',
                 color: context.k.q3,
               ),
+              const SizedBox(width: 8),
               _QuadCell(
                 value: _recallRate == null
                     ? '—'
@@ -355,23 +428,35 @@ class _StatsScreenState extends State<StatsScreen>
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 14),
           Divider(height: 1, thickness: 0.5, color: context.k.line),
           const SizedBox(height: 10),
           Row(
             children: [
               Text('近 30 天学习时长',
-                  style: TextStyle(fontSize: 12, color: context.k.nT2)),
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: context.k.nT2)),
               const Spacer(),
-              Text(_recentSecondsLabel(),
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: context.k.brand.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(_recentSecondsLabel(),
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.k.deep)),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 34,
+            height: 38,
             child: _Sparkline(series: _last30Seconds()),
           ),
         ],
@@ -410,17 +495,27 @@ class _StatsScreenState extends State<StatsScreen>
             children: [
               const Text('记忆分布', style: kStatTitle),
               const Spacer(),
-
-              Text('在记忆 $_memTotal 词',
-                  style: TextStyle(fontSize: 12, color: context.k.nT2)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: context.k.nFaint2.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('在记忆 $_memTotal 词',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: context.k.nT2)),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          MemorySegmentBar(counts: counts, height: 10, radius: 5),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
+          MemorySegmentBar(counts: counts, height: 12, radius: 6),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 12,
-            runSpacing: 8,
+            spacing: 14,
+            runSpacing: 10,
             children: [
               for (var i = 0; i < segs.length; i++)
                 _LegendDot(
@@ -432,6 +527,73 @@ class _StatsScreenState extends State<StatsScreen>
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _reportActionCard() {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('stats.reportButton'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: _openStudyReport,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                kSpeakGreen.withValues(alpha: isLight ? 0.14 : 0.22),
+                context.k.surface,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: kSpeakGreen.withValues(alpha: 0.28),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: kSpeakGreen.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(Icons.ios_share_outlined,
+                    size: 19, color: kSpeakGreen),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '生成我的学习战报 · 晒图打卡',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: context.k.deep,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '导出学习数据卡片，记录你的印尼语进步',
+                      style: TextStyle(fontSize: 11.5, color: context.k.nT2),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  size: 20, color: context.k.deep),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -479,36 +641,56 @@ class _StatsScreenState extends State<StatsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
+          Row(
             children: [
               const Text('学习趋势', style: kStatTitle),
-              _TrendModeSwitch(
-                mode: _trendMode,
-                onChanged: (m) => setState(() => _trendMode = m),
+              const Spacer(),
+              _UnitSwitch(
+                unit: _trendUnit,
+                onChanged: (u) => setState(() => _trendUnit = u),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-
-          _UnitSwitch(
-            unit: _trendUnit,
-            onChanged: (u) => setState(() => _trendUnit = u),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _trendUnit == 0
-                ? _trendHint(_trendMode)
-                : '每个点 = 该窗口内「第一次作答就是记得或轻松」的词占全部过词的比例。'
-                    '分子分母都取自同一天的第一次作答（与量模式同一份数据）。',
-            style: statCaption(context),
+          const SizedBox(height: 10),
+          _TrendModeSwitch(
+            mode: _trendMode,
+            onChanged: (m) => setState(() => _trendMode = m),
           ),
           const SizedBox(height: 12),
           Expanded(child: chart),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: context.k.nFaint2.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1.5),
+                  child: Icon(Icons.info_outline_rounded,
+                      size: 14, color: context.k.nFaint2),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _trendUnit == 0
+                        ? _trendHint(_trendMode)
+                        : '每个点 = 该窗口内「第一次作答就是记得或轻松」的词占全部过词的比例。'
+                            '分子分母都取自同一天的第一次作答（与量模式同一份数据）。',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.k.nFaint2,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -595,25 +777,58 @@ class _QuadCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 18,
-            height: 3,
-            margin: const EdgeInsets.only(bottom: 6),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: context.k.surface.withValues(alpha: isLight ? 0.88 : 0.72),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: context.k.line.withValues(alpha: 0.6),
+            width: 0.6,
           ),
-          Text(value, style: kStatBig),
-          const SizedBox(height: 2),
-          Text(label,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: kStatCaptionSize,
+                      fontWeight: FontWeight.w500,
+                      color: context.k.nT2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
               style: TextStyle(
-                  fontSize: kStatCaptionSize, color: context.k.nT2)),
-        ],
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: context.k.g800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -694,14 +909,23 @@ class _TopicBar extends StatelessWidget {
         const SizedBox(height: 4),
 
         ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(4),
           child: Container(
-            height: 6,
+            height: 8,
             color: context.k.nFaint2.withValues(alpha: 0.12),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: frac,
-              child: Container(color: kSpeakGreen),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      kSpeakGreen.withValues(alpha: 0.78),
+                      kSpeakGreen,
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -718,6 +942,7 @@ class _UnitSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const labels = ['词数', '回忆率'];
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -725,7 +950,7 @@ class _UnitSwitch extends StatelessWidget {
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             color: context.k.nFaint2.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(9),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -739,16 +964,23 @@ class _UnitSwitch extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       color: i == unit ? context.k.surface : Colors.transparent,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: i == unit && isLight
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : null,
                     ),
                     child: Text(labels[i],
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight:
-                                i == unit ? FontWeight.w700 : FontWeight.w400,
-                            color: i == unit
-                                ? Colors.black87
-                                : context.k.nT2)),
+                                i == unit ? FontWeight.w700 : FontWeight.w500,
+                            color: i == unit ? context.k.deep : context.k.nT2)),
                   ),
                 ),
             ],

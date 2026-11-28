@@ -119,7 +119,9 @@ class File extends FileSystemEntity {
   static void _maybeTriggerDownload(String filePath, Uint8List data) {
     final name = filePath.split('/').last.split(r'\').last;
     if (!(name.startsWith('katamemo-') &&
-        (name.endsWith('.json') || name.endsWith('.csv')))) {
+        (name.endsWith('.json') ||
+            name.endsWith('.csv') ||
+            name.endsWith('.png')))) {
       return;
     }
     try {

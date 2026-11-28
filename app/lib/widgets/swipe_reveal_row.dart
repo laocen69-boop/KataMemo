@@ -210,7 +210,7 @@ class SwipeTargetHint extends StatelessWidget {
                 Icon(Icons.swipe_right_alt, size: 18, color: k.deep),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('左滑卡组可设为学习目标',
+                  child: Text('左滑词库可设为学习目标',
                       style: TextStyle(fontSize: 12.5, color: k.deep)),
                 ),
               ],

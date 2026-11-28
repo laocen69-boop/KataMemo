@@ -125,10 +125,11 @@ Future<void> showQuotaDialog(BuildContext context, AppState app) async {
                             height: 1.1,
                             fontWeight: FontWeight.w700,
                             color: context.k.text),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
                           hintText: '0',
+                          hintStyle: TextStyle(color: context.k.faint),
                         ),
                         onChanged: (s) {
                           final n = int.tryParse(s);
@@ -321,7 +322,7 @@ Future<void> _showQuotaHelp(
                     plan.poolLeft == 0
                         ? '已经没有「加入记忆且没学过」的词了'
                         : '还有 ${plan.poolLeft} 个已加入、未学的词（先学当前学习目标的，'
-                            '学完接着从其它卡组取）',
+                            '学完接着从其它词库取）',
                     style: grey,
                   ),
                   const SizedBox(height: 10),

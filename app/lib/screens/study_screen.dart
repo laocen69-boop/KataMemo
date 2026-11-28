@@ -27,6 +27,8 @@ import '../fsrs_queue_tools.dart';
 import '../models.dart';
 import '../question_zh.dart';
 import '../ratings.dart';
+import '../telemetry.dart';
+import '../widgets/kata_coach_tour.dart';
 import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat, kKbbiLocal, kOpenStudyLayout;
 import '../kbbi_link.dart';
@@ -44,11 +46,16 @@ import '../widgets/mnemonic_templates.dart';
 import '../widgets/postpone_sheet.dart';
 import '../widgets/quota_dialog.dart';
 import '../widgets/review_history.dart';
+import '../widgets/sense_highlight.dart';
 import '../widgets/speak_button.dart';
+import '../widgets/study_report_sheet.dart'
+    show loadStudyReportData, showStudyReportSheet;
 import '../widgets/target_actions.dart' show showTargetPicker;
 import '../widgets/tappable_text.dart';
 import '../perf_log.dart';
 import '../widgets/word_sheet.dart';
+import '../widgets/word_tile.dart'
+    show ContextPriorityBanner, disableSmartSenseWithUndo;
 import 'home_shell.dart' show HomeTabs;
 import 'select_screen.dart';
 import 'settings_screen.dart';
@@ -658,6 +665,7 @@ class _StudyScreenState extends State<StudyScreen>
     });
     _undo.add(undo);
     app.bumpPlan();
+    unawaited(TelemetryService.recordStudyActive(app.db));
   }
 
   Future<void> _rateSlow(int rating) async {
@@ -984,7 +992,9 @@ class _StudyScreenState extends State<StudyScreen>
                 !_postponeBannerDismissed)
               _buildOverdueBanner(app),
             Expanded(
-              child: GestureDetector(
+              child: CoachAnchor(
+                id: 'study.card',
+                child: GestureDetector(
 
                 onHorizontalDragEnd: (d) {
                   if ((d.primaryVelocity ?? 0) > 280) _undoLast();
@@ -1034,6 +1044,7 @@ class _StudyScreenState extends State<StudyScreen>
                 ),
                 ),
               ),
+              ),
             ),
             if (!_previewMode &&
                 (kIsWeb || MediaQuery.sizeOf(context).width >= 720))
@@ -1045,8 +1056,11 @@ class _StudyScreenState extends State<StudyScreen>
                 ),
               ),
             if (!_previewMode)
-
-              _controls(app, card, isNew: item.isNew, spelling: spelling),
+              CoachAnchor(
+                id: 'study.ratings',
+                child: _controls(app, card,
+                    isNew: item.isNew, spelling: spelling),
+              ),
           ],
         ),
       ),

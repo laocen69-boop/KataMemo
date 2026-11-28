@@ -135,7 +135,7 @@ class _GrammarSearchScreenState extends State<GrammarSearchScreen> {
             decoration: InputDecoration(
               isDense: true,
               hintText: '搜语法点、词缀、术语',
-              hintStyle: TextStyle(fontSize: 14, color: context.k.nT3),
+              hintStyle: TextStyle(fontSize: 14, color: context.k.faint),
               filled: true,
               fillColor: context.k.surface,
               prefixIcon: Icon(Icons.search, size: 18, color: context.k.nT3),

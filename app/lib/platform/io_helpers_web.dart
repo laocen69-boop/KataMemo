@@ -1,5 +1,6 @@
 library;
 
+import 'dart:async' show Completer;
 import 'dart:convert' show utf8;
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -80,13 +81,79 @@ external JSPromise<_RangeResp> _webFetch(JSString url, [_RangeReqInit? init]);
 external JSObject? _windowOpen(
     JSString url, JSString target, JSString features);
 
-bool openWebExternalUrl(String url) {
+bool openWebExternalUrl(String url, {bool popup = false}) {
   try {
-    final w = _windowOpen(url.toJS, '_blank'.toJS, 'noopener,noreferrer'.toJS);
-    return w != null;
+    if (popup) {
+      _windowOpen(
+        url.toJS,
+        'katamemo_tr'.toJS,
+        'popup=yes,width=560,height=680,noopener,noreferrer'.toJS,
+      );
+    } else {
+      _windowOpen(url.toJS, '_blank'.toJS, 'noopener,noreferrer'.toJS);
+    }
+    return true;
   } catch (_) {
     return false;
   }
+}
+
+@JS('document.createElement')
+external _JSInputElement _createInputElement(JSString tagName);
+
+extension type _JSInputElement._(JSObject _) implements JSObject {
+  external set type(String value);
+  external set accept(String value);
+  external _JSFileList? get files;
+  external set onchange(JSFunction? handler);
+  external set oncancel(JSFunction? handler);
+  external void click();
+}
+
+extension type _JSFileList._(JSObject _) implements JSObject {
+  external int get length;
+  external _JSWebFile? item(int index);
+}
+
+extension type _JSWebFile._(JSObject _) implements JSObject {
+  external String get name;
+  external JSPromise<JSArrayBuffer> arrayBuffer();
+}
+
+Future<String?> pickWebFileToMemory({String accept = ''}) async {
+  final input = _createInputElement('input'.toJS);
+  input.type = 'file';
+  if (accept.isNotEmpty) input.accept = accept;
+
+  final c = Completer<String?>();
+  void finish(String? path) {
+    input.onchange = null;
+    input.oncancel = null;
+    if (!c.isCompleted) c.complete(path);
+  }
+
+  input.onchange = ((JSAny? _) {
+    final files = input.files;
+    if (files == null || files.length == 0) {
+      finish(null);
+      return;
+    }
+    final f = files.item(0);
+    if (f == null) {
+      finish(null);
+      return;
+    }
+    f.arrayBuffer().toDart.then((ab) {
+      final bytes = ab.toDart.asUint8List();
+      final memPath = '/web_pick/${f.name}';
+      File.registerMemoryFile(memPath, bytes);
+      finish(memPath);
+    }, onError: (Object _) => finish(null));
+  }).toJS;
+
+  input.oncancel = ((JSAny? _) => finish(null)).toJS;
+  input.click();
+  return c.future;
 }
 
 bool _webDbInited = false;

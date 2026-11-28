@@ -353,12 +353,12 @@ const Set<String> _kPhraseKinds = {
 const Map<String, String> _kScreens = {
   'study': '学习 Tab',
   'library': '词库 Tab',
-  'grammar': '语法 Tab',
+  'grammar': '语法手册',
   'stats': '统计 Tab',
   'profile': '我的 Tab',
   'search': '搜索页',
   'text_reader': '文章生词高亮阅读',
-  'scan': '拍照抓词',
+  'scan': '拍照 / 粘贴抓词',
   'my_cards': '自建卡片与词单',
   'favorites': '我的收藏',
   'writing': '写作',
@@ -1599,7 +1599,7 @@ class AiToolbox {
   }
 
   AiNavAction? _screenNav(String s, {String text = '', int overdueCount = 0}) {
-    const tabs = {'study': 0, 'library': 1, 'grammar': 2, 'stats': 3, 'profile': 4};
+    const tabs = {'study': 0, 'library': 1, 'tools': 2, 'stats': 3, 'profile': 4};
     final label = '打开${_kScreens[s] ?? s}';
     if (tabs.containsKey(s)) {
       return AiNavAction(label, (_) => AiHomeTabs.select?.call(tabs[s]!), closeSheet: true);
@@ -1613,6 +1613,7 @@ class AiToolbox {
       'scan' => const ScanScreen(),
       'my_cards' => const MyScreen(),
       'favorites' => const FavoritesScreen(),
+      'grammar' => const GrammarHubScreen(),
       'writing' => const GrammarHubScreen(writing: true),
       'settings' => const SettingsScreen(),
       'ai_settings' => const AiSettingsScreen(),

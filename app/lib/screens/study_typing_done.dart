@@ -454,6 +454,37 @@ extension _StudyTypingDone on _StudyScreenState {
                     ),
                   ),
                 ),
+                if (!c.empty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('done.studyReport'),
+                      onPressed: () async {
+                        final data = await loadStudyReportData(
+                          app.db,
+                          currentBookName: app.book?.name,
+                        );
+                        if (!mounted) return;
+                        await showStudyReportSheet(context, data);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.k.deep,
+                        side: BorderSide(color: context.k.border),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      icon: const Icon(Icons.ios_share_outlined, size: 17),
+                      label: const Text(
+                        '生成今日学习战报',
+                        style: TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
 
                 if (app.book == null)

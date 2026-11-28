@@ -50,7 +50,7 @@ Future<void> showTargetGuide(
   Future<void> add(BuildContext sheet, int n) async {
     final clamped = n.clamp(1, notAdded);
     final ids = await app.db.selectableIdsByFilter(book.filter, limit: clamped);
-    await app.remember(ids);
+    await app.remember(ids, sourceBook: book);
     if (sheet.mounted) Navigator.pop(sheet);
     messenger?.showSnackBar(SnackBar(
       persist: false,
@@ -272,7 +272,7 @@ Future<void> showTargetPicker(BuildContext context, AppState app) async {
                   style: TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w700, color: k.text)),
               const SizedBox(height: 6),
-              Text('学习时会先出目标卡组里的新词。不知道选哪个，就从最高频开始。',
+              Text('学习时会先出目标词库里的新词。不知道选哪个，就从最高频开始。',
                   style: TextStyle(fontSize: 13.5, height: 1.5, color: k.t2)),
               const SizedBox(height: 10),
               for (final b in tiers)
@@ -316,7 +316,7 @@ Future<void> showTargetPicker(BuildContext context, AppState app) async {
                   }
                   AiHomeTabs.select?.call(1);
                 },
-                child: const Text('按主题、词性挑选：去词库，左滑卡组或进卡组设置'),
+                child: const Text('按主题、词性挑选：去词库，左滑词库或进词库设置'),
               ),
             ],
           ),
@@ -344,7 +344,7 @@ Future<bool> requestClearTarget(BuildContext context, AppState app) async {
     builder: (c) => AlertDialog(
       title: const Text('取消学习目标？'),
       content: Text('取消「${current.name}」作为学习目标？\n\n'
-          '不会移除已加入记忆的卡片，已学进度保留；只是不再作为目标卡组。'),
+          '不会移除已加入记忆的卡片，已学进度保留；只是不再作为目标词库。'),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(c, false),

@@ -630,6 +630,28 @@ const Map<String, String> kIndoReferenceGen = {
       '近 sini、中 situ、远 sana；与介词结合：di sini、ke sini、dari sini；di situ、ke situ、dari situ；di sana、ke '
       'sana、dari sana。ke sini 同义于 ke mari。依据：Kridalaksana dkk. 1985《Tata Bahasa Deskriptif Bahasa'
       ' Indonesia: Sintaksis》 §3.3.10。',
+  '高频近义 实词 辨析':
+      '1. 「看」八分（按视线力度与目的）：lihat（口语常用，作祈使或日常看）/ melihat（最标准「看见」，人/物/景象）/ melirik（斜瞟、偷看一眼）/ memanda'
+      'ng（望着、注视，亦可表「把……看作」）/ menatap（凝视、久久盯着屏幕或眼神）/ mengamati（带着研究或检查目的仔细观察）/ menyaksikan（现场观看比赛演'
+      '出或目睹事件；看比赛不用 *mengamati pertandingan*）/ memperhatikan（留心细节、听讲或注意条款）。2. 「说 / 讲 / 传达」五分：berb'
+      'icara（不及物，交谈加 dengan，谈论某事加 tentang/mengenai，正式发言）/ berkata（引述原话或接 bahwa 从句）/ mengucapkan（及'
+      '物，直接说出词句、感谢、祝贺、道歉：mengucapkan terima kasih / selamat；不说 *berkata terima kasih*）/ menyampai'
+      'kan（及物，把消息、通知、问候、建议转达给别人：menyampaikan pesan kepada ibu）/ ngomong（雅加达口语聊天，= omong，不进正式书面）。3'
+      '. 「做 / 干 / 完成」五分：membuat（制作具体物品、拟定计划或「致使某人怎样」；口语为 bikin）/ melakukan（开展、进行活动、研究、检查或犯错：melak'
+      'ukan penelitian / olahraga / kesalahan）/ mengerjakan（埋头完成作业、试题、工程或家务：mengerjakan PR / tuga'
+      's，不用 *membuat PR*）/ berbuat（道德评价下的行为：berbuat baik / curang）/ bikin（口语版 membuat，正式写作改回 memb'
+      'uat）。4. 「知道 / 认识 / 理解」与「需要 / 必须」：tahu（通用「知道」）/ mengetahui（正式「获悉事实、消息」）/ mengenal（认识人、熟悉地方或'
+      '文化；「认识某人」不用 *mengetahui*）/ memahami（深刻理解文意或他人感受）。需要：perlu（客观必要，否定 tidak perlu = 不必）/ butuh'
+      '（口语，比 perlu 迫切）/ membutuhkan（及物，接人、钱、时间、物品等具体对象）。必须：harus（通用）/ wajib（法律、校规、制度义务）/ mesti（口语'
+      '与书面皆见，一定得）。5. 高频易混名词与「给 / 全」：人群三分——rakyat（人民百姓，相对政府）/ masyarakat（社会大众）/ warga（具体村社或国家的居民、成'
+      '员：warga desa / warga negara）。身心与时间——badan（身体，日常通用）/ tubuh（躯体，偏书面健康）/ fisik（肉体体格，与 mental 相'
+      '对）/ hati（内心、心情；肝脏）；masa（人生或事件阶段：masa kecil / masa kuliah）vs zaman（历史时代：zaman modern）。全部三分—'
+      '—seluruh（整体之全：全校/全国）/ segala（一切抽象事物）/ segenap（全体，庄重致辞）。给予——memberikan（给予说明、帮助、机会）vs menyer'
+      'ahkan（正式移交或提交文件、报告、责任：menyerahkan formulir）。6. 书面 vs 雅加达口语高频切换（成套使用，勿混搭）：否定 tidak / tak（书面'
+      '简写）↔ gak / nggak（口语）；条件 kalau / apabila（公文）/ seandainya（假设未发生）↔ kalo（口语）；转折 tetapi（句中前加逗号）'
+      '/ namun（常放句首）/ melainkan（bukan ... melainkan 不是……而是）↔ tapi（口语）；程度 sangat（词前）/ amat（书面词前）/ '
+      'sekali（词后；禁与 sangat 同用）↔ banget（词后）；限定 hanya ↔ cuma；时间 baru saja ↔ barusan。依据：KBBI VI；TBBB'
+      'I。',
   '词素 基词 逆生 缩略 首字母':
       '词素分自由与黏着：membeli = mem- + beli，beli 自由，mem- 黏着；alomorf 是同一词素的不同形式（mem-、men-、meng- 都是 meN-）'
       '。黏着基词不能独立，但能派生：juang → berjuang、perjuangan、memperjuangkan。原词与基词要分开：dipertanyakan 的原词是 pert'
@@ -637,6 +659,18 @@ const Map<String, String> kIndoReferenceGen = {
       'udal、sikon、berdikari）、符号（g、cm、Au）。逆生构词：由 memasang → dipasang 的模式反推出 pungkir，造出 dipungkiri，'
       '规范上应以词典记录的形式为准。依据：Kridalaksana dkk. 1985《Tata Bahasa Deskriptif Bahasa Indonesia: Sintaksi'
       's》 §3.1–§3.2。',
+  '高频近义 动作与频率 辨析':
+      '1. 「拿 / 带 / 送 / 放 / 买」：mengambil / ambil（把原本不在身边的东西拿取过来）/ membawa / bawa（随身携带前往别处）/ mengan'
+      'tar / antar（送人去某地或配送包裹外卖；接人用 menjemput）/ meletakkan（书面）或 taruh（口语：把东西平稳放到桌柜上）/ membeli / b'
+      'eli（购买）。日常口语常用词根，正式书面须补全 meN-。2. 「想 / 希望 / 打算 / 喜欢」：ingin（较礼貌标准的「想要做某事」，向老师或长辈提问优先用 ingin）'
+      '/ mau（口语常用「想、愿意」，也可表「快要、将要」）/ berharap（希望外部事件或他人达到某种结果，常配 agar/supaya）/ berencana（有安排地计划打算'
+      '）；喜欢：suka（通用，接名词或动词）/ menyukai（较正式接名词）/ senang（心里高兴；Senang bertemu dengan Anda 很高兴认识您）/ ci'
+      'nta（深爱）。3. 「开始 / 结束 / 停止 / 继续」（及物 vs 不及物）：mulai（不及物开始）vs memulai（及物开启某事）；selesai（人或任务完工了）v'
+      's menyelesaikan（及物把某事做完）；berakhir（活动/演出/合同自然落幕或到期）vs mengakhiri（结束某事）；berhenti（自行停下，如 berh'
+      'enti merokok）vs menghentikan（及物叫停、制止某事）；lanjut（继续）vs melanjutkan（及物接续某项工作或学业）。4. 「经常 / 总是 '
+      '/ 有时 / 很少 / 马上」：频率梯度——selalu（100% 总是）> sering（经常）> kadang / terkadang（有时，terkadang 偏书面）> j'
+      'arang（很少，本身已含低频否定倾向，不加 tidak）。速度与方式——segera（通知或催办中的「尽快、立即」）/ langsung（中间不停顿、顺道「直接」去做）/ tib'
+      'a-tiba（毫无预兆「突然」）。依据：KBBI VI；TBBBI。',
   'saling 相互 反身 相互动词':
       '相互动词（verba resiprokal）共十种格式，主要有：ber- + 动词基词（berkelahi）；ber- + 基词 + -an（bersentuhan、berpega'
       'ngan）；ber- + 重叠 + -an（bermaaf-maafan）；saling + meN- + 基词（saling memukul）；baku + 基词（baku te'
@@ -763,11 +797,14 @@ const Map<String, String> kIndoReferenceGen = {
       'a belas kurang seperempat（11:45）；分钟可直接跟在小时后，menit 可省（9:30 pukul sembilan tiga puluh (menit'
       ') = pukul setengah sepuluh；16:40 pukul enam belas empat puluh = pukul lima kurang dua pulu'
       'h sore；整点 pukul tujuh tepat）；口语用 12 小时制加 pagi、siang、sore、senja、malam；祷告时段 subuh（约五点）、lohor'
-      '（约一点）、asar、magrib、isya 也指时间。日期从小到大（tanggal 9 Oktober tahun 1999）；星期五晚上可说 Jumat malam 或 mal'
-      'am Sabtu。写法（正字法）：一两个词能说完的数写成文字（dua buku）；句首必须写成文字（Dua puluh siswa hadir，不写 *20 siswa hadir'
-      '）；列举、统计、度量、钱、时间、日期、地址用数字（5 kg、Rp25.000、No. 3）；大数可写 2,5 juta；序数可写 abad XXI、abad ke-21（ke- 接'
-      '数字加连字符）或 abad kedua puluh satu；年代加 -an 用连字符（tahun 1980-an）；Rp 后不空格。依据：TBBBI 第七章 §7.3 Numer'
-      'alia、§7.1.5.2 Penggolong dan Partitif、§7.4 Konsep Tunggal, Jamak, dan Generik；KBBI VI。',
+      '（约一点）、asar、magrib、isya 也指时间。日期从小到大（tanggal 9 Oktober tahun 1999）；年份 20xx 主流完整读千位（2025 = du'
+      'a ribu dua puluh lima，较少两两拆读），19xx 正式完整读（1945 = seribu sembilan ratus empat puluh lima）、口语'
+      '可像英语两两拆读（1998 = sembilan belas sembilan (puluh) delapan / tahun sembilan delapan）；星期五晚上可说 '
+      'Jumat malam 或 malam Sabtu。写法（正字法）：一两个词能说完的数写成文字（dua buku）；句首必须写成文字（Dua puluh siswa hadir，不'
+      '写 *20 siswa hadir）；列举、统计、度量、钱、时间、日期、地址用数字（5 kg、Rp25.000、No. 3）；大数可写 2,5 juta；序数可写 abad XXI'
+      '、abad ke-21（ke- 接数字加连字符）或 abad kedua puluh satu；年代加 -an 用连字符（tahun 1980-an）；Rp 后不空格。依据：TBB'
+      'BI 第七章 §7.3 Numeralia、§7.1.5.2 Penggolong dan Partitif、§7.4 Konsep Tunggal, Jamak, dan Gen'
+      'erik；KBBI VI。',
   '代词 人称 复数 kami kita':
       '人称代词：saya 正式、aku 亲密；kami 不含听话人、kita 含听话人（kami 演讲中也可谦称自己）；kamu、engkau 随关系，Anda 中性，kalian 是复'
       '数；dia 常用，ia 多见于书面，beliau 表示尊敬；mereka。ku-、kau- 加在动词前，-ku、-mu、-nya 加在名词后，都连写。称谓（Bapak、Ibu、Sa'
@@ -927,7 +964,9 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   '翻译 错误 分析': ['批改', '错误分类'],
   '词类 句法测试 同形异类 介词 连词': ['词类', '同形异类', 'barang'],
   '指示词 回指 前指 sini situ sana': ['ini itu', 'begini', 'begitu', 'demikian', 'situ'],
+  '高频近义 实词 辨析': ['melihat menatap', 'memandang mengamati', 'berkata berbicara', 'mengucapkan menyampaikan', 'membuat melakukan', 'mengerjakan berbuat', 'mengetahui mengenal', 'memahami mengenal', 'rakyat masyarakat warga', 'masa zaman', 'seluruh segala segenap', 'memberikan menyerahkan', '口语书面替换'],
   '词素 基词 逆生 缩略 首字母': ['词根', '词素', '缩略词', 'akronim', 'singkatan'],
+  '高频近义 动作与频率 辨析': ['mengambil membawa', 'mengantar meletakkan', 'ingin berharap', 'berencana menyukai', 'mulai memulai', 'selesai menyelesaikan', 'berakhir berhenti', 'menghentikan melanjutkan', 'sering selalu jarang', 'segera langsung tiba-tiba'],
   'saling 相互 反身 相互动词': ['saling', '互相', '反身', 'diri sendiri'],
   '信息结构 tema rema 焦点 语篇 衔接': ['tema rema', '焦点', '衔接', '语篇'],
   '语义关系 同义 反义 同形异义 上下义': ['同义词', '反义词', '同形词', '上下义'],
@@ -938,7 +977,7 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   '发音 语音 元音 辅音 音节 重音 清浊': ['读音', '怎么读', '颤音', '喉塞'],
   '形容词 比较级 最高级 等级': ['比较级', '最高级', 'sangat', 'agak', 'paling', 'termenarik', 'sama dengan', 'lebih daripada', 'kekuning-kuningan', 'sebesar-besarnya', '极限级'],
   '副词 juga pun pula saja begitu': ['副词', 'juga', 'pula', 'saja', 'begitu saja', 'demikian', 'rupanya', 'biasanya', 'seakan-akan', 'seolah-olah', 'mati-matian', 'sebaiknya', 'sebenarnya', 'tampaknya', 'sekurang-kurangnya'],
-  '数词 量词 序数 时间表达': ['量词', '数词', '部分词', '序数', '小数', '几点', '日期', 'buah', 'ekor', 'seorang', 'sebuah', 'bungkus', 'bertiga', 'berdua', 'kedua-duanya', 'pertama', 'setengah', 'kurang seperempat', 'belasan', 'puluhan', 'ribuan', 'tahun 80-an', 'malam Sabtu', '数字写法', '阿拉伯数字', '句首数字', 'abad ke-21'],
+  '数词 量词 序数 时间表达': ['量词', '数词', '部分词', '序数', '小数', '几点', '日期', '年份', '2025', '1998', 'dua ribu', 'tahun', 'buah', 'ekor', 'seorang', 'sebuah', 'bungkus', 'bertiga', 'berdua', 'kedua-duanya', 'pertama', 'setengah', 'kurang seperempat', 'belasan', 'puluhan', 'ribuan', 'tahun 80-an', 'malam Sabtu', '数字写法', '阿拉伯数字', '句首数字', 'abad ke-21'],
   '代词 人称 复数 kami kita': ['kami', 'kita', 'beliau', 'engkau', 'Anda', 'kalian', '人称代词', '疑问代词', '复数', '单复数', 'para', 'kaum', 'seseorang', 'sesuatu', 'apa-apa', 'siapa pun', 'apa saja'],
   '反身 sendiri diri 自己': ['反身代词', '自己', 'diri', 'sendiri', 'diri sendiri', 'dirinya sendiri', 'seorang diri', 'berdiam diri', 'menyesuaikan diri', 'berhias diri', 'bermohon diri', 'berpuas diri', 'menjauhkan diri', 'mendaftarkan diri', 'menyelamatkan diri', 'rumah sendiri', 'membuat sendiri'],
   '介词 di ke dari pada daripada': ['daripada', 'kepada', 'terhadap', 'tentang', 'mengenai', 'berkat', 'akibat', 'demi', 'sebagai', 'menurut', 'melalui', 'menjelang', 'karena', 'oleh'],
@@ -963,9 +1002,11 @@ const Map<String, List<String>> kIndoReferenceQueries = {
   'yang 结构 名物化 yang 的用法 关系词': ['cara yang belajar 对吗'],
   '拟声词 象声词 动物叫声': ['gemuruh 是什么词'],
   '汉印 高频易混 迁移坑': ['会做菜用bisa还是pandai', '太感谢了能不能说terlalu', '只剩五分钟怎么说', '我以为他走了怎么说'],
+  '高频近义 实词 辨析': ['melihat和menatap有什么区别', 'membuat和mengerjakan做作业用哪个', 'mengucapkan和menyampaikan怎么区分', 'rakyat masyarakat warga区别'],
   '词素 基词 逆生 缩略 首字母': ['infix el er em 中缀'],
+  '高频近义 动作与频率 辨析': ['mengambil和membawa有什么区别', 'berhenti和menghentikan怎么选', 'segera和langsung区别', 'selesai和berakhir区别'],
   '拼写 标点 分写 分行 缩略 正字法': ['复合词加前缀分写还是连写', '为什么berterima kasih分写而menggarisbawahi连写'],
   '术语 istilah 造词 意译 借词 pemadanan': ['online download link email 对应的官方标准印尼语词是什么'],
   '发音 语音 元音 辅音 音节 重音 清浊': ['e 有几种读法'],
-  '数词 量词 序数 时间表达': ['星期一到星期天印尼语'],
+  '数词 量词 序数 时间表达': ['星期一到星期天印尼语', '2025年印尼语怎么读', '1998年印尼语怎么读'],
 };

@@ -37,7 +37,9 @@ Future<void> downloadWebAudioShards(
   bool Function()? isCancelled,
 }) async {}
 
-bool openWebExternalUrl(String url) => false;
+bool openWebExternalUrl(String url, {bool popup = false}) => false;
+
+Future<String?> pickWebFileToMemory({String accept = ''}) async => null;
 
 Future<Uint8List?> fetchWebPackSlice(
         String packAsset, int offset, int length) async =>

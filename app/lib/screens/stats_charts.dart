@@ -300,30 +300,52 @@ class _TrendModeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < _labels.length; i++)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(i),
-            child: Container(
-              margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: i == mode
-                    ? kSpeakGreen
-                    : context.k.nFaint2.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(_labels[i],
-                  style: TextStyle(
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: context.k.nFaint2.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < _labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: i == mode ? context.k.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(7),
+                    boxShadow: i == mode && isLight
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 5,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    _labels[i],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
                       fontSize: 12,
-                      fontWeight: i == mode ? FontWeight.w600 : FontWeight.w400,
-                      color: i == mode ? Colors.white : context.k.nT2)),
+                      fontWeight:
+                          i == mode ? FontWeight.w700 : FontWeight.w500,
+                      color: i == mode ? context.k.deep : context.k.nT2,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -439,125 +461,177 @@ class _TrendChart extends StatelessWidget {
     final labelEvery = mode == 2 ? 6 : 5;
 
     LineChartBarData line(List<int> values, Color color,
-            {bool dots = true, double width = 1.6, bool area = false}) =>
+            {bool dots = true,
+            double width = 2.0,
+            bool area = false,
+            List<int>? dash}) =>
         LineChartBarData(
           spots: [
             for (var i = 0; i < data.length; i++)
               FlSpot(i.toDouble(), values[i].toDouble()),
           ],
-          isCurved: false,
+          isCurved: true,
+          curveSmoothness: 0.35,
+          preventCurveOverShooting: true,
           color: color,
           barWidth: width,
+          dashArray: dash,
           dotData: FlDotData(
             show: dots,
             // 0 值不画点：30 个点全挤在底线上会糊成一条粗线。
             checkToShowDot: (spot, barData) => spot.y > 0,
-            getDotPainter: (spot, percent, bar, index) =>
-                FlDotCirclePainter(radius: 2, color: color, strokeWidth: 0),
+            getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+              radius: 2.6,
+              color: color,
+              strokeWidth: 1.2,
+              strokeColor: context.k.surface,
+            ),
           ),
           belowBarData: BarAreaData(
-              show: area, color: color.withValues(alpha: 0.06)),
+            show: area,
+            gradient: area
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      context.k.nT2.withValues(alpha: 0.12),
+                      context.k.nT2.withValues(alpha: 0.0),
+                    ],
+                  )
+                : null,
+          ),
         );
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _legend(context, data),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         Expanded(
-          child: LineChart(
-            LineChartData(
-              minX: 0,
-              maxX: (data.length - 1).toDouble(),
-              minY: 0,
-              maxY: maxY,
-              lineTouchData: LineTouchData(
-                enabled: true,
-                // 点线 → 打开那一天（周/月取窗口最后一天）。与旧柱图同一手势。
-                touchCallback: (event, resp) {
-                  if (onTapDay == null) return;
-                  if (event is! FlTapUpEvent) return;
-                  final spots = resp?.lineBarSpots;
-                  if (spots == null || spots.isEmpty) return;
-                  final i = spots.first.spotIndex;
-                  if (i < 0 || i >= data.length) return;
-                  onTapDay!(data[i].day);
-                },
-                touchTooltipData: LineTouchTooltipData(
-                  // 五条线共用同一个 tooltip：只让总量那条（第一个）出字。
-                  getTooltipItems: (spots) {
-                    if (spots.isEmpty) return const [];
-                    final b = data[spots.first.spotIndex];
-                    final unit = mode == 0 ? '当天' : (mode == 1 ? '这一周' : '这个月');
-                    return [
-                      LineTooltipItem(
-                        '${b.label}\n$unit ${b.total} 个词\n'
-                        '轻松 ${b.easy} ｜ 记得 ${b.know} ｜ '
-                        '模糊 ${b.fuzzy} ｜ 困难 ${b.forget}',
-                        const TextStyle(color: Colors.white, fontSize: 12),
-                      ),
-                      null,
-                      null,
-                      null,
-                      null,
-                    ];
-                  },
-                ),
-              ),
-              titlesData: FlTitlesData(
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 30,
-                    interval: step,
-                    getTitlesWidget: (v, meta) => _intTick(context, v, meta),
-                  ),
-                ),
-                topTitles:
-                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                rightTitles:
-                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 22,
-                    getTitlesWidget: (v, meta) {
-                      final i = v.round();
-                      if (i < 0 || i >= data.length) {
-                        return const SizedBox.shrink();
-                      }
-                      if (i % labelEvery != 0 && i != data.length - 1) {
-                        return const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(data[i].label,
-                            style: TextStyle(
-                                fontSize: 10, color: context.k.nFaint2)),
-                      );
+          child: Stack(
+            children: [
+              LineChart(
+                LineChartData(
+                  minX: 0,
+                  maxX: (data.length - 1).toDouble(),
+                  minY: 0,
+                  maxY: maxY,
+                  lineTouchData: LineTouchData(
+                    enabled: true,
+                    // 点线 → 打开那一天（周/月取窗口最后一天）。与旧柱图同一手势。
+                    touchCallback: (event, resp) {
+                      if (onTapDay == null) return;
+                      if (event is! FlTapUpEvent) return;
+                      final spots = resp?.lineBarSpots;
+                      if (spots == null || spots.isEmpty) return;
+                      final i = spots.first.spotIndex;
+                      if (i < 0 || i >= data.length) return;
+                      onTapDay!(data[i].day);
                     },
+                    touchTooltipData: LineTouchTooltipData(
+                      tooltipRoundedRadius: 10,
+                      getTooltipColor: (_) => const Color(0xE61F2937),
+                      // 五条线共用同一个 tooltip：只让总量那条（第一个）出字。
+                      getTooltipItems: (spots) {
+                        if (spots.isEmpty) return const [];
+                        final b = data[spots.first.spotIndex];
+                        final unit =
+                            mode == 0 ? '当天' : (mode == 1 ? '这一周' : '这个月');
+                        return [
+                          LineTooltipItem(
+                            '${b.label}\n$unit ${b.total} 个词\n'
+                            '轻松 ${b.easy} ｜ 记得 ${b.know} ｜ '
+                            '模糊 ${b.fuzzy} ｜ 困难 ${b.forget}',
+                            const TextStyle(color: Colors.white, fontSize: 12),
+                          ),
+                          null,
+                          null,
+                          null,
+                          null,
+                        ];
+                      },
+                    ),
                   ),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 30,
+                        interval: step,
+                        getTitlesWidget: (v, meta) =>
+                            _intTick(context, v, meta),
+                      ),
+                    ),
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        getTitlesWidget: (v, meta) {
+                          final i = v.round();
+                          if (i < 0 || i >= data.length) {
+                            return const SizedBox.shrink();
+                          }
+                          if (i % labelEvery != 0 && i != data.length - 1) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(data[i].label,
+                                style: TextStyle(
+                                    fontSize: 10, color: context.k.nFaint2)),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: step,
+                    getDrawingHorizontalLine: (_) => FlLine(
+                      color: context.k.nFaint2.withValues(alpha: 0.16),
+                      strokeWidth: 0.8,
+                      dashArray: [4, 4],
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  lineBarsData: [
+                    // 总量只做浅灰背景，不抢四档的读数；四档各一条细线。
+                    line([for (final b in data) b.total],
+                        context.k.nT2.withValues(alpha: 0.35),
+                        dots: false, width: 1.2, area: true, dash: [3, 3]),
+                    line([for (final b in data) b.easy], kRatingEasy),
+                    line([for (final b in data) b.know], kRatingKnow),
+                    line([for (final b in data) b.fuzzy], kRatingFuzzy),
+                    line([for (final b in data) b.forget], kRatingForget),
+                  ],
                 ),
               ),
-              gridData: FlGridData(
-                show: true,
-                drawVerticalLine: false,
-                horizontalInterval: step,
-                getDrawingHorizontalLine: (_) => FlLine(
-                    color: context.k.nFaint2.withValues(alpha: 0.15),
-                    strokeWidth: 1),
-              ),
-              borderData: FlBorderData(show: false),
-              lineBarsData: [
-                // 总量只做浅灰背景，不抢四档的读数；四档各一条细线。
-                line([for (final b in data) b.total],
-                    context.k.nT2.withValues(alpha: 0.35),
-                    dots: false, width: 1, area: true),
-                line([for (final b in data) b.easy], kRatingEasy),
-                line([for (final b in data) b.know], kRatingKnow),
-                line([for (final b in data) b.fuzzy], kRatingFuzzy),
-                line([for (final b in data) b.forget], kRatingForget),
-              ],
-            ),
+              if (maxV == 0)
+                Center(
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: context.k.surface.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: context.k.line.withValues(alpha: 0.8)),
+                      ),
+                      child: Text(
+                        '开始背词后，这里会画出你的每日学习曲线',
+                        style:
+                            TextStyle(fontSize: 11.5, color: context.k.nT2),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -580,27 +654,37 @@ class _TrendChart extends StatelessWidget {
             ));
     final counts = [total.easy, total.know, total.fuzzy, total.forget];
     return Wrap(
-      spacing: 14,
-      runSpacing: 4,
+      spacing: 8,
+      runSpacing: 6,
       children: [
         for (var i = 0; i < kRatingLegend.length; i++)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                    color: kRatingLegend[i].color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 5),
-              Text('${kRatingLegend[i].label} ${counts[i]}',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: counts[i] == 0
-                          ? context.k.g400
-                          : context.k.g700)),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: counts[i] == 0
+                  ? context.k.nFaint2.withValues(alpha: 0.06)
+                  : kRatingLegend[i].color.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                      color: kRatingLegend[i].color, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 5),
+                Text('${kRatingLegend[i].label} ${counts[i]}',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: counts[i] == 0
+                            ? context.k.g400
+                            : context.k.g800)),
+              ],
+            ),
           ),
       ],
     );
@@ -670,9 +754,12 @@ class _SparklinePainter extends CustomPainter {
 
     final path = Path()..moveTo(at(0).dx, at(0).dy);
     for (var i = 1; i < n; i++) {
-      path.lineTo(at(i).dx, at(i).dy);
+      final prev = at(i - 1);
+      final cur = at(i);
+      final midX = (prev.dx + cur.dx) / 2;
+      path.cubicTo(midX, prev.dy, midX, cur.dy, cur.dx, cur.dy);
     }
-    // 填充：折线 + 底边闭合
+    // 填充：曲线 + 底边闭合
     final fill = Path.from(path)
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
@@ -680,7 +767,14 @@ class _SparklinePainter extends CustomPainter {
     canvas.drawPath(
       fill,
       Paint()
-        ..color = line.withValues(alpha: 0.12)
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            line.withValues(alpha: 0.22),
+            line.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
         ..style = PaintingStyle.fill,
     );
     canvas.drawPath(
@@ -789,16 +883,51 @@ class _RecallRateChart extends StatelessWidget {
         maxX: (data.length - 1).toDouble(),
         minY: 0,
         maxY: 1,
+        lineTouchData: LineTouchData(
+          enabled: true,
+          touchTooltipData: LineTouchTooltipData(
+            tooltipRoundedRadius: 10,
+            getTooltipColor: (_) => const Color(0xE61F2937),
+            getTooltipItems: (spots) {
+              return spots.map((s) {
+                final i = s.x.round();
+                final label =
+                    (i >= 0 && i < data.length) ? data[i].label : '';
+                return LineTooltipItem(
+                  '$label\n回忆率 ${(s.y * 100).round()}%',
+                  const TextStyle(color: Colors.white, fontSize: 12),
+                );
+              }).toList();
+            },
+          ),
+        ),
         lineBarsData: [
           LineChartBarData(
             spots: spots,
-            isCurved: false,
+            isCurved: true,
+            curveSmoothness: 0.35,
+            preventCurveOverShooting: true,
             color: kSpeakGreen,
-            barWidth: 2,
-            dotData: const FlDotData(show: false),
+            barWidth: 2.2,
+            dotData: FlDotData(
+              show: true,
+              getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+                radius: 3,
+                color: kSpeakGreen,
+                strokeWidth: 1.5,
+                strokeColor: context.k.surface,
+              ),
+            ),
             belowBarData: BarAreaData(
               show: true,
-              color: kSpeakGreen.withValues(alpha: 0.10),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  kSpeakGreen.withValues(alpha: 0.18),
+                  kSpeakGreen.withValues(alpha: 0.0),
+                ],
+              ),
             ),
           ),
         ],
@@ -840,7 +969,10 @@ class _RecallRateChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: 0.25,
           getDrawingHorizontalLine: (_) => FlLine(
-              color: context.k.nFaint2.withValues(alpha: 0.15), strokeWidth: 1),
+            color: context.k.nFaint2.withValues(alpha: 0.16),
+            strokeWidth: 0.8,
+            dashArray: [4, 4],
+          ),
         ),
         borderData: FlBorderData(show: false),
       ),

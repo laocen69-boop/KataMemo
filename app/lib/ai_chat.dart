@@ -491,22 +491,46 @@ const List<(String, String)> kAiGrammarQuick = [
 AiChatContext aiReadingContext({
   required String text,
   List<String> unknownWords = const [],
+  List<(String, String)> vocabGlosses = const [],
   int? coveragePct,
+  bool paragraphMode = false,
 }) {
   final b = StringBuffer(
-      '$_kPersona\n$_kRules\n\n$kIndoTutorSkill\n\n【学生正在阅读的印尼语文章】\n${_cut(text, 2800)}');
+      '$_kPersona\n$_kRules\n\n$kIndoTutorSkill\n\n【阅读精讲专项纪律】\n'
+      '1. 用平实自然的中文教学口吻回答，禁止像写技术文档或代码注释一样堆砌术语。\n'
+      '2. 解释词义、词缀或词根时必须严谨；遇到不确定时优先调用 search_words、indonesian_reference 或 search_grammar 工具核实，严禁把原生词硬拆词根或编造不存在的 meN- 变体。\n'
+      '3. 精讲生词时只讲下面【尚未掌握的生词】列表里的词，不要浪费篇幅讲 saya/di/dan/yang 等基础虚词。\n'
+      '4. 下方若提供了【词库参考释义】，解释词义时以该词表结合上下文为准，不要凭记忆臆测冷门词。\n\n'
+      '【学生正在阅读的印尼语${paragraphMode ? '段落' : '文章'}】\n${_cut(text, 2800)}');
   if (unknownWords.isNotEmpty) {
-    b.writeln('\n\n【文章中尚未掌握的生词（最多列 30 个）】');
+    b.writeln('\n\n【尚未掌握的生词（最多列 30 个）】');
     b.write(unknownWords.take(30).join('、'));
   }
+  if (vocabGlosses.isNotEmpty) {
+    b.writeln('\n\n【词库参考释义（最多 25 条，仅供语境对照）】');
+    for (final (w, zh) in vocabGlosses.take(25)) {
+      b.writeln('- $w：${_cut(zh, 48)}');
+    }
+  }
   return AiChatContext(
-    key: 'reading',
-    title: '文章阅读',
-    subtitle: coveragePct != null ? '掌握率 $coveragePct% · ${unknownWords.length} 个生词' : '当前文章',
-    system: b.toString(),
+    key: paragraphMode ? 'reading_para' : 'reading',
+    title: paragraphMode ? '段落精讲' : '文章阅读',
+    subtitle: coveragePct != null
+        ? '掌握率 $coveragePct% · ${unknownWords.length} 个生词'
+        : (paragraphMode ? '当前段落' : '当前文章'),
+    system: b.toString().trimRight(),
     quick: kAiReadingQuick,
   );
 }
+
+const String kAiReadingExplainParagraphPrompt =
+    '请按下面 3 步精讲本段（总字数控制在 250 字内，用平实教学中文）：\n'
+    '1. 【自然译文】先给出通顺中文翻译，保留专有名词原形；\n'
+    '2. 【生词语境】对照所附词库参考释义，只讲本段生词列表里的词在句中的准确意思（若无生词则挑 2 个最核心实词）；\n'
+    '3. 【句式/词缀】挑 1～2 处关键语法或词缀变化点透（不确定时请先调 search_words / indonesian_reference 核实，切勿编造）。';
+
+const String kAiReadingTranslateParagraphPrompt =
+    '请将这段印尼语翻译成自然通顺的中文，保留专有名词原形；不需要展开长篇语法分析，如有 1 处极易误解的地道表达可在译文后附 1 句简短注释。';
 
 const List<(String, String)> kAiReadingQuick = [
   ('翻译全文', '把我正在读的这篇文章逐段翻译成自然中文，保留专有名词原形。'),
@@ -531,15 +555,12 @@ AiChatContext aiGeneralContext({List<(String, String)> recent = const []}) {
     quick: [
       if (recent.isNotEmpty)
         ('考考今天的词', '从我今天学过的词里挑 4 个出互动选择题（用 :::quiz 格式输出，考查词义、搭配或词缀辨析，附 word_id 与解析）。'),
-      ('复盘今天的错词', '看看我今天学习时答错（困难/模糊）的词，帮我分析容易混的原因，给每个词一个好记的提示。'),
-      ('搜过的词建词单', '把我今天搜索过的单词整理成一个词单，词单名用今天的日期。'),
-      ('语法错题', '统计我今天做错的语法练习题，按语法点归类讲解，并各出一道类似的题。'),
-      ('教我用 App', '我是新用户，用三五句话告诉我这个 App 最重要的用法，然后问我想先做什么。'),
       ('帮我翻译', '我接下来发一段中文，请翻译成自然的印尼语，并解释用词。'),
       ('批改句子', '我接下来发一个印尼语句子，请帮我批改并说明原因。'),
       ('情景对话', '我们用印尼语模拟一段在餐馆点菜的对话，你扮演服务员，每次只说一句，'
           '我说错时在括号里用中文纠正。'),
-      ('词缀小课', '用 5 分钟讲清 me- 和 ber- 前缀的区别，各给 3 个常用词。'),
+      ('复盘今天的错词', '看看我今天学习时答错（困难/模糊）的词，帮我分析容易混的原因，给每个词一个好记的提示。'),
+      ('语法错题', '统计我今天做错的语法练习题，按语法点归类讲解，并各出一道类似的题。'),
     ],
   );
 }

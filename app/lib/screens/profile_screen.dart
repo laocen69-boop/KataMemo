@@ -8,19 +8,10 @@ import '../theme/k_colors.dart';
 import '../app_state.dart';
 import '../db.dart';
 import '../version.dart';
-import '../ai_chat.dart' show aiVendorNames;
-import '../widgets/ai_widgets.dart' show openGeneralAi;
 import '../widgets/day_stats_sheet.dart';
 import '../widgets/first_notice.dart';
-import '../widgets/postpone_sheet.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
-import 'ai_settings_screen.dart' show openAiSettings;
-import 'favorites_screen.dart';
-import 'grammar/grammar_hub_screen.dart';
-import 'home_shell.dart' show HomeTabs;
-import 'scan_screen.dart';
 import 'settings_screen.dart';
-import 'text_reader_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.focusTick});
@@ -49,9 +40,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _inMemory = 0;
   int _startedWords = 0;
   int _mastered = 0;
-
-  int _wordLists = 0;
-  int _wordListCards = 0;
 
   ({String value, String label}) get _studyTime {
     if (_studySeconds >= 3600) {
@@ -88,7 +76,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final todaySigned = await app.db.isSignedDay(DateTime.now());
     final month = await app.db.monthView(_viewYear, _viewMonth);
     final overall = await app.db.bookProgress(null);
-    final lists = await app.db.listWordLists();
     if (!mounted) return;
     setState(() {
       _streak = streak;
@@ -100,8 +87,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _inMemory = overall.total;
       _startedWords = overall.started;
       _mastered = overall.bands.mastered;
-      _wordLists = lists.length;
-      _wordListCards = [for (final l in lists) l.$3].fold(0, (a, b) => a + b);
     });
   }
 
@@ -138,9 +123,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    final aiReady = context.select<AppState, bool>((a) => a.aiReady);
-    final aiName = context.select<AppState, String>((a) => a.aiProvider.name);
     return Scaffold(
       backgroundColor: context.k.nBg,
       appBar: AppBar(
@@ -158,86 +140,155 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         children: [
-
-          _ProfileCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('$_streak',
-                            style: TextStyle(
-                                fontSize: 40,
-                                height: 1.0,
-                                fontWeight: FontWeight.w800,
-                                color: context.k.deep,
-                                fontFeatures: const [FontFeature.tabularFigures()])),
-                        const SizedBox(height: 5),
-                        Text('天 · 历史最长 $_bestStreak 天',
-                            style: TextStyle(
-                                fontSize: 11.5, color: context.k.nT3)),
-                      ],
-                    ),
-                    const Spacer(),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-
-                        if (_todaySigned || _todayCount > 0)
-                          Chip(
-                            label: Text(_todaySigned ? '今日已签到' : '任务进行中',
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 12)),
-                            backgroundColor:
-                                _todaySigned ? kSpeakGreen : context.k.nFaint2,
+          Builder(builder: (context) {
+            final isLight = Theme.of(context).brightness == Brightness.light;
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    context.k.brand.withValues(alpha: isLight ? 0.08 : 0.13),
+                    context.k.surface,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: context.k.brand.withValues(alpha: 0.18),
+                  width: 0.9,
+                ),
+                boxShadow: isLight
+                    ? [
+                        BoxShadow(
+                          color: context.k.brand.withValues(alpha: 0.05),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('$_streak',
+                              style: TextStyle(
+                                  fontSize: 40,
+                                  height: 1.0,
+                                  fontWeight: FontWeight.w800,
+                                  color: context.k.deep,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ])),
+                          const SizedBox(height: 5),
+                          Text('天 · 历史最长 $_bestStreak 天',
+                              style: TextStyle(
+                                  fontSize: 11.5, color: context.k.nT3)),
+                        ],
+                      ),
+                      const Spacer(),
+                      if (_todaySigned || _todayCount > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: _todaySigned
+                                ? kSpeakGreen
+                                : context.k.nFaint2.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
                           ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _todaySigned
+                                    ? Icons.check_circle_rounded
+                                    : Icons.timelapse_rounded,
+                                size: 13.5,
+                                color: _todaySigned
+                                    ? Colors.white
+                                    : context.k.nT2,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                _todaySigned ? '今日已签到' : '任务进行中',
+                                style: TextStyle(
+                                  color: _todaySigned
+                                      ? Colors.white
+                                      : context.k.nT2,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    decoration: BoxDecoration(
+                      color: context.k.surface
+                          .withValues(alpha: isLight ? 0.78 : 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: '上一月',
+                          icon: const Icon(Icons.chevron_left),
+                          onPressed: () => _shiftMonth(-1),
+                        ),
+                        Text('$_viewYear 年 $_viewMonth 月',
+                            style: const TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w600)),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: '下一月',
+                          icon: const Icon(Icons.chevron_right),
+                          onPressed:
+                              _atCurrentMonth ? null : () => _shiftMonth(1),
+                        ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: '上一月',
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: () => _shiftMonth(-1),
+                  ),
+                  const SizedBox(height: 8),
+                  _MonthCalendar(
+                    year: _viewYear,
+                    month: _viewMonth,
+                    data: _monthData,
+                    onDayTap: _showDayStats,
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: context.k.nFaint2.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    Text('$_viewYear 年 $_viewMonth 月',
-                        style: const TextStyle(
-                            fontSize: 14.5, fontWeight: FontWeight.w600)),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: '下一月',
-                      icon: const Icon(Icons.chevron_right),
-
-                      onPressed: _atCurrentMonth ? null : () => _shiftMonth(1),
+                    child: Text(
+                      '实心圆 = 当天完成全部学习任务（自动签到）；浅色 = 有学习但未完成。'
+                      '点任意一天看那天的学习数据',
+                      style: TextStyle(
+                          fontSize: 11.5, color: context.k.nT3, height: 1.35),
                     ),
-                  ],
-                ),
-                _MonthCalendar(
-                  year: _viewYear,
-                  month: _viewMonth,
-                  data: _monthData,
-                  onDayTap: _showDayStats,
-                ),
-                const SizedBox(height: 8),
-
-                Text(
-                    '实心圆 = 当天完成全部学习任务（自动签到）；浅色 = 有学习但未完成。'
-                    '点任意一天看那天的学习数据',
-                    style: TextStyle(fontSize: 11.5, color: context.k.nT3)),
-              ],
-            ),
-          ),
+                  ),
+                ],
+              ),
+            );
+          }),
           const SizedBox(height: 12),
 
           _ProfileCard(
@@ -281,18 +332,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: TextStyle(fontSize: 11.5, color: context.k.nT3)),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     _ProfileStat(value: '$_inMemory', label: '在学（词）'),
+                    const SizedBox(width: 8),
                     _ProfileStat(value: '$_startedWords', label: '已学（词）'),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     _ProfileStat(value: '$_mastered', label: '已掌握（词）'),
-
+                    const SizedBox(width: 8),
                     _ProfileStat(
                         value: _studyTime.value, label: _studyTime.label),
                   ],
@@ -305,102 +357,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     '时长按作答间隔累计，停顿超 1 分钟不计（估算）',
                     style: TextStyle(
                         fontSize: 12, height: 1.35, color: context.k.nT1)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          _ProfileCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 2, left: 2),
-                  child: Text('学习工具',
-                      style: TextStyle(fontSize: 11.5, color: context.k.nT3)),
-                ),
-                _ProfileTile(
-                  icon: Icons.star_border,
-                  title: '我的收藏',
-                  subtitle: _wordLists > 0
-                      ? '$_wordLists 个词单 · $_wordListCards 张卡'
-                      : '在单词详情页点星标收藏',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FavoritesScreen()),
-                  ),
-                ),
-                _ProfileTile(
-                  icon: Icons.account_tree_outlined,
-                  title: '语法',
-                  subtitle: '词缀 / 易混辨析 / 重叠、否定等跨词类专题',
-
-                  onTap: () => HomeTabs.maybeOf(context)?.select(2),
-                ),
-
-                _ProfileTile(
-                  key: const ValueKey('profile-writing'),
-                  icon: Icons.edit_note,
-                  title: '写作',
-                  subtitle: '书信、通知、简历等常用文体 · 常用句型',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const GrammarHubScreen(writing: true)),
-                  ),
-                ),
-                _ProfileTile(
-                  icon: Icons.auto_stories_outlined,
-                  title: '文章生词高亮阅读',
-                  subtitle: '粘贴印尼语新闻/课文，标出生词并一键加入记忆',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const TextReaderScreen()),
-                  ),
-                ),
-                _ProfileTile(
-                  icon: Icons.document_scanner_outlined,
-                  title: '拍照 / 粘贴抓词',
-                  subtitle: '拍书本或粘贴段落，自动匹配词库加词',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ScanScreen()),
-                  ),
-                ),
-                _ProfileTile(
-                  icon: Icons.event_repeat_rounded,
-                  title: '断签温和顺延',
-                  subtitle: '逾期积压较多时，按稳定度温和分摊复习',
-                  onTap: () async {
-                    final app = context.read<AppState>();
-                    final overdue = await app.db.overdueReviewCount();
-                    if (!context.mounted) return;
-                    final moved = await showPostponeSheet(
-                      context,
-                      app,
-                      overdueCount: overdue,
-                    );
-                    if (moved != null && moved > 0 && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
-                      );
-                    }
-                  },
-                ),
-
-                if (kAiChat)
-                  _ProfileTile(
-                    key: const ValueKey('profile-ai'),
-                    icon: Icons.auto_awesome,
-                    title: 'AI 助手',
-                    subtitle: aiReady
-                        ? '$aiName · 翻译、批改、情景对话、考今天的词'
-                        : '连接 ${aiVendorNames(max: 3, sep: ' / ')}，问词、批改、陪练',
-                    onTap: () => aiReady
-                        ? openGeneralAi(context)
-                        : openAiSettings(context),
-                  ),
               ],
             ),
           ),
@@ -481,14 +437,26 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Container(
       width: double.infinity,
-      padding: padding ?? const EdgeInsets.all(14),
+      padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.k.surface,
-        borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: Colors.black.withValues(alpha: 0.06), width: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.k.line.withValues(alpha: 0.75),
+          width: 0.7,
+        ),
+        boxShadow: isLight
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
@@ -503,17 +471,31 @@ class _ProfileStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()])),
-          const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 12, color: context.k.nT1)),
-        ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: context.k.nBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: context.k.line.withValues(alpha: 0.6),
+            width: 0.6,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()])),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: context.k.nT1)),
+          ],
+        ),
       ),
     );
   }
@@ -548,9 +530,9 @@ class _SummaryDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 0.5,
+      width: 0.6,
       height: 30,
-      color: Colors.black.withValues(alpha: 0.08),
+      color: context.k.line,
     );
   }
 }
@@ -564,7 +546,6 @@ class _ProfileTile extends StatelessWidget {
   final Color? iconTint;
   final Color? tileBg;
   const _ProfileTile({
-    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,

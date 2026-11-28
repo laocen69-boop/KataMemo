@@ -10,8 +10,11 @@ import '../platform/io_shim.dart'
 import '../audio.dart';
 import '../theme/k_colors.dart';
 import '../ai_chat.dart' show aiVendorNames;
+import '../ai_tools.dart' show AiHomeTabs;
 import '../app_state.dart';
 import '../fsrs.dart';
+import '../telemetry.dart' show kTelemetryEndpoint;
+import '../widgets/kata_coach_tour.dart';
 import '../widgets/postpone_sheet.dart';
 import '../version.dart';
 import 'algorithm_screen.dart';
@@ -169,15 +172,26 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => app.setShowIntervals(!app.showIntervals),
               ),
               _Row(
-                key: const ValueKey('settings.row.每日学习提醒'),
-                title: '每日学习提醒',
-                subtitle: '每天 21:00 未完成学习时提醒',
+                key: const ValueKey('settings.row.按分类优先显示'),
+                title: '按分类优先显示释义与例句',
+                subtitle: '从专业词库加入记忆或浏览分类时，自动前置相关义项与例句',
                 trailing: KSwitch(
-                  value: app.reminderOn,
-                  onChanged: (v) => app.setReminderOn(v),
+                  value: app.smartSenseOn,
+                  onChanged: (v) => app.setSmartSenseOn(v),
                 ),
-                onTap: () => app.setReminderOn(!app.reminderOn),
+                onTap: () => app.setSmartSenseOn(!app.smartSenseOn),
               ),
+              if (!kIsWeb)
+                _Row(
+                  key: const ValueKey('settings.row.每日学习提醒'),
+                  title: '每日学习提醒',
+                  subtitle: '每天 21:00 未完成学习时提醒',
+                  trailing: KSwitch(
+                    value: app.reminderOn,
+                    onChanged: (v) => app.setReminderOn(v),
+                  ),
+                  onTap: () => app.setReminderOn(!app.reminderOn),
+                ),
             ],
           ),
           _Group(
@@ -192,16 +206,6 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (v) => app.setAutoSpeak(v),
                 ),
                 onTap: () => app.setAutoSpeak(!app.autoSpeak),
-              ),
-
-              Opacity(
-                opacity: 0.5,
-                child: _Row(
-                  key: const ValueKey('settings.row.发音音色'),
-                  title: '发音音色',
-                  subtitle: 'Ardi 男声（全库统一）',
-                  trailing: Icon(Icons.record_voice_over, size: 20, color: k.t2),
-                ),
               ),
               if (kIsWeb)
                 _Row(
@@ -282,6 +286,27 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: '印尼语神经网络合成音（男声，全库统一）',
               ),
               _Row(
+                key: const ValueKey('settings.row.匿名使用统计'),
+                title: '匿名学习计数',
+                subtitle: '每天仅轻轻报一声「有人在背词」（不记 IP、不传词条与隐私），给作者一点继续更新的动力',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.info_outline, size: 18, color: k.nT2),
+                      tooltip: '查看会发送什么',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _showTelemetryPreview(context),
+                    ),
+                    KSwitch(
+                      value: app.telemetryOn,
+                      onChanged: (v) => app.setTelemetryOn(v),
+                    ),
+                  ],
+                ),
+                onTap: () => app.setTelemetryOn(!app.telemetryOn),
+              ),
+              _Row(
                 key: const ValueKey('settings.row.记忆算法'),
                 title: '记忆算法',
 
@@ -302,6 +327,14 @@ class SettingsScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const DictScreen()),
                 ),
+              ),
+
+              _Row(
+                key: const ValueKey('settings.row.新手引导'),
+                title: '新手引导与教程',
+                subtitle: '按模块管理分步导览，可随时重置重看',
+                trailing: Icon(Icons.chevron_right, size: 22, color: k.t3),
+                onTap: () => _openCoachManager(context),
               ),
 
               _Row(
@@ -362,6 +395,245 @@ class SettingsScreen extends StatelessWidget {
               },
               child: const Text('确定'),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCoachManager(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _CoachTourManagerSheet(),
+    );
+  }
+}
+
+class _CoachTourManagerSheet extends StatefulWidget {
+  const _CoachTourManagerSheet();
+
+  @override
+  State<_CoachTourManagerSheet> createState() => _CoachTourManagerSheetState();
+}
+
+class _CoachTourManagerSheetState extends State<_CoachTourManagerSheet> {
+  bool _auto = true;
+  Set<String> _seen = {};
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final db = context.read<AppState>().db;
+    final st = await CoachTourController.loadState(db);
+    if (!mounted) return;
+    setState(() {
+      _auto = st.auto;
+      _seen = st.seen;
+      _loading = false;
+    });
+  }
+
+  Future<void> _toggleAuto(bool v) async {
+    final db = context.read<AppState>().db;
+    await CoachTourController.setAutoEnabled(db, v);
+    if (!mounted) return;
+    setState(() => _auto = v);
+  }
+
+  Future<void> _replay(CoachTourDef tour) async {
+    final db = context.read<AppState>().db;
+    await CoachTourController.resetOne(db, tour.id);
+    if (!mounted) return;
+    setState(() => _seen = {..._seen}..remove(tour.id));
+    final tabIdx = switch (tour.id) {
+      'study' => 0,
+      'core' => 1,
+      'tools' => 2,
+      'stats' => 3,
+      _ => null,
+    };
+    if (tabIdx != null && AiHomeTabs.select != null) {
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
+      AiHomeTabs.select!(tabIdx);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已重置「${tour.name}」，下次进入对应页面将自动播放')),
+    );
+  }
+
+  Future<void> _resetAll() async {
+    final db = context.read<AppState>().db;
+    await CoachTourController.resetAll(db);
+    if (!mounted) return;
+    setState(() => _seen = {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已重置全部新手引导，进入各模块时将重新播放')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.78,
+      ),
+      decoration: BoxDecoration(
+        color: k.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: k.line,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 14, 8),
+              child: Row(
+                children: [
+                  Text('新手引导与教程',
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: k.text)),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _loading ? null : _resetAll,
+                    child: const Text('全部重置'),
+                  ),
+                ],
+              ),
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: CircularProgressIndicator(),
+              )
+            else ...[
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: k.nBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: k.line.withValues(alpha: 0.7), width: 0.7),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('进入新功能时自动弹出指引',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: k.text)),
+                            const SizedBox(height: 2),
+                            Text('关闭后不再自动打扰，仍可在此随时重看',
+                                style:
+                                    TextStyle(fontSize: 11.5, color: k.t3)),
+                          ],
+                        ),
+                      ),
+                      KSwitch(value: _auto, onChanged: _toggleAuto),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: kCoachTours.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final tour = kCoachTours[i];
+                    final seen = _seen.contains(tour.id);
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: k.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                            color: k.line.withValues(alpha: 0.75), width: 0.7),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(tour.name,
+                                        style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: k.text)),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: seen
+                                            ? k.nFaint2.withValues(alpha: 0.12)
+                                            : k.tint,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        seen ? '已看过' : '待触发',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: seen ? k.t3 : k.deep,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(tour.subtitle,
+                                    style:
+                                        TextStyle(fontSize: 11.5, color: k.t3)),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _replay(tour),
+                            child: const Text('重看'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -723,4 +995,65 @@ class _WebAudioPackSheetState extends State<_WebAudioPackSheet> {
       ),
     );
   }
+}
+
+void _showTelemetryPreview(BuildContext context) {
+  final k = context.k;
+  const endpointSet = kTelemetryEndpoint != '';
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: k.surface,
+      surfaceTintColor: Colors.transparent,
+      title: const Text('会发送什么数据？',
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            endpointSet
+                ? '开启后每天最多发一条轻量计数，内容就是下面这几行：'
+                : '当前构建未配置接收地址（纯离线模式），下面仅展示开启后会发送的字段格式：',
+            style: TextStyle(fontSize: 13, height: 1.5, color: k.t2),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: k.alt,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: SelectableText(
+              '{\n'
+              '  "event": "study_active",\n'
+              '  "uid": "随机生成的匿名编号（非设备号）",\n'
+              '  "platform": "android / web",\n'
+              '  "today": 20,\n'
+              '  "streak": 3\n'
+              '}',
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 11.5,
+                height: 1.45,
+                color: k.text,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '不记 IP、不采账号或手机号、不上传你背了什么词或笔记内容。',
+            style: TextStyle(fontSize: 12, height: 1.45, color: k.nT2),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('知道了'),
+        ),
+      ],
+    ),
+  );
 }

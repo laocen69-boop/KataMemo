@@ -1,7 +1,9 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../app_state.dart';
 import '../theme/k_colors.dart';
 import '../models.dart';
 import 'memory_ring.dart';
@@ -417,11 +419,19 @@ class SearchMeaningLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cls = wordClass.trim();
+    AppState? app;
+    try {
+      app = Provider.of<AppState>(context);
+    } catch (_) {
+      app = null;
+    }
+    final smartOn = app?.smartSenseOn ?? true;
     final hl = resolveSenseHighlight(
       card: card,
       zh: zh,
       book: book,
       query: highlightQuery,
+      enableHighlight: smartOn,
     );
     final baseStyle = TextStyle(
       fontSize: 14.5,
@@ -490,6 +500,87 @@ class SearchMeaningLine extends StatelessWidget {
                   style: baseStyle),
         ),
       ],
+    );
+  }
+}
+
+void disableSmartSenseWithUndo(BuildContext context, AppState app) {
+  app.setSmartSenseOn(false);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  messenger?.hideCurrentSnackBar();
+  messenger?.showSnackBar(SnackBar(
+    persist: false,
+    duration: const Duration(seconds: 4),
+    content: const Text('已关闭按分类优先显示（可在「设置 → 学习」重新开启）'),
+    action: SnackBarAction(
+      label: '撤销',
+      onPressed: () => app.setSmartSenseOn(true),
+    ),
+  ));
+}
+
+class ContextPriorityBanner extends StatelessWidget {
+  final String bookName;
+  final bool fromPlanSource;
+  final VoidCallback onDisable;
+  final EdgeInsetsGeometry? margin;
+
+  const ContextPriorityBanner({
+    super.key,
+    required this.bookName,
+    required this.fromPlanSource,
+    required this.onDisable,
+    this.margin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final label = fromPlanSource
+        ? '从「$bookName」加入记忆 · 已优先相关释义与例句'
+        : '按「$bookName」优先显示相关释义与例句';
+    return Container(
+      margin: margin ?? const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: k.tint.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: k.brand.withValues(alpha: 0.25), width: 0.7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.auto_awesome_outlined, size: 13.5, color: k.deep),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: k.deep,
+                height: 1.3,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: onDisable,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              child: Text(
+                '关闭',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.nT2,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

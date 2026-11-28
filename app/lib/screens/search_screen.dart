@@ -3,6 +3,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +16,7 @@ import '../widgets/copy_text.dart';
 import '../models.dart';
 import '../widgets/memory_ring.dart' show MemoryRing, memoryBandColor;
 import '../widgets/quota_dialog.dart';
+import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show SpeakButton, kSpeakGreen;
 import '../widgets/word_search.dart';
 import '../perf_log.dart';
@@ -381,11 +383,12 @@ class _SearchScreenState extends State<SearchScreen> {
                         textInputAction: TextInputAction.search,
                         onSubmitted: _onSubmitted,
                         onChanged: _onChanged,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
-                          hintText: '请输入单词或词本名称',
-                          hintStyle: TextStyle(fontSize: 15),
+                          hintText: '请输入单词或词库名称',
+                          hintStyle:
+                              TextStyle(fontSize: 15, color: context.k.faint),
                         ),
                       ),
                     ),
@@ -430,9 +433,13 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
 
             IconButton(
-              icon: Icon(Icons.photo_camera_outlined,
-                  size: 22, color: context.k.t2),
-              tooltip: '拍照抓词',
+              icon: Icon(
+                  kIsWeb
+                      ? Icons.text_snippet_outlined
+                      : Icons.photo_camera_outlined,
+                  size: 22,
+                  color: context.k.t2),
+              tooltip: kIsWeb ? '粘贴文本抓词' : '拍照抓词',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ScanScreen()),
@@ -443,37 +450,18 @@ class _SearchScreenState extends State<SearchScreen> {
       );
 
   Widget _tabs() => Container(
-        color: context.k.surface,
-        child: Row(
-          children: [
-            for (var i = 0; i < 2; i++)
-              Expanded(
-                child: InkWell(
-                  onTap: () => _setTab(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: _tab == i ? kSpeakGreen : Colors.transparent,
-                          width: 2.5,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      i == 0 ? '单词' : '词书',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight:
-                            _tab == i ? FontWeight.w700 : FontWeight.w400,
-                        color: _tab == i ? kSpeakGreen : context.k.nT2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+        decoration: BoxDecoration(
+          color: context.k.surface,
+          border: Border(
+            bottom: BorderSide(color: context.k.line, width: 0.5),
+          ),
+        ),
+        child: SegmentedPillBar(
+          activeIndex: _tab,
+          labels: const ['单词', '词库'],
+          onChanged: _setTab,
+          fontSize: 13.5,
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
         ),
       );
 
@@ -482,12 +470,29 @@ class _SearchScreenState extends State<SearchScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
-          child: Text(
-            _tab == 0
-                ? '输入印尼语或中文开始搜索。\n想找卡组 / 主题就切到「词书」那一栏。'
-                : '输入卡组 / 主题名开始搜索。\n比如「金融银行」「交通出行」。',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: context.k.nFaint2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: kSpeakGreen.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.search_rounded,
+                    size: 28, color: kSpeakGreen),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _tab == 0
+                    ? '输入印尼语或中文开始搜索。\n想找主题或分类就切到「词库」那一栏。'
+                    : '输入词库或主题名开始搜索。\n比如「金融银行」「交通出行」。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 13, color: context.k.nFaint2, height: 1.5),
+              ),
+            ],
           ),
         ),
       );
@@ -547,7 +552,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final label = c?.word ?? term;
     final initial =
         label.characters.isEmpty ? '?' : label.characters.first.toUpperCase();
-    final sub = c == null ? (book ? '词书' : '搜过的词') : null;
+    final sub = c == null ? (book ? '词库' : '搜过的词') : null;
 
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 16, right: 6),
@@ -596,7 +601,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   TextStyle(fontSize: 14.5, height: 1.35, color: context.k.nT2))
           : SearchMeaningLine(
               card: c,
-              book: context.read<AppState>().book,
+              book: null,
               highlightQuery: term,
               wordClass: c.wordClassLabelsCombined,
               zh: c.zhClean,
@@ -825,7 +830,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     final enrolled = _enrolledOf(w);
                     return WordTile(
                       card: w,
-                      book: context.read<AppState>().book,
+                      book: null,
                       highlightQuery: _query,
                       hint: matchHint(w, _query),
                       strength: strengthOf(_levels, w.id),
@@ -948,7 +953,7 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            '没找到叫「$_query」的词书。\n可以搜「金融银行」「交通出行」这类卡组 / 主题名。',
+            '没找到叫「$_query」的词库。\n可以搜「金融银行」「交通出行」这类词库或主题名。',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: context.k.nT2),
           ),

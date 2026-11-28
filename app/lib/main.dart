@@ -220,6 +220,9 @@ class _AppBody extends StatelessWidget {
           side: WidgetStatePropertyAll(BorderSide(color: k.border, width: 1)),
         ),
       ),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: k.faint),
+      ),
     );
   }
 }

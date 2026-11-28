@@ -5,6 +5,7 @@
     <application
         android:label="KataMemo"
         android:name="${applicationName}"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher">
         <meta-data
             android:name="com.katamemo.default_notification_icon"

@@ -1,0 +1,782 @@
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../ai_chat.dart' show aiVendorNames;
+import '../ai_roleplay.dart' show aiRoleplayContext, kAiRoleplayScenarios;
+import '../app_state.dart';
+import '../dict_import/dict_store.dart';
+import '../grammar/grammar_edit.dart' show kGScopeGrammar;
+import '../theme/k_colors.dart';
+import '../version.dart' show kAiChat;
+import '../widgets/ai_chat_sheet.dart' show showAiChat;
+import '../widgets/ai_roleplay_sheet.dart' show showAiRoleplaySheet;
+import '../widgets/ai_widgets.dart' show openGeneralAi;
+import '../widgets/kata_coach_tour.dart';
+import '../widgets/postpone_sheet.dart' show showPostponeSheet;
+import '../widgets/study_report_sheet.dart'
+    show loadStudyReportData, showStudyReportSheet;
+import 'ai_settings_screen.dart' show openAiSettings;
+import 'dict_screen.dart';
+import 'favorites_screen.dart';
+import 'grammar/grammar_edits_screen.dart';
+import 'grammar/grammar_hub_screen.dart';
+import 'scan_screen.dart';
+import 'search_screen.dart';
+import 'text_reader_screen.dart';
+
+class ToolsScreen extends StatefulWidget {
+  const ToolsScreen({super.key, this.focusTick});
+
+  final ValueNotifier<int>? focusTick;
+
+  @override
+  State<ToolsScreen> createState() => _ToolsScreenState();
+}
+
+class _ToolsScreenState extends State<ToolsScreen> {
+  int _wordLists = 0;
+  int _wordListCards = 0;
+  int _overdueCount = 0;
+  int _dictCount = 0;
+  String? _lastGrammarId;
+  bool _loadingReport = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    widget.focusTick?.addListener(_load);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final app = context.read<AppState>();
+      unawaited(app.grammar.ensureLoaded());
+      unawaited(app.writing.ensureLoaded());
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.focusTick?.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final db = context.read<AppState>().db;
+    final lists = await db.listWordLists();
+    final overdue = await db.overdueReviewCount();
+    final lastG = await db.grammarLastCard();
+    var dictCount = 0;
+    try {
+      dictCount = (await db.dictSources()).length;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _wordLists = lists.length;
+      _wordListCards = [for (final l in lists) l.$3].fold(0, (a, b) => a + b);
+      _overdueCount = overdue;
+      _dictCount = dictCount;
+      _lastGrammarId = lastG;
+    });
+  }
+
+  Future<void> _push(Widget page) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    if (mounted) unawaited(_load());
+  }
+
+  Future<void> _openRoleplay(BuildContext context) async {
+    final app = context.read<AppState>();
+    if (!app.aiReady) {
+      await openAiSettings(context);
+      return;
+    }
+    final sel = await showAiRoleplaySheet(context, app);
+    if (sel == null || !context.mounted) return;
+    await showAiChat(
+      context,
+      aiRoleplayContext(sel.scenario, targetWords: sel.targetWords),
+    );
+  }
+
+  Future<void> _openReport() async {
+    if (_loadingReport) return;
+    setState(() => _loadingReport = true);
+    try {
+      final app = context.read<AppState>();
+      final data = await loadStudyReportData(
+        app.db,
+        currentBookName: app.book?.name,
+      );
+      if (!mounted) return;
+      await showStudyReportSheet(context, data);
+    } finally {
+      if (mounted) setState(() => _loadingReport = false);
+    }
+  }
+
+  Future<void> _openPostpone() async {
+    final app = context.read<AppState>();
+    final overdue = await app.db.overdueReviewCount();
+    if (!mounted) return;
+    final moved = await showPostponeSheet(
+      context,
+      app,
+      overdueCount: overdue,
+    );
+    if (moved != null && moved > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
+      );
+    }
+    if (mounted) unawaited(_load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final app = context.read<AppState>();
+    final aiReady = context.select<AppState, bool>((a) => a.aiReady);
+    final aiName = context.select<AppState, String>((a) => a.aiProvider.name);
+
+    return Scaffold(
+      backgroundColor: k.nBg,
+      appBar: AppBar(
+        title: const Text('工具'),
+        titleTextStyle: mainAppBarTitleStyle(context),
+        actions: [
+          IconButton(
+            key: const ValueKey('tools-search'),
+            icon: const Icon(Icons.search),
+            tooltip: '全库搜词',
+            onPressed: () => _push(const SearchScreen()),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
+        children: [
+          // Layer 1 · Flagship Hero Card: Grammar & Writing
+          ListenableBuilder(
+            listenable: Listenable.merge([app.grammar, app.writing]),
+            builder: (context, _) {
+              final gReady = app.grammar.ready;
+              final wReady = app.writing.ready;
+              final gCount = gReady ? app.grammar.doc.pages.length : 0;
+              final wCount = wReady ? app.writing.doc.pages.length : 0;
+              final lastPage = gReady && _lastGrammarId != null
+                  ? app.grammar.pageById[_lastGrammarId!]
+                  : null;
+              return CoachAnchor(
+                id: 'tools.grammar',
+                child: _GrammarHeroCard(
+                  grammarCount: gCount,
+                  writingCount: wCount,
+                  lastTitle: lastPage?.title,
+                  onOpenGrammar: () => _push(const GrammarHubScreen()),
+                  onOpenWriting: () =>
+                      _push(const GrammarHubScreen(writing: true)),
+                  onOpenNotes: () => _push(
+                    GrammarEditsScreen(
+                      repo: app.grammar,
+                      scope: kGScopeGrammar,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+
+          // Layer 2 · Core Practical Tools (2x2 Grid)
+          const _SectionHeader(title: '实战工具', subtitle: '阅读 · 抓词 · 问答 · 查词'),
+          const SizedBox(height: 8),
+          CoachAnchor(
+            id: 'tools.grid',
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ToolGridCard(
+                        key: const ValueKey('tools-reader'),
+                        icon: Icons.auto_stories_outlined,
+                        title: '生词高亮阅读',
+                        subtitle: '粘贴文章标生词加词',
+                        onTap: () => _push(const TextReaderScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ToolGridCard(
+                        key: const ValueKey('tools-scan'),
+                        icon: Icons.document_scanner_outlined,
+                        title: kIsWeb ? '粘贴文本抓词' : '拍照 / 粘贴抓词',
+                        subtitle:
+                            kIsWeb ? '粘贴段落批量匹配加词' : '拍书本或粘贴段落加词',
+                        onTap: () => _push(const ScanScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (kAiChat) ...[
+                      Expanded(
+                        child: _ToolGridCard(
+                          key: const ValueKey('tools-ai'),
+                          icon: Icons.auto_awesome,
+                          title: 'AI 印尼语助手',
+                          subtitle: aiReady
+                              ? '$aiName · 已就绪'
+                              : '配置 ${aiVendorNames(max: 2, sep: '/')}',
+                          badgeDot: aiReady,
+                          onTap: () => aiReady
+                              ? openGeneralAi(context)
+                              : openAiSettings(context),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: _ToolGridCard(
+                        key: const ValueKey('tools-dict'),
+                        icon: Icons.menu_book_outlined,
+                        title: '本地词典',
+                        subtitle: _dictCount > 0
+                            ? '已导入 $_dictCount 本词典'
+                            : '查词 / 导入第三方词典',
+                        onTap: () => _push(const DictScreen()),
+                      ),
+                    ),
+                    if (!kAiChat) const Spacer(),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Layer 3 · Study Assets & Helpers
+          const _SectionHeader(title: '学习资产与效率', subtitle: '词单 · 战报 · 节奏调整'),
+          const SizedBox(height: 8),
+          CoachAnchor(
+            id: 'tools.assets',
+            child: Container(
+            decoration: BoxDecoration(
+              color: k.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: k.line.withValues(alpha: 0.75),
+                width: 0.6,
+              ),
+            ),
+            child: Column(
+              children: [
+                if (kAiChat) ...[
+                  _ToolListRow(
+                    key: const ValueKey('tools-roleplay-row'),
+                    icon: Icons.forum_outlined,
+                    title: 'AI 情景对话',
+                    subtitle: '${kAiRoleplayScenarios.length} 个日常 / 校园 / 商务实战对话',
+                    onTap: () => _openRoleplay(context),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                ],
+                _ToolListRow(
+                  key: const ValueKey('tools-favorites'),
+                  icon: Icons.star_border_rounded,
+                  title: '我的收藏与词单',
+                  subtitle: _wordLists > 0
+                      ? '$_wordLists 个词单 · $_wordListCards 张卡'
+                      : '在单词详情页点星标收藏',
+                  onTap: () => _push(const FavoritesScreen()),
+                ),
+                Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                _ToolListRow(
+                  key: const ValueKey('tools-report'),
+                  icon: Icons.ios_share_outlined,
+                  title: '生成学习战报',
+                  subtitle: _loadingReport ? '正在汇总学习数据…' : '海报级打卡卡片与文字战报',
+                  onTap: _openReport,
+                ),
+                Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                _ToolListRow(
+                  key: const ValueKey('tools-postpone'),
+                  icon: Icons.event_repeat_rounded,
+                  title: '断签温和顺延',
+                  subtitle: _overdueCount > 0
+                      ? '当前 $_overdueCount 张逾期卡可温和分摊'
+                      : '逾期积压较多时按稳定度温和分摊',
+                  trailingBadge:
+                      _overdueCount > 0 ? '$_overdueCount 逾期' : null,
+                  onTap: _openPostpone,
+                ),
+              ],
+            ),
+          ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GrammarHeroCard extends StatelessWidget {
+  final int grammarCount;
+  final int writingCount;
+  final String? lastTitle;
+  final VoidCallback onOpenGrammar;
+  final VoidCallback onOpenWriting;
+  final VoidCallback onOpenNotes;
+
+  const _GrammarHeroCard({
+    required this.grammarCount,
+    required this.writingCount,
+    required this.lastTitle,
+    required this.onOpenGrammar,
+    required this.onOpenWriting,
+    required this.onOpenNotes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: k.deep.withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [k.deep, k.brand],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -24,
+            top: -30,
+            child: Container(
+              width: 118,
+              height: 118,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 40,
+            bottom: 12,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          width: 0.6,
+                        ),
+                      ),
+                      child: const Text(
+                        '核心语言知识库',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      key: const ValueKey('tools-grammar-notes'),
+                      onTap: onOpenNotes,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.edit_note_outlined,
+                                color: Colors.white, size: 13.5),
+                            SizedBox(width: 3),
+                            Text(
+                              '我的笔记',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                key: const ValueKey('tools-grammar'),
+                onTap: onOpenGrammar,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '印尼语语法手册',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${grammarCount > 0 ? '$grammarCount 篇专题 · ' : ''}词缀体系 / 易混辨析 / 句法详解',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 12,
+                              ),
+                            ),
+                            if (lastTitle != null && lastTitle!.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '继续阅读：$lastTitle',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            width: 0.7,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 0.6,
+                color: Colors.white.withValues(alpha: 0.18),
+              ),
+              InkWell(
+                key: const ValueKey('tools-writing'),
+                onTap: onOpenWriting,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 11, 14, 12),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.edit_note_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '写作指南${writingCount > 0 ? ' · $writingCount 篇' : ''} · 书信 / 通知 / 简历 / 句型',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.94),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        size: 19,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  const _SectionHeader({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: k.text,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          subtitle,
+          style: TextStyle(fontSize: 11.5, color: k.nFaint2),
+        ),
+      ],
+    );
+  }
+}
+
+class _ToolGridCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool badgeDot;
+  final VoidCallback onTap;
+
+  const _ToolGridCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.badgeDot = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Material(
+      color: k.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(13, 13, 13, 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: k.line.withValues(alpha: 0.75),
+              width: 0.6,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: k.tint,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, size: 19, color: k.deep),
+                  ),
+                  const Spacer(),
+                  if (badgeDot)
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: k.brand,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: k.text,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: k.nT2),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolListRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? trailingBadge;
+  final VoidCallback onTap;
+
+  const _ToolListRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailingBadge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: k.tint.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: k.deep),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: k.text,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: k.nT2),
+                  ),
+                ],
+              ),
+            ),
+            if (trailingBadge != null) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: k.tint,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  trailingBadge!,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: k.deep,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Icon(Icons.chevron_right_rounded, size: 19, color: k.nFaint),
+          ],
+        ),
+      ),
+    );
+  }
+}

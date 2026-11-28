@@ -653,7 +653,7 @@ class _WordListScreenState extends State<WordListScreen>
     String msg;
     (String, String)? jump;
     if (all == 0) {
-      msg = '这个卡组里还没有词';
+      msg = '这个词库里还没有词';
       jump = null;
     } else if (_scope == 'unselected') {
       msg = '这个范围里的词都已加入记忆了';
@@ -662,7 +662,7 @@ class _WordListScreenState extends State<WordListScreen>
       msg = '还没有词加入记忆';
       jump = ('查看全部词汇', 'all');
     } else {
-      msg = '这个卡组里没有词';
+      msg = '这个词库里没有词';
       jump = null;
     }
     final j = jump;
@@ -791,7 +791,7 @@ class _WordListScreenState extends State<WordListScreen>
         enrolled: _enrolledOf(w),
         onSelectTap: () => _toggleCheck(w),
         onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: w.id))),
+            MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: w.id, contextBook: widget.book))),
         onLongPress: () => _togglePlan(w),
       );
 
@@ -950,7 +950,7 @@ class _WordListScreenState extends State<WordListScreen>
                   decoration: BoxDecoration(
                       color: context.k.catTint,
                       borderRadius: BorderRadius.circular(5)),
-                  child: Text('此词书有固定次序：按「词频」排序时按自身顺序展示',
+                  child: Text('此词库有固定次序：按「词频」排序时按自身顺序展示',
                       style: TextStyle(fontSize: 11, color: context.k.catMid)),
                 ),
               ],
@@ -1357,7 +1357,7 @@ class _WordListScreenState extends State<WordListScreen>
     if (wasEnrolled) {
       await app.forget([w.id]);
     } else {
-      await app.remember([w.id]);
+      await app.remember([w.id], sourceBook: widget.book);
     }
     if (!mounted) return;
     setState(() {
@@ -1396,7 +1396,7 @@ class _WordListScreenState extends State<WordListScreen>
       _showNotice('勾上的都已经在记忆里了');
       return;
     }
-    await app.remember(ids);
+    await app.remember(ids, sourceBook: widget.book);
     if (!mounted) return;
     _showNotice('已把 ${ids.length} 个词加入记忆，会排进下一组学习队列');
     setState(() {

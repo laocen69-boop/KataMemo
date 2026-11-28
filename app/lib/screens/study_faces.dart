@@ -61,9 +61,17 @@ extension _StudyFaces on _StudyScreenState {
   Widget _exampleBlock(WordCard card, WordExample e, {bool inset = false}) =>
       _ExampleItem(card: card, example: e, inset: inset);
 
-  Iterable<WordExample> _shownExamples(WordCard card) => _showAllEx
-      ? card.examples
-      : card.examples.take(_StudyScreenState._exLimit);
+  Iterable<WordExample> _shownExamples(WordCard card) {
+    final app = context.read<AppState>();
+    final pCtx = app.resolvePriorityContext(card);
+    final list = prioritizeExamplesForBook(
+      card.examples,
+      card: card,
+      book: pCtx.book,
+      enabled: app.smartSenseOn,
+    ).examples;
+    return _showAllEx ? list : list.take(_StudyScreenState._exLimit);
+  }
 
   List<Widget> _backExBlockOf(WordCard card) => [
         if (card.examples.isNotEmpty) ...[

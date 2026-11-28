@@ -12,6 +12,8 @@ import '../theme/k_colors.dart';
 import '../widgets/ai_widgets.dart';
 import '../widgets/ai_bench_links.dart';
 import '../widgets/k_switch.dart';
+import '../widgets/kata_coach_tour.dart';
+import '../widgets/segmented_pill_bar.dart';
 
 Future<void> openAiSettings(BuildContext context) => Navigator.push(
       context,
@@ -67,6 +69,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
   late final _SpeechDraft _ttsDraft;
   bool _showAsrKey = false;
   bool _showTtsKey = false;
+  bool _showAdvancedParams = false;
+  bool _showSpeechExt = false;
 
   final Map<String, TextEditingController> _searchKeys = {};
   TextEditingController _searchKeyCtl(String id) => _searchKeys.putIfAbsent(
@@ -89,6 +93,9 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
     _asrDraft = _SpeechDraft(app.aiAsrConfig);
     _ttsDraft = _SpeechDraft(app.aiTtsConfig);
     _searchEndpointCtl = TextEditingController(text: app.aiSearchCustomEndpoint);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) CoachTourController.maybeStart(context, 'ai_settings');
+    });
   }
 
   @override
@@ -287,59 +294,15 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
     );
   }
 
-  Widget _tabBar(BuildContext context) {
-    final k = context.k;
-    final active = _tabs.index;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: k.alt,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: k.border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < _tabLabels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                key: ValueKey('ai.tab.$i'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _tabs.animateTo(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: active == i ? k.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: active == i
-                        ? [
-                            BoxShadow(
-                              color: k.text.withValues(alpha: 0.06),
-                              blurRadius: 6,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _tabLabels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: active == i ? FontWeight.w700 : FontWeight.w500,
-                      color: active == i ? k.deep : k.t2,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+  Widget _tabBar(BuildContext context) => SegmentedTabPillBar(
+        controller: _tabs,
+        labels: _tabLabels,
+        itemKeys: [
+          for (var i = 0; i < _tabLabels.length; i++) ValueKey('ai.tab.$i'),
         ],
-      ),
-    );
-  }
+        padding: EdgeInsets.zero,
+        verticalPadding: 8,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +323,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
               children: [
                 _currentCard(context, app),
                 const SizedBox(height: 10),
-                _tabBar(context),
+                CoachAnchor(id: 'ai.tabs', child: _tabBar(context)),
               ],
             ),
           ),
@@ -374,9 +337,47 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                     _title(context, '选择服务商'),
                     _grid(context, app),
                     _title(context, '${aiProviderById(_editing).name} 设置'),
-                    _editor(context, app),
-                    _title(context, '语音扩展（ASR / TTS · 可选）'),
-                    _speechCard(context, app),
+                    CoachAnchor(
+                        id: 'ai.provider', child: _editor(context, app)),
+                    const SizedBox(height: 16),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => _showSpeechExt = !_showSpeechExt),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '语音扩展（ASR / TTS · 可选）',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.k.t2),
+                                  ),
+                                  Text(
+                                    '按需展开配置语音识别与朗读',
+                                    style: TextStyle(
+                                        fontSize: 11.5, color: context.k.t3),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              _showSpeechExt
+                                  ? Icons.expand_less_rounded
+                                  : Icons.expand_more_rounded,
+                              color: context.k.t3,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_showSpeechExt) _speechCard(context, app),
                   ],
                 ),
                 ListView(
@@ -832,39 +833,67 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                 decoration: deco(p.isCustom ? 'https://…/v1' : p.base),
               ),
             ),
-            const SizedBox(height: 12),
-            Text('输出上限（max_tokens）',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: k.t2)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final v in kAiCustomMaxOutputChoices)
-                  GestureDetector(
-                    key: ValueKey('ai.customMaxOutput.${v ?? 'auto'}'),
-                    onTap: () => app.setAiCustomMaxOutput(v),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: app.aiCustomMaxOutput == v ? k.tint : k.alt,
-                        borderRadius: BorderRadius.circular(14),
-                        border: app.aiCustomMaxOutput == v
-                            ? Border.all(color: kAiGradA)
-                            : null,
-                      ),
-                      child: Text(
-                        v == null
-                            ? (p.protocol == AiProtocol.anthropic
-                                ? '默认（${aiTokensShort(kAiMaxOutput)} · 协议必填）'
-                                : '跟随模型默认（不限制）')
-                            : aiTokensShort(v),
-                        style: TextStyle(fontSize: 12, color: k.text),
+            const SizedBox(height: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () =>
+                  setState(() => _showAdvancedParams = !_showAdvancedParams),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Text(
+                      '高级参数（输出上限 max_tokens）',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: k.t2),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      _showAdvancedParams
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 18,
+                      color: k.t3,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_showAdvancedParams) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final v in kAiCustomMaxOutputChoices)
+                    GestureDetector(
+                      key: ValueKey('ai.customMaxOutput.${v ?? 'auto'}'),
+                      onTap: () => app.setAiCustomMaxOutput(v),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: app.aiCustomMaxOutput == v ? k.tint : k.alt,
+                          borderRadius: BorderRadius.circular(14),
+                          border: app.aiCustomMaxOutput == v
+                              ? Border.all(color: kAiGradA)
+                              : null,
+                        ),
+                        child: Text(
+                          v == null
+                              ? (p.protocol == AiProtocol.anthropic
+                                  ? '默认（${aiTokensShort(kAiMaxOutput)} · 协议必填）'
+                                  : '跟随模型默认（不限制）')
+                              : aiTokensShort(v),
+                          style: TextStyle(fontSize: 12, color: k.text),
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             _resultBanner(context, r, st),
             Row(
@@ -1787,7 +1816,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
             padding: const EdgeInsets.all(14),
             child: Text(
               '其它入口：单词详情页右上角 ✨ · 单词速览弹窗 · 学习页翻面后卡背底部 · '
-              '语法页右上角 · 搜索没结果时 · 「我的 → 学习工具 → AI 助手」',
+              '语法页右上角 · 搜索没结果时 · 底部「工具 → AI 印尼语助手」',
               style: TextStyle(fontSize: 12, height: 1.6, color: k.t3),
             ),
           ),
@@ -1847,9 +1876,10 @@ class _MemoryEditDialogState extends State<_MemoryEditDialog> {
         controller: _ctl,
         maxLines: 5,
         maxLength: kAiMemoryMaxChars,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: '例如：零基础，喜欢少术语多生活例句；容易混淆 me-kan 和 me-i。',
-          border: OutlineInputBorder(),
+          hintStyle: TextStyle(color: context.k.faint),
+          border: const OutlineInputBorder(),
         ),
       ),
       actions: [

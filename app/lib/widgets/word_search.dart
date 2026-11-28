@@ -44,6 +44,7 @@ class WordSearchBar extends StatelessWidget {
           hintText: scope == null
               ? '搜全部词汇：印尼语或中文（可多个关键词，空格分隔）'
               : '在「$scope」里搜：印尼语或中文（可多个，空格分隔）',
+          hintStyle: TextStyle(color: context.k.faint),
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: query.isEmpty
               ? null

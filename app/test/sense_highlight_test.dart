@@ -300,4 +300,140 @@ void main() {
     expect(hlSpan.style?.color, KColors.light.deep);
     expect(hlSpan.style?.backgroundColor, KColors.light.tint);
   });
+
+  group('高亮误报修复与职场分类/例句优先', () {
+    test('同词性/同领域常规多段词不再出现莫名其妙的绿底选中', () {
+      const nounBook = BookNode(
+        id: 'cls_n',
+        name: '名词',
+        count: 100,
+        filter: {'wordClass': ['n']},
+      );
+      final kantor = WordCard(
+        id: 'kantor',
+        word: 'kantor',
+        wordClass: 'n',
+        zh: '办公室；办事处',
+        zhPos: 'n|n',
+      );
+      final res1 = resolveSenseHighlight(card: kantor, book: nounBook);
+      expect(res1.hasHighlight, isFalse);
+      expect(res1.reordered, isFalse);
+
+      const k3Book = BookNode(
+        id: 'work_k3',
+        name: '矿业·工厂·K3安全',
+        count: 100,
+        filter: {'topicsAny': ['工厂矿业K3']},
+      );
+      final aman = WordCard(
+        id: 'aman',
+        word: 'aman',
+        zh: '安全的；平安的',
+        topics: const ['工厂矿业K3'],
+      );
+      final res2 = resolveSenseHighlight(card: aman, book: k3Book);
+      expect(res2.hasHighlight, isFalse);
+      expect(res2.reordered, isFalse);
+    });
+
+    test('中文搜词不再因双字切分或括号元信息误标绿', () {
+      final aman = WordCard(
+        id: 'aman',
+        word: 'aman',
+        zh: '安全的；平安的',
+      );
+      final r1 = resolveSenseHighlight(card: aman, query: '安全帽');
+      expect(r1.hasHighlight, isFalse);
+
+      final mantap = WordCard(
+        id: 'mantap',
+        word: 'mantap',
+        zh: '棒极了（口语常用）；稳定的',
+      );
+      final r2 = resolveSenseHighlight(card: mantap, query: '常用');
+      expect(r2.hasHighlight, isFalse);
+    });
+
+    test('赴印职场出海：operasi / sop / po / kpi 优先职场义项与职场例句', () {
+      const k3Book = BookNode(
+        id: 'work_k3',
+        name: '矿业·工厂·K3安全',
+        count: 100,
+        filter: {'topicsAny': ['工厂矿业K3']},
+      );
+      const officeBook = BookNode(
+        id: 'work_office',
+        name: '办公与团队管理',
+        count: 100,
+        filter: {'topicsAny': ['印尼办公管理']},
+      );
+
+      final sop = WordCard(
+        id: 'sop',
+        word: 'sop',
+        zh: '肉汤、菜汤（= sup）；标准作业程序（SOP）',
+        examples: const [
+          WordExample(text: 'Ibu memasak sop ayam di dapur.', zh: '妈妈在厨房煮鸡汤。'),
+          WordExample(
+            text: 'Semua operator wajib mengikuti SOP keselamatan sebelum menyalakan mesin.',
+            zh: '所有操作员在启动机器前必须遵守安全标准作业程序（SOP）。',
+          ),
+        ],
+      );
+      final sRes = resolveSenseHighlight(card: sop, book: k3Book);
+      expect(sRes.reordered, isTrue);
+      expect(sRes.highlightedPrefix, '标准作业程序（SOP）');
+
+      final exRes = prioritizeExamplesForBook(sop.examples, card: sop, book: k3Book);
+      expect(exRes.reordered, isTrue);
+      expect(exRes.examples.first.text, contains('SOP keselamatan'));
+
+      final kpi = WordCard(
+        id: 'kpi',
+        word: 'KPI',
+        zh: '印尼广播委员会；关键绩效指标（KPI）',
+      );
+      final kRes = resolveSenseHighlight(card: kpi, book: officeBook);
+      expect(kRes.reordered, isTrue);
+      expect(kRes.highlightedPrefix, '关键绩效指标（KPI）');
+    });
+
+    test('关闭开关（enableHighlight/enabled=false）后不重排也不高亮', () {
+      const officeBook = BookNode(
+        id: 'work_office',
+        name: '办公与团队管理',
+        count: 100,
+        filter: {'topicsAny': ['印尼办公管理']},
+      );
+      final sop = WordCard(
+        id: 'sop',
+        word: 'sop',
+        zh: '肉汤、菜汤（= sup）；标准作业程序（SOP）',
+        examples: const [
+          WordExample(text: 'Ibu memasak sop ayam di dapur.', zh: '妈妈在厨房煮鸡汤。'),
+          WordExample(
+            text: 'Semua operator wajib mengikuti SOP keselamatan.',
+            zh: '所有操作员必须遵守安全标准作业程序（SOP）。',
+          ),
+        ],
+      );
+      final sRes = resolveSenseHighlight(
+        card: sop,
+        book: officeBook,
+        enableHighlight: false,
+      );
+      expect(sRes.reordered, isFalse);
+      expect(sRes.hasHighlight, isFalse);
+
+      final exRes = prioritizeExamplesForBook(
+        sop.examples,
+        card: sop,
+        book: officeBook,
+        enabled: false,
+      );
+      expect(exRes.reordered, isFalse);
+      expect(exRes.examples.first.text, contains('memasak sop'));
+    });
+  });
 }

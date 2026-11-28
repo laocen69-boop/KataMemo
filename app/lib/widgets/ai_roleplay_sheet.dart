@@ -87,7 +87,11 @@ class _AiRoleplaySheetState extends State<_AiRoleplaySheet> {
     final k = context.k;
     final filtered = [
       for (final s in kAiRoleplayScenarios)
-        if (_levelFilter == 'ALL' || s.level == _levelFilter) s,
+        if (_levelFilter == 'ALL' ||
+            (_levelFilter == 'WORK'
+                ? s.category == 'workplace'
+                : s.level == _levelFilter))
+          s,
     ];
 
     return DraggableScrollableSheet(
@@ -198,7 +202,8 @@ class _AiRoleplaySheetState extends State<_AiRoleplaySheet> {
 
   Widget _buildLevelPills(KColors k) {
     const levels = [
-      ('ALL', '全部 (12)'),
+      ('ALL', '全部 (18)'),
+      ('WORK', '职场出海 (6)'),
       ('A1', 'A1 入门'),
       ('A2', 'A2 初级'),
       ('B1', 'B1 中级'),
@@ -276,6 +281,25 @@ class _AiRoleplaySheetState extends State<_AiRoleplaySheet> {
                     ),
                   ),
                 ),
+                if (s.category == 'workplace') ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: k.bg,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: k.brand.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      '职场出海',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: k.deep,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -90,7 +90,7 @@ void main() {
     await pumpSettings(tester);
     expect(find.byType(Switch), findsNothing);
 
-    expect(find.byType(KSwitch), findsNWidgets(3));
+    expect(find.byType(KSwitch), findsNWidgets(5));
   });
 
   testWidgets('点整行即可切换（不止点开关本身），再点翻回', (tester) async {

@@ -22,14 +22,23 @@ import 'clitic_section.dart';
 import 'derivation_section.dart';
 import 'grammar_note_section.dart';
 import 'homograph_hint.dart';
+import 'sense_highlight.dart';
 import 'speak_button.dart';
 import 'tappable_text.dart';
 import 'word_copy.dart';
+import 'word_tile.dart'
+    show ContextPriorityBanner, disableSmartSenseWithUndo;
 
 typedef OpenWordDetail = void Function(String cardId);
 
-Future<void> showWordSheet(BuildContext context, String query,
-    {OpenWordDetail? onOpenDetail, String? kbbiDef, String? kbbiZh}) {
+Future<void> showWordSheet(
+  BuildContext context,
+  String query, {
+  OpenWordDetail? onOpenDetail,
+  String? kbbiDef,
+  String? kbbiZh,
+  BookNode? contextBook,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -41,10 +50,12 @@ Future<void> showWordSheet(BuildContext context, String query,
     builder: (_) => SafeArea(
       top: false,
       child: WordSheet(
-          query: query,
-          onOpenDetail: onOpenDetail,
-          kbbiDef: kbbiDef,
-          kbbiZh: kbbiZh),
+        query: query,
+        onOpenDetail: onOpenDetail,
+        kbbiDef: kbbiDef,
+        kbbiZh: kbbiZh,
+        contextBook: contextBook,
+      ),
     ),
   );
 }
@@ -54,13 +65,16 @@ class WordSheet extends StatefulWidget {
   final OpenWordDetail? onOpenDetail;
   final String? kbbiDef;
   final String? kbbiZh;
+  final BookNode? contextBook;
 
-  const WordSheet(
-      {super.key,
-      required this.query,
-      this.onOpenDetail,
-      this.kbbiDef,
-      this.kbbiZh});
+  const WordSheet({
+    super.key,
+    required this.query,
+    this.onOpenDetail,
+    this.kbbiDef,
+    this.kbbiZh,
+    this.contextBook,
+  });
 
   @override
   State<WordSheet> createState() => _WordSheetState();
@@ -126,7 +140,7 @@ class _WordSheetState extends State<WordSheet> {
     if (card == null) return;
     final app = context.read<AppState>();
     final learned = _learned;
-    await app.remember([card.id]);
+    await app.remember([card.id], sourceBook: widget.contextBook);
     if (!mounted) return;
     setState(() => _enrolled = true);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -456,6 +470,32 @@ class _WordSheetState extends State<WordSheet> {
       );
     }
 
+    final app = context.watch<AppState>();
+    final pCtx =
+        app.resolvePriorityContext(card, explicitBook: widget.contextBook);
+    final senseRes = pCtx.book != null && card.zhClean != null
+        ? resolveSenseHighlight(
+            card: card,
+            book: pCtx.book,
+            enableHighlight: app.smartSenseOn,
+          )
+        : null;
+    final exRes = pCtx.book != null
+        ? prioritizeExamplesForBook(
+            card.examples,
+            card: card,
+            book: pCtx.book,
+            enabled: app.smartSenseOn,
+          )
+        : null;
+    final shownZh =
+        (senseRes != null && senseRes.reordered) ? senseRes.fullText : card.zhClean;
+    final shownExamples = exRes?.examples ?? card.examples;
+    final showPriorityBanner = pCtx.book != null &&
+        ((senseRes?.reordered ?? false) ||
+            (exRes?.reordered ?? false) ||
+            (senseRes?.hasHighlight ?? false));
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxH),
 
@@ -557,10 +597,17 @@ class _WordSheetState extends State<WordSheet> {
             ],
           ),
           const SizedBox(height: 10),
-          if (card.zhClean != null)
-            Text(card.zhClean!,
+          if (shownZh != null)
+            Text(shownZh,
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          if (showPriorityBanner)
+            ContextPriorityBanner(
+              bookName: pCtx.book!.name,
+              fromPlanSource: pCtx.fromPlanSource,
+              onDisable: () => disableSmartSenseWithUndo(context, app),
+              margin: const EdgeInsets.only(top: 8),
+            ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
@@ -610,11 +657,11 @@ class _WordSheetState extends State<WordSheet> {
             ..._senses(card),
           ],
 
-          if (card.examples.isNotEmpty) ...[
+          if (shownExamples.isNotEmpty) ...[
             const SizedBox(height: 12),
             const _Label('例句'),
             const SizedBox(height: 6),
-            for (final e in card.examples.take(2))
+            for (final e in shownExamples.take(2))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Column(

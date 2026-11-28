@@ -27,10 +27,74 @@ class SenseHighlightResult {
 
 final RegExp _kSpellingNoteRe = RegExp(r'(\s*[（(]写作[：:][^）)]+[）)])\s*$');
 final RegExp _kParensRe = RegExp(r'[（(][^）)]*[）)]');
+final RegExp _kMetaParenRe = RegExp(
+  r'[（(][^）)]*(?:口语|书面|非正式|正式|俗|粗|贬|敬|古|方言|及物|不及物|标准形|原形|写作|简称|缩写|复数)[^）)]*[）)]',
+);
 final RegExp _kSubSplitRe = RegExp(r'[、，,/]');
 final RegExp _kCjkRe = RegExp(r'[\u4e00-\u9fff]');
 
 String _stripParens(String s) => s.replaceAll(_kParensRe, '').trim();
+String _stripMetaParens(String s) => s.replaceAll(_kMetaParenRe, '').trim();
+
+const Set<String> _kWorkplaceTopics = {
+  '工作职场',
+  '赴印求职面试',
+  '印尼办公管理',
+  '印企合规财税',
+  '工厂矿业K3',
+  '印尼跨境电商',
+};
+
+const List<String> _kWorkplaceNonSenseCues = [
+  '肉汤',
+  '菜汤',
+  '长途客运',
+  '首调主音',
+  '哆',
+  '退学',
+  '广播委员会',
+  '外科手术',
+  '动手术',
+  '军事行动',
+  '大将衔',
+  '旧货币',
+];
+
+bool isSpecializedBook(BookNode? book) {
+  final f = book?.filter;
+  if (f == null) return false;
+  return (f['topicsAny'] is List && (f['topicsAny'] as List).isNotEmpty) ||
+      (f['domainsAny'] is List && (f['domainsAny'] as List).isNotEmpty) ||
+      (f['wordClass'] is List && (f['wordClass'] as List).isNotEmpty) ||
+      f['grammarFunc'] is String;
+}
+
+bool bookMatchesCard(BookNode book, WordCard card) {
+  final f = book.filter;
+  if (f == null) return false;
+  final topicsAny = f['topicsAny'];
+  if (topicsAny is List && topicsAny.isNotEmpty) {
+    final set = topicsAny.map((e) => '$e').toSet();
+    if (card.topics.any(set.contains)) return true;
+  }
+  final domainsAny = f['domainsAny'];
+  if (domainsAny is List && domainsAny.isNotEmpty) {
+    final set = domainsAny.map((e) => '$e').toSet();
+    if (card.domains.any(set.contains)) return true;
+  }
+  final wordClass = f['wordClass'];
+  if (wordClass is List && wordClass.isNotEmpty) {
+    final set = wordClass.map((e) => '$e').toSet();
+    if (card.wordClass != null && set.contains(card.wordClass)) return true;
+    final zp = card.zhPosSegments;
+    if (zp != null && zp.any(set.contains)) return true;
+  }
+  final gf = f['grammarFunc'];
+  if (gf is String && gf.isNotEmpty && card.grammarFunction == gf) {
+    return true;
+  }
+  return false;
+}
 
 List<String> _splitTopLevel(String text, Pattern sepPattern) {
   final out = <String>[];
@@ -156,12 +220,13 @@ SenseHighlightResult resolveSenseHighlight({
     }
   }
 
-  final scores = _scoreAllSegments(
+  final scored = _scoreAllSegmentsWithMeta(
     cleanSegs,
     card: card,
     book: book,
     query: query,
   );
+  final scores = scored.scores;
   var bestIdx = 0;
   for (var i = 1; i < cleanSegs.length; i++) {
     if (scores[i] > scores[bestIdx]) {
@@ -170,7 +235,12 @@ SenseHighlightResult resolveSenseHighlight({
   }
 
   if (bestIdx == 0) {
-    if (scores[0] <= 15) {
+    if (!hasCjkQuery) {
+      final hasOutOfContext = scores.skip(1).any((s) => s <= 0);
+      if (scored.topicCount > 3 || scores[0] < 300 || !hasOutOfContext) {
+        return SenseHighlightResult(fullText: raw, remainderText: raw);
+      }
+    } else if (scores[0] <= 15) {
       return SenseHighlightResult(fullText: raw, remainderText: raw);
     }
     final firstClean = cleanSegs[0];
@@ -181,6 +251,11 @@ SenseHighlightResult resolveSenseHighlight({
       remainderText: rem,
       reordered: false,
     );
+  }
+
+  if (!hasCjkQuery &&
+      (scores[bestIdx] < 200 || (scores[bestIdx] - scores[0]) < 120)) {
+    return SenseHighlightResult(fullText: raw, remainderText: raw);
   }
 
   final chosen = cleanSegs[bestIdx];
@@ -199,6 +274,15 @@ SenseHighlightResult resolveSenseHighlight({
 }
 
 List<int> _scoreAllSegments(
+  List<String> segs, {
+  WordCard? card,
+  BookNode? book,
+  String? query,
+}) =>
+    _scoreAllSegmentsWithMeta(segs, card: card, book: book, query: query)
+        .scores;
+
+({List<int> scores, int topicCount}) _scoreAllSegmentsWithMeta(
   List<String> segs, {
   WordCard? card,
   BookNode? book,
@@ -260,38 +344,22 @@ List<int> _scoreAllSegments(
         .where((t) => t.isNotEmpty && _kCjkRe.hasMatch(t))
         .toList();
     for (final qt in qTokens) {
-      var anyExactOrSub = false;
+      final queryMeta =
+          qt.contains('口语') || qt.contains('书面') || qt.contains('俗');
       for (var i = 0; i < n; i++) {
         final seg = segs[i];
+        final matchable = queryMeta ? seg : _stripMetaParens(seg);
         final core = _stripParens(seg);
         final coreParts =
             core.split(_kSubSplitRe).map((s) => s.trim()).where((s) => s.isNotEmpty);
-        if (core == qt || seg == qt) {
+        if (core == qt || matchable == qt) {
           scores[i] += 3000;
-          anyExactOrSub = true;
         } else if (core.startsWith(qt) || coreParts.contains(qt)) {
           scores[i] += 2500;
-          anyExactOrSub = true;
         } else if (core.contains(qt)) {
           scores[i] += 2100;
-          anyExactOrSub = true;
-        } else if (seg.contains(qt)) {
+        } else if (matchable.contains(qt)) {
           scores[i] += 1800;
-          anyExactOrSub = true;
-        }
-      }
-
-      if (!anyExactOrSub && qt.length >= 3) {
-        for (var i = 0; i < n; i++) {
-          final core = _stripParens(segs[i]);
-          var bgHits = 0;
-          for (var k = 0; k < qt.length - 1; k++) {
-            final bg = qt.substring(k, k + 2);
-            if (core.contains(bg)) bgHits++;
-          }
-          if (bgHits > 0) {
-            scores[i] += bgHits * 600;
-          }
         }
       }
     }
@@ -301,16 +369,23 @@ List<int> _scoreAllSegments(
     ...activeTopics,
     ...domainMappedTopics,
   };
+  final isWorkplaceBook =
+      effectiveBookTopics.intersection(_kWorkplaceTopics).isNotEmpty;
 
   for (var i = 0; i < n; i++) {
     final seg = segs[i];
+    var bestTopicScore = 0;
     if (effectiveBookTopics.isNotEmpty) {
-      var bestTopicScore = 0;
       for (final tp in effectiveBookTopics) {
         final s = _scoreSegmentForTopic(seg, tp);
         if (s > bestTopicScore) bestTopicScore = s;
       }
       scores[i] += bestTopicScore;
+    }
+    if (isWorkplaceBook &&
+        bestTopicScore == 0 &&
+        _kWorkplaceNonSenseCues.any(seg.contains)) {
+      scores[i] -= 160;
     }
 
     if (isColloquialBook &&
@@ -348,7 +423,96 @@ List<int> _scoreAllSegments(
     }
   }
 
-  return scores;
+  return (scores: scores, topicCount: effectiveBookTopics.length);
+}
+
+({List<WordExample> examples, bool reordered, bool matched})
+    prioritizeExamplesForBook(
+  List<WordExample> examples, {
+  WordCard? card,
+  BookNode? book,
+  bool enabled = true,
+}) {
+  if (!enabled || examples.isEmpty || book == null || !isSpecializedBook(book)) {
+    return (examples: examples, reordered: false, matched: false);
+  }
+  final filter = book.filter;
+  final bookName = book.name.trim();
+  final activeTopics = <String>{
+    if (filter?['topicsAny'] is List)
+      for (final x in (filter!['topicsAny'] as List)) '$x',
+    if (kTopicSenseKeywords.containsKey(bookName)) bookName,
+  };
+  final activeDomains = <String>{
+    if (filter?['domainsAny'] is List)
+      for (final x in (filter!['domainsAny'] as List)) '$x',
+    if (kDomainToTopics.containsKey(bookName)) bookName,
+  };
+  final effectiveTopics = <String>{
+    ...activeTopics,
+    for (final d in activeDomains) ...(kDomainToTopics[d] ?? const []),
+  };
+  if (effectiveTopics.isEmpty) {
+    return (examples: examples, reordered: false, matched: false);
+  }
+  final isWorkplace = effectiveTopics.intersection(_kWorkplaceTopics).isNotEmpty;
+  final kws = <String>{
+    for (final tp in effectiveTopics) ...(kTopicSenseKeywords[tp] ?? const []),
+  };
+  const idWorkCues = <String>[
+    'rapat', 'kantor', 'perusahaan', 'pabrik', 'tambang', 'gudang',
+    'karyawan', 'staf', 'manajer', 'atasan', 'klien', 'pelanggan',
+    'proyek', 'kontrak', 'pajak', 'gaji', 'shift', 'apd', 'sop',
+    'po', 'do', 'kpi', 'acc', 'lembur', 'toko', 'pesanan', 'paket',
+    'kurir', 'bongkar', 'mesin', 'operator', 'wawancara', 'pelamar',
+    'serikat', 'ulasan', 'anggaran', 'pembelian', 'produksi', 'keselamatan',
+  ];
+  const nonWorkExCues = <String>['肉汤', '喝汤', '手术', '肾病', '平叛', '大将'];
+
+  final scores = List<int>.filled(examples.length, 0);
+  for (var i = 0; i < examples.length; i++) {
+    final ex = examples[i];
+    final zh = ex.zh ?? '';
+    final idLower = ex.text.toLowerCase();
+    var hits = 0;
+    for (final kw in kws) {
+      if (kw.length >= 2 && zh.contains(kw)) {
+        hits++;
+      }
+    }
+    if (hits > 0) {
+      scores[i] += 220 + ((hits - 1) * 80).clamp(0, 160);
+    }
+    if (isWorkplace) {
+      var idHits = 0;
+      for (final cue in idWorkCues) {
+        if (RegExp('\\b${RegExp.escape(cue)}\\b').hasMatch(idLower)) {
+          idHits++;
+        }
+      }
+      if (idHits > 0) {
+        scores[i] += 120 + ((idHits - 1) * 40).clamp(0, 80);
+      }
+      if (hits == 0 && idHits == 0 && nonWorkExCues.any(zh.contains)) {
+        scores[i] -= 120;
+      }
+    }
+  }
+
+  var bestIdx = 0;
+  for (var i = 1; i < examples.length; i++) {
+    if (scores[i] > scores[bestIdx]) bestIdx = i;
+  }
+  final matched = scores[bestIdx] >= 180;
+  if (bestIdx == 0 || !matched || (scores[bestIdx] - scores[0]) < 100) {
+    return (examples: examples, reordered: false, matched: matched);
+  }
+  final reordered = <WordExample>[
+    examples[bestIdx],
+    for (var i = 0; i < examples.length; i++)
+      if (i != bestIdx) examples[i],
+  ];
+  return (examples: reordered, reordered: true, matched: true);
 }
 
 bool _segmentHasInlinePos(String seg, String wc) {
@@ -379,10 +543,12 @@ int _scoreSegmentForTopic(String seg, String topic) {
     if (kw.length >= 2) {
       if (core == kw || seg == kw) {
         s = 400;
-      } else if (core.startsWith(kw) || coreParts.contains(kw)) {
-        s = 320;
+      } else if (coreParts.contains(kw)) {
+        s = 340;
+      } else if (core.startsWith(kw)) {
+        s = 280;
       } else if (core.contains(kw)) {
-        s = 260;
+        s = 240;
       } else if (seg.contains(kw)) {
 
         s = 10;
@@ -902,5 +1068,34 @@ const Map<String, List<String>> kTopicSenseKeywords = {
     '声', '拟声', '滴答', '沙沙', '搏动', '心跳', '锣', '叫声', '嘎吱',
     '铃声', '叮当', '咚咚', '敲击', '砰', '轰隆', '雷声', '啪', '哗', '嗡',
     '喵', '汪', '咕', '咔',
+  ],
+  '赴印求职面试': [
+    '面试', '简历', '求职', '应聘', '入职', '录用', '试用期', '离职', '辞职',
+    '学历', '经验', '岗位', '职位', '招聘', '人事', '薪资', '老板', '上司',
+    '工作', '职业', '体检', '工作签', '居留',
+  ],
+  '印尼办公管理': [
+    '办公', '会议', '汇报', '报告', '审批', '批准', '同意', '请假', '出勤',
+    '考勤', '迟到', '加班', '换班', '调班', '通知', '纪要', '截止', '计划',
+    '编制', '安排', '流程', '标准作业', 'SOP', 'KPI', '采购', '订单', '交货单',
+    '解除', '终止', '合同', '绩效', '部门', '主管', '员工', '团队',
+  ],
+  '印企合规财税': [
+    '合规', '劳动法', '合同', '税务', '税', '发票', '报税', '社保', '医保',
+    '工伤', '津贴', '最低工资', '加班费', '罚款', '处分', '警告', '解雇',
+    '罢工', '工会', '违纪', '违规', '清关', '进口', '出口', '许可', '资质',
+    '借支', '预支', '扣工资', '发薪', '病假', '居留', 'KITAS', 'SP1',
+  ],
+  '工厂矿业K3': [
+    '工厂', '厂区', '矿区', '车间', '仓库', '操作', '生产', '运营', '作业',
+    '安全', '安全员', '防护', '劳保', '安全帽', '灭火器', '火灾', '演练',
+    '短路', '停电', '重型机械', '叉车', '设备', '机器', '工头', '领班',
+    '宿舍', '班次', '换班', '盘点', '次品', '破损', '交货单', '标准作业', 'SOP',
+  ],
+  '印尼跨境电商': [
+    '电商', '网店', '店铺', '买家', '卖家', '顾客', '客户', '订单', '采购订单',
+    '预购', '现货', '补货', '打包', '发货', '快递', '物流', '交货单', '退货',
+    '退款', '破损', '次品', '好评', '五星', '直播', '促销', '营销', '活动',
+    '市场', '购买', '原装', '正品', '盘点', '组合装', '货到付款',
   ],
 };

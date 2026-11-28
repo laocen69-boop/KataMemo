@@ -1,5 +1,6 @@
 library;
 
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,8 @@ import 'fsrs.dart';
 import 'fsrs_personalize.dart';
 import 'models.dart';
 import 'notifications.dart';
+import 'telemetry.dart';
+import 'widgets/sense_highlight.dart' show bookMatchesCard, isSpecializedBook;
 
 class AppState extends ChangeNotifier {
   final AppDb db;
@@ -258,6 +261,16 @@ class AppState extends ChangeNotifier {
   BookNode? _book;
   BookNode? get book => _book;
   Map<String, dynamic>? get bookFilter => _book?.filter;
+  Map<String, BookNode> _bookById = const {};
+  BookNode? bookById(String? id) => id == null ? null : _bookById[id];
+
+  bool _smartSenseOn = true;
+  bool get smartSenseOn => _smartSenseOn;
+
+  bool _telemetryOn = true;
+  bool get telemetryOn => _telemetryOn;
+
+  Map<String, String> _planSourceBooks = {};
 
   static const _kQuota = 'new_quota';
   static const _kAutoSpeak = 'auto_speak';
@@ -271,6 +284,8 @@ class AppState extends ChangeNotifier {
   static const _kOnboard = 'onboard_seen';
   static const _kNotice = 'first_notice_seen_v3';
   static const _kReminder = 'reminder_on';
+  static const _kSmartSense = 'smart_sense_on';
+  static const _kPlanSourceBooks = 'plan_source_books';
 
   Future<void> init() {
     return _initFuture ??= _initOnce().catchError((Object e, StackTrace st) {
@@ -287,17 +302,18 @@ class AppState extends ChangeNotifier {
     await grammar.ensureLoaded();
     await _loadSettings();
     final bid = await db.currentBook();
-    if (bid != null) {
+    try {
       final books = await repo.loadBooks();
-      for (final b in books) {
-        if (b.id == bid) {
-          _book = b;
-          break;
-        }
+      _bookById = {for (final b in books) b.id: b};
+      if (bid != null) {
+        _book = _bookById[bid];
       }
+    } catch (_) {
+      if (bid != null) rethrow;
     }
     _ready = true;
     notifyListeners();
+    unawaited(TelemetryService.ping(db, event: 'app_open'));
   }
 
   Future<void> _loadSettings() async {
@@ -340,6 +356,23 @@ class AppState extends ChangeNotifier {
     if (ob != null) _onboardSeen = ob == '1';
     _noticeSeen = await db.metaGet(_kNotice) == '1';
     _swipeTipDismissed = (await db.metaGet('swipe_target_tip')) == '1';
+    final ss = await db.metaGet(_kSmartSense);
+    _smartSenseOn = ss != '0';
+    _telemetryOn = await TelemetryService.isEnabled(db);
+    _planSourceBooks = {};
+    final psb = await db.metaGet(_kPlanSourceBooks);
+    if (psb != null && psb.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(psb);
+        if (decoded is Map) {
+          for (final e in decoded.entries) {
+            if (e.value is String && (e.value as String).isNotEmpty) {
+              _planSourceBooks['${e.key}'] = e.value as String;
+            }
+          }
+        }
+      } catch (_) {}
+    }
     await _loadAi();
     await _loadFsrsWeights();
   }
@@ -413,17 +446,10 @@ class AppState extends ChangeNotifier {
     await db.replayPlannedDerived();
     await _loadSettings();
     Fsrs.requestedRetention = _retention;
+    final books = await repo.loadBooks();
+    _bookById = {for (final b in books) b.id: b};
     final bid = await db.currentBook();
-    _book = null;
-    if (bid != null) {
-      final books = await repo.loadBooks();
-      for (final b in books) {
-        if (b.id == bid) {
-          _book = b;
-          break;
-        }
-      }
-    }
+    _book = bid == null ? null : _bookById[bid];
     _queueRevision++;
     notifyListeners();
   }
@@ -782,13 +808,80 @@ class AppState extends ChangeNotifier {
     await NotificationService.setEnabled(v);
   }
 
-  Future<void> remember(List<String> ids) async {
+  Future<void> setSmartSenseOn(bool v) async {
+    if (v == _smartSenseOn) return;
+    _smartSenseOn = v;
+    await db.metaSet(_kSmartSense, v ? '1' : '0');
+    notifyListeners();
+  }
+
+  Future<void> setTelemetryOn(bool v) async {
+    if (v == _telemetryOn) return;
+    _telemetryOn = v;
+    await TelemetryService.setEnabled(db, v);
+    notifyListeners();
+  }
+
+  Future<void> _savePlanSourceBooks() async {
+    if (_planSourceBooks.isEmpty) {
+      await db.metaDelete(_kPlanSourceBooks);
+    } else {
+      await db.metaSet(_kPlanSourceBooks, jsonEncode(_planSourceBooks));
+    }
+  }
+
+  ({BookNode? book, bool fromPlanSource}) resolvePriorityContext(
+    WordCard card, {
+    BookNode? explicitBook,
+  }) {
+    if (!_smartSenseOn) {
+      return (book: null, fromPlanSource: false);
+    }
+    if (explicitBook != null && isSpecializedBook(explicitBook)) {
+      return (
+        book: explicitBook,
+        fromPlanSource: _planSourceBooks[card.id] == explicitBook.id,
+      );
+    }
+    final srcId = _planSourceBooks[card.id];
+    final srcBook = bookById(srcId);
+    if (srcBook != null && isSpecializedBook(srcBook)) {
+      return (book: srcBook, fromPlanSource: true);
+    }
+    final cur = _book;
+    if (cur != null && isSpecializedBook(cur) && bookMatchesCard(cur, card)) {
+      return (book: cur, fromPlanSource: false);
+    }
+    return (book: null, fromPlanSource: false);
+  }
+
+  Future<void> remember(List<String> ids, {BookNode? sourceBook}) async {
     await db.planWord(ids);
+    final src = (sourceBook != null && isSpecializedBook(sourceBook))
+        ? sourceBook
+        : (isSpecializedBook(_book) ? _book : null);
+    if (src != null && ids.isNotEmpty) {
+      var changed = false;
+      for (final id in ids) {
+        if (_planSourceBooks[id] != src.id) {
+          _planSourceBooks[id] = src.id;
+          changed = true;
+        }
+      }
+      if (changed) await _savePlanSourceBooks();
+    }
     notifyListeners();
   }
 
   Future<void> forget(List<String> ids) async {
     await db.unenroll(ids);
+    if (ids.isNotEmpty && _planSourceBooks.isNotEmpty) {
+      var changed = false;
+      for (final id in ids) {
+        if (_planSourceBooks.remove(id) != null) changed = true;
+      }
+      if (changed) await _savePlanSourceBooks();
+    }
     notifyListeners();
   }
 }

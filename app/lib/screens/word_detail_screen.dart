@@ -21,25 +21,42 @@ import '../widgets/grammar_note_section.dart';
 import '../widgets/homograph_hint.dart';
 import '../widgets/mnemonic_section.dart';
 import '../widgets/mnemonic_templates.dart';
+import '../widgets/sense_highlight.dart';
 import '../widgets/speak_button.dart';
 import '../widgets/tappable_text.dart';
 import '../widgets/word_copy.dart';
 import '../widgets/word_sheet.dart';
+import '../widgets/word_tile.dart'
+    show ContextPriorityBanner, disableSmartSenseWithUndo;
 import 'my_words_screen.dart' show openUserWordForm;
 
-Future<void> openWordDetail(BuildContext context, String cardId) {
+Future<void> openWordDetail(
+  BuildContext context,
+  String cardId, {
+  BookNode? contextBook,
+}) {
   return Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: cardId)),
+    MaterialPageRoute(
+      builder: (_) => WordDetailScreen(
+        cardId: cardId,
+        contextBook: contextBook,
+      ),
+    ),
   );
 }
 
-OpenWordDetail detailOpener(BuildContext context) =>
-    (id) => openWordDetail(context, id);
+OpenWordDetail detailOpener(BuildContext context, {BookNode? contextBook}) =>
+    (id) => openWordDetail(context, id, contextBook: contextBook);
 
 class WordDetailScreen extends StatefulWidget {
   final String cardId;
-  const WordDetailScreen({super.key, required this.cardId});
+  final BookNode? contextBook;
+  const WordDetailScreen({
+    super.key,
+    required this.cardId,
+    this.contextBook,
+  });
 
   @override
   State<WordDetailScreen> createState() => _WordDetailScreenState();
@@ -105,7 +122,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     setState(() => _enrolling = true);
     final learned = _learned;
     try {
-      await context.read<AppState>().remember([card.id]);
+      await context
+          .read<AppState>()
+          .remember([card.id], sourceBook: widget.contextBook);
     } finally {
       if (mounted) setState(() => _enrolling = false);
     }
@@ -180,11 +199,11 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
               controller: ctl,
               maxLines: 4,
               maxLength: 200,
-              decoration: const InputDecoration(
-
+              decoration: InputDecoration(
                 hintText: 'makanan = makan（吃）+ -an → 吃的东西\n'
                     'kantor（办公室）← 荷兰语 kantoor\n'
                     'dokter（医生）≈ 英语 doctor',
+                hintStyle: TextStyle(color: context.k.faint),
                 hintMaxLines: 3,
               ),
             ),
@@ -228,6 +247,32 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     final meta = _metaItems(card);
     final entries = _indexEntries(card);
     _indexedKeys = [for (final e in entries) e.key];
+    final app = context.watch<AppState>();
+    final pCtx =
+        app.resolvePriorityContext(card, explicitBook: widget.contextBook);
+    final senseRes = pCtx.book != null && card.zhClean != null
+        ? resolveSenseHighlight(
+            card: card,
+            book: pCtx.book,
+            enableHighlight: app.smartSenseOn,
+          )
+        : null;
+    final exRes = pCtx.book != null
+        ? prioritizeExamplesForBook(
+            card.examples,
+            card: card,
+            book: pCtx.book,
+            enabled: app.smartSenseOn,
+          )
+        : null;
+    final shownExamples = exRes?.examples ?? card.examples;
+    final shownZh =
+        (senseRes != null && senseRes.reordered) ? senseRes.fullText : card.zhClean;
+    final showPriorityBanner = pCtx.book != null &&
+        ((senseRes?.reordered ?? false) ||
+            (exRes?.reordered ?? false) ||
+            (senseRes?.hasHighlight ?? false));
+
     return Scaffold(
       appBar: AppBar(
 
@@ -331,14 +376,21 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: context.k.gWarn)),
                       ),
-                    if (card.zhClean != null)
+                    if (shownZh != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text(card.zhClean!,
+                        child: Text(shownZh,
                             style: const TextStyle(
                                 fontSize: 21,
                                 fontWeight: FontWeight.w700,
                                 height: 1.35)),
+                      ),
+                    if (showPriorityBanner)
+                      ContextPriorityBanner(
+                        bookName: pCtx.book!.name,
+                        fromPlanSource: pCtx.fromPlanSource,
+                        onDisable: () => disableSmartSenseWithUndo(context, app),
+                        margin: const EdgeInsets.only(top: 8),
                       ),
                     if (meta.isNotEmpty) ...[
                       const SizedBox(height: 11),
@@ -503,15 +555,15 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                     ),
                   ),
 
-                if (card.examples.isNotEmpty)
+                if (shownExamples.isNotEmpty)
                   _Section(
                     key: _sectionKey('examples'),
                     title: '例句',
-                    count: '${card.examples.length} 条',
+                    count: '${shownExamples.length} 条',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (var i = 0; i < card.examples.length; i++) ...[
+                        for (var i = 0; i < shownExamples.length; i++) ...[
                           if (i > 0)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -519,15 +571,15 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                   Container(height: 0.5, color: context.k.line),
                             ),
                           TappableIdText(
-                            text: card.examples[i].text,
+                            text: shownExamples[i].text,
                             style: const TextStyle(fontSize: 15, height: 1.55),
 
                             highlight: {card.id},
                             highlightColor: context.k.brand,
                             onOpenDetail: detailOpener(context),
                           ),
-                          if (card.examples[i].zh != null &&
-                              card.examples[i].zh!.isNotEmpty)
+                          if (shownExamples[i].zh != null &&
+                              shownExamples[i].zh!.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Container(
@@ -541,7 +593,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                   ),
                                 ),
 
-                                child: Text(card.examples[i].zh!,
+                                child: Text(shownExamples[i].zh!,
                                     style: TextStyle(
                                         fontSize: 13,
                                         color: context.k.t2,

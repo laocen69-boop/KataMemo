@@ -86,7 +86,7 @@ void main() {
 
     Finder navLabel(String t) => find.byWidgetPredicate(
         (w) => w is Text && w.data == t && w.style?.fontSize == 10.5);
-    const labels = ['学习', '词库', '语法', '统计', '我的'];
+    const labels = ['学习', '词库', '工具', '统计', '我的'];
     for (final label in labels) {
       expect(navLabel(label), findsOneWidget, reason: '底部应有「$label」');
     }
@@ -94,7 +94,7 @@ void main() {
     final xs = [for (final l in labels) tester.getCenter(navLabel(l)).dx];
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]),
-          reason: '底栏顺序应是 学习·词库·语法·统计·我的（「${labels[i]}」跑到前面了）');
+          reason: '底栏顺序应是 学习·词库·工具·统计·我的（「${labels[i]}」跑到前面了）');
     }
 
     expect(find.byType(NavigationBar), findsNothing,
