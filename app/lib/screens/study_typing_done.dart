@@ -293,12 +293,72 @@ extension _StudyTypingDone on _StudyScreenState {
   Widget _buildDone() {
     final app = context.read<AppState>();
     final c = _doneCopy();
+    final k = context.k;
+    final statsBody = <Widget>[
+      if (!c.empty)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: k.bg,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _doneStat(
+                    '复习', '${_plan.reviewDone}/${_plan.reviewShown}'),
+              ),
+              Container(width: 1, height: 24, color: k.line),
+              Expanded(
+                child: _doneStat('新学', '${_plan.newDone}/${_plan.newPlan}'),
+              ),
+              Container(width: 1, height: 24, color: k.line),
+              Expanded(
+                child: _doneStat(
+                    '今日', '${_plan.finished}/${_plan.quotaShown}'),
+              ),
+            ],
+          ),
+        ),
+      if (_plan.newPending + _plan.reviewPending > 0) ...[
+        const SizedBox(height: 8),
+        Text(
+            '另有 ${_plan.newPending + _plan.reviewPending} 张答了但今天还要再考'
+            '（困难/模糊 会回队，不算「彻底过了」）',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: k.faint)),
+      ],
+      if (c.hint.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text(c.hint,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, height: 1.45, color: k.t3)),
+      ],
+      if (_plan.taskTotal > 0 && _plan.taskLeft == 0) ...[
+        const SizedBox(height: 12),
+        Divider(height: 1, thickness: 0.6, color: k.line),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle, size: 14, color: k.brand),
+            const SizedBox(width: 5),
+            Text('已自动签到 · 今日打卡完成',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: k.deep)),
+          ],
+        ),
+      ],
+    ];
     return Scaffold(
-      backgroundColor: context.k.bg,
+      backgroundColor: k.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,85 +368,36 @@ extension _StudyTypingDone on _StudyScreenState {
                   padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
                   child: Column(
                     children: [
-
                       Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                            color: context.k.tint, shape: BoxShape.circle),
+                        width: 56,
+                        height: 56,
+                        decoration:
+                            BoxDecoration(color: k.tint, shape: BoxShape.circle),
                         child: Icon(c.icon,
-                            size: 32,
-                            color: c.zero || c.quotaOut
-                                ? context.k.t3
-                                : context.k.brand),
+                            size: 28,
+                            color: c.zero || c.quotaOut ? k.t3 : k.brand),
                       ),
                       const SizedBox(height: 12),
                       Text(c.title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 17,
+                              fontSize: 17.5,
                               fontWeight: FontWeight.w700,
-                              color: context.k.text)),
-
-                      if (!c.empty) ...[
-                        const SizedBox(height: 10),
-                        _doneRow(
-                            '复习', '${_plan.reviewDone}/${_plan.reviewShown}'),
-                        _doneRow('新学', '${_plan.newDone}/${_plan.newPlan}'),
-                        _doneRow('今日', '${_plan.finished}/${_plan.quotaShown}'),
-                      ],
-                      if (_plan.newPending + _plan.reviewPending > 0) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                            '另有 ${_plan.newPending + _plan.reviewPending} 张答了但今天还要再考'
-                            '（困难/模糊 会回队，不算「彻底过了」）',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontSize: 11, color: context.k.faint)),
-                      ],
-                      if (c.hint.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(c.hint,
-                            textAlign: TextAlign.center,
-                            style:
-                                TextStyle(fontSize: 11.5, color: context.k.t3)),
-                      ],
-
-                      if (_plan.taskTotal > 0 && _plan.taskLeft == 0) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: context.k.tint,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.check_circle,
-                                  size: 15, color: context.k.deep),
-                              const SizedBox(width: 5),
-                              Text('已自动签到 · 打卡日历今天标记为完成',
-                                  style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: context.k.deep)),
-                            ],
-                          ),
-                        ),
+                              color: k.text)),
+                      if (statsBody.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        ...statsBody,
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: FilledButton(
                         onPressed: c.nothingToLearn
                             ? () async {
-
                                 await _openAddCards(app);
                                 if (mounted) await _load(newSession: true);
                               }
@@ -394,8 +405,8 @@ extension _StudyTypingDone on _StudyScreenState {
                                 ? () => showQuotaDialog(context, app)
                                 : _load,
                         style: FilledButton.styleFrom(
-                          backgroundColor: context.k.brand,
-                          foregroundColor: context.k.onbrand,
+                          backgroundColor: k.brand,
+                          foregroundColor: k.onbrand,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(24)),
@@ -408,15 +419,14 @@ extension _StudyTypingDone on _StudyScreenState {
                                 fontSize: 15, fontWeight: FontWeight.w600)),
                       ),
                     ),
-
                     if (!(c.nothingToLearn && app.book == null)) ...[
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: _goLibraryTab,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: context.k.text,
-                            side: BorderSide(color: context.k.border, width: 1),
+                            foregroundColor: k.text,
+                            side: BorderSide(color: k.border, width: 1),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(24)),
@@ -430,98 +440,109 @@ extension _StudyTypingDone on _StudyScreenState {
                   ],
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const TextReaderScreen()),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.k.tint,
-                      foregroundColor: context.k.deep,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                    ),
-                    icon: const Icon(Icons.auto_stories_outlined, size: 17),
-                    label: const Text(
-                      '去读篇印尼语文章 · 测测掌握率',
-                      style:
-                          TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-                if (!c.empty) ...[
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      key: const Key('done.studyReport'),
-                      onPressed: () async {
-                        final data = await loadStudyReportData(
-                          app.db,
-                          currentBookName: app.book?.name,
-                        );
-                        if (!mounted) return;
-                        await showStudyReportSheet(context, data);
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: context.k.deep,
-                        side: BorderSide(color: context.k.border),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const TextReaderScreen()),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: k.surface,
+                          foregroundColor: k.text,
+                          side: BorderSide(color: k.border),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: Icon(Icons.auto_stories_outlined,
+                            size: 16, color: k.deep),
+                        label: const Text(
+                          '精读文章',
+                          style: TextStyle(
+                              fontSize: 13.5, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      icon: const Icon(Icons.ios_share_outlined, size: 17),
-                      label: const Text(
-                        '生成今日学习战报',
-                        style: TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    if (!c.empty) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('done.studyReport'),
+                          onPressed: () async {
+                            final data = await loadStudyReportData(
+                              app.db,
+                              currentBookName: app.book?.name,
+                            );
+                            if (!mounted) return;
+                            await showStudyReportSheet(context, data);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: k.surface,
+                            foregroundColor: k.text,
+                            side: BorderSide(color: k.border),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: Icon(Icons.ios_share_outlined,
+                              size: 16, color: k.deep),
+                          label: const Text(
+                            '学习战报',
+                            style: TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-
-                if (app.book == null)
-                  Center(
-                    child: TextButton.icon(
-                      key: const Key('done.pickTarget'),
-                      onPressed: () async {
-                        await showTargetPicker(context, app);
-                        if (mounted) await _load(newSession: true);
-                      },
-                      icon: Icon(Icons.flag_outlined,
-                          size: 16, color: context.k.deep),
-                      label: Text('选一个学习目标',
-                          style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: context.k.deep)),
-                    ),
-                  ),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (app.book == null) ...[
+                      TextButton(
+                        key: const Key('done.pickTarget'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () async {
+                          await showTargetPicker(context, app);
+                          if (mounted) await _load(newSession: true);
+                        },
+                        child: Text('选学习目标',
+                            style: TextStyle(fontSize: 12.5, color: k.t3)),
+                      ),
+                      Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
+                    ],
                     TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
                       onPressed: () => showQuotaDialog(context, app),
                       child: Text('调整卡量',
-                          style: TextStyle(fontSize: 13, color: context.k.t3)),
+                          style: TextStyle(fontSize: 12.5, color: k.t3)),
                     ),
-                    Text('·',
-                        style: TextStyle(fontSize: 13, color: context.k.t3)),
+                    Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
                       onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (_) => const SettingsScreen())),
                       child: Text('更多设置',
-                          style: TextStyle(fontSize: 13, color: context.k.t3)),
+                          style: TextStyle(fontSize: 12.5, color: k.t3)),
                     ),
                   ],
                 ),
@@ -533,18 +554,16 @@ extension _StudyTypingDone on _StudyScreenState {
     );
   }
 
-  Widget _doneRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            Text(label, style: TextStyle(fontSize: 13.5, color: context.k.t3)),
-            const Spacer(),
-            Text(value,
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: context.k.text)),
-          ],
-        ),
+  Widget _doneStat(String label, String value) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: context.k.text)),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 11.5, color: context.k.t3)),
+        ],
       );
 }
