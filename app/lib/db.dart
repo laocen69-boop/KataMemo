@@ -4,10 +4,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 import 'audio.dart' show AudioService, kUserAudioPrefix;
+import 'platform/io_shim.dart' show ensureWebDatabaseFactory;
 import 'clitic.dart';
 import 'models.dart';
 import 'passive.dart';
@@ -197,7 +199,11 @@ class AppDb {
 
   Future<Database> _open() async {
     _closed = false;
-    final path = dbPath ?? p.join(await getDatabasesPath(), 'katamemo.db');
+    ensureWebDatabaseFactory();
+    final path = dbPath ??
+        (kIsWeb
+            ? 'katamemo.db'
+            : p.join(await getDatabasesPath(), 'katamemo.db'));
     return openDatabase(path,
         version: kSchemaVersion, onCreate: _onCreate, onUpgrade: _onUpgrade);
   }
@@ -229,8 +235,6 @@ class AppDb {
         gabungan TEXT,
         root_count INTEGER,
         zh TEXT,
-        -- 隐藏中文检索别名（kSchemaVersion 30，2026-12-04 A125）：
-        -- 空格分隔的口语/同义中文词，只参与 searchAll 检索，不在卡面显示。
         search_aliases TEXT,
         affix_base TEXT,
         affixes TEXT,
@@ -430,9 +434,7 @@ class AppDb {
         'CREATE INDEX IF NOT EXISTS idx_log_card ON study_log(card_id)');
 
     await addCol('phrase_tier');
-
     await addCol('phrase_kind');
-
     await addCol('search_aliases');
 
     await addCol('zh_pos');
@@ -615,7 +617,6 @@ class AppDb {
       parts.add('phrase_tier IN (${List.filled(pt.length, '?').join(',')})');
       args.addAll(pt);
     }
-
     final phk = (f['phraseKind'] as List?)?.whereType<String>().toList();
     if (phk != null && phk.isNotEmpty) {
       parts.add('phrase_kind IN (${List.filled(phk.length, '?').join(',')})');
@@ -1138,7 +1139,6 @@ class AppDb {
     'marabahaya': 'mara bahaya',
     'andaikata': 'andai kata',
     'sumberdaya': 'sumber daya',
-
     'ada kalanya': 'adakalanya',
     'apa bila': 'apabila',
     'belase': 'sumpit',

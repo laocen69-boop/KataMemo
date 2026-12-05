@@ -1,5 +1,6 @@
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -139,7 +140,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         children: [
-
           Builder(builder: (context) {
             final isLight = Theme.of(context).brightness == Brightness.light;
             return Container(
@@ -172,7 +172,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -234,7 +233,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     decoration: BoxDecoration(
@@ -272,7 +270,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onDayTap: _showDayStats,
                   ),
                   const SizedBox(height: 10),
-
                   Container(
                     width: double.infinity,
                     padding:
@@ -399,14 +396,16 @@ void _showAbout(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('关于 $kAppName'),
+      title: const Text('关于 $kAppName${kIsWeb ? '（网页版）' : ''}'),
       content: SingleChildScrollView(
         child: Column(
           key: const ValueKey('about-note'),
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('v$kAppVersion · build $kBuildNumber',
+            Text(
+                'v$kAppVersion · build $kBuildNumber'
+                '${kIsWeb ? ' · Web / PWA' : ''}',
                 style: TextStyle(fontSize: 13, color: ctx.k.t2)),
             const SizedBox(height: 10),
             const Text('记忆算法：FSRS-6。音标参考 KBBI（印尼语大词典）；本版不含 KBBI 释义。',

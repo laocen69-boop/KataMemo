@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
@@ -14,6 +15,8 @@ import 'version.dart' show kAppName, kOpenTheme;
 import 'widgets/ai_widgets.dart' show AiFloatingBall, kRootNavKey;
 import 'widgets/speak_button.dart' show kSpeakGreen;
 
+/// 全局主字体：Plus Jakarta Sans（印尼官方数字视觉常用字体，SIL OFL 1.1），
+/// 音标（IPA）与中文依次回退至 Noto Sans 与系统字体。
 const String kAppFontFamily = 'PlusJakartaSans';
 const List<String> kAppFontFallback = [
   'NotoSans',
@@ -68,10 +71,12 @@ class _AppBody extends StatelessWidget {
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         final mq = MediaQuery.of(context);
+        final bool wideWeb = kIsWeb && mq.size.width > 500;
+        final double targetW = wideWeb ? 420.0 : mq.size.width;
         const designW = 390.0;
-        final scale = mq.size.width / designW;
+        final scale = targetW / designW;
         final canvasH = mq.size.height / scale;
-        final scaled = MediaQuery(
+        Widget scaled = MediaQuery(
           data: mq.copyWith(
             size: Size(designW, canvasH),
             padding: mq.padding / scale,
@@ -94,6 +99,30 @@ class _AppBody extends StatelessWidget {
             ),
           ),
         );
+        if (wideWeb) {
+          scaled = ColoredBox(
+            color: const Color(0xFFEAF0ED),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints.tightFor(
+                  width: targetW,
+                  height: mq.size.height,
+                ),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 24,
+                      ),
+                    ],
+                  ),
+                  child: ClipRect(child: scaled),
+                ),
+              ),
+            ),
+          );
+        }
 
         final dark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -113,15 +142,7 @@ class _AppBody extends StatelessWidget {
       darkTheme: _theme(true),
 
       themeMode: themeMode,
-      home: FutureBuilder(
-        future: app.init(),
-        builder: (context, snap) {
-          if (!ready) return _ImportSplash(repo: app.repo);
-
-          NotificationService.init(enabled: app.reminderOn);
-          return const HomeShell();
-        },
-      ),
+      home: _BootGate(app: app, ready: ready),
     );
   }
 
@@ -245,8 +266,10 @@ class _ImportSplash extends StatelessWidget {
                   const SizedBox(height: 18),
                   Text(
                       repo.importIsUpdate
-                          ? '只在词库更新后需要一次，约十秒。\n学习记录、加入的词和自建词都不受影响。'
-                          : '只有第一次打开需要，约十秒。',
+                          ? '只在词库更新后需要一次，约数秒。\n学习记录、加入的词和自建词都不受影响。'
+                          : (kIsWeb
+                              ? '首次打开需载入本地词库，请稍候（约数秒）。'
+                              : '只有第一次打开需要，约十秒。'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 12.5,
@@ -258,6 +281,83 @@ class _ImportSplash extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BootGate extends StatefulWidget {
+  const _BootGate({required this.app, required this.ready});
+
+  final AppState app;
+  final bool ready;
+
+  @override
+  State<_BootGate> createState() => _BootGateState();
+}
+
+class _BootGateState extends State<_BootGate> {
+  late Future<void> _initFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFuture = widget.app.init();
+  }
+
+  void _retry() {
+    setState(() {
+      _initFuture = widget.app.init();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _initFuture,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline,
+                        size: 44, color: Theme.of(context).colorScheme.error),
+                    const SizedBox(height: 12),
+                    const Text(
+                      '词库初始化失败',
+                      style:
+                          TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '请退出无痕/隐私浏览模式，或切换至 Safari / Chrome 系统浏览器后重试。\n\n${snap.error}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.5,
+                        color: Theme.of(context).hintColor,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _retry,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('重试'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        if (!widget.ready) return _ImportSplash(repo: widget.app.repo);
+
+        NotificationService.init(enabled: widget.app.reminderOn);
+        return const HomeShell();
+      },
     );
   }
 }

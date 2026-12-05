@@ -43,7 +43,6 @@ extension _StudyHeader on _StudyScreenState {
                 ? _kbbiStripText(card)
                 : (prioritizedZh == null
                     ? (kKbbiLocal ? '（暂无中文释义，见下方 KBBI 释义）' : '（暂无中文释义）')
-
                     : (senseRes != null && senseRes.reordered
                         ? (card.posCodePrefix != null
                             ? '${card.posCodePrefix}. $prioritizedZh'

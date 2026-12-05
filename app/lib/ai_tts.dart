@@ -1,7 +1,9 @@
+/// AI 助手印尼语朗读模块（仅走用户自配的 OpenAI 兼容 `/audio/speech` + `audioplayers`，
+/// 严禁接入系统 TTS 兜底，与 `pubspec.yaml` 纪律一致）。
 library;
 
 import 'dart:convert';
-import 'dart:io';
+import 'platform/io_shim.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -21,10 +23,11 @@ final RegExp _reLatinChar = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]');
 final RegExp _reMdBold = RegExp(r'\*\*([^*]+)\*\*');
 final RegExp _reMdItalic = RegExp(r'(?<!\*)\*([^*\s][^*\n]*?)(?<!\s)\*(?![*A-Za-zÀ-ÖØ-öø-ÿ])');
 final RegExp _reStarUngrammatical = RegExp(r'(?:^|(?<=[\s（(「『，、：:]))\*[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ-]*');
-
+// 仅按冒号、破折号或「两侧带空格的连字符」切分「印尼语 — 中文释义」，绝不切开 Anak-anak / hati-hati 等词内连字符！
 final RegExp _rePrefixGloss = RegExp(
     r'^([A-Za-zÀ-ÖØ-öø-ÿ][^\n：:—–]*?)\s*(?:[：:—–]+|\s+-\s+)\s*[^\n]*[\u4e00-\u9fff].*$');
 
+/// 从 AI 混合中印回复中抽取可朗读的印尼语正文，自动剥离中文解释、错误示例（*merubah）、Markdown 标记、链接与题卡块。
 String extractIndonesianForTts(String raw, {int maxChars = 1200}) {
   if (raw.trim().isEmpty) return '';
   var s = raw
@@ -54,6 +57,7 @@ String extractIndonesianForTts(String raw, {int maxChars = 1200}) {
       line = glossMatch.group(1)!.trim();
     }
 
+    // 按句号/问号/感叹号或中文句读拆句后再过滤，保留混合段落里的完整印尼语句（含复叠词连字符）
     for (final segRaw in line.split(RegExp(r'(?<=[.!?])\s+|(?<=[。！？；])\s*'))) {
       final seg = segRaw.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (seg.isEmpty) continue;
@@ -79,6 +83,7 @@ String extractIndonesianForTts(String raw, {int maxChars = 1200}) {
   return (lastSpace > maxChars ~/ 2 ? cut.substring(0, lastSpace) : cut).trim();
 }
 
+/// 校验并补全 `/audio/speech` 接口地址。仅允许 HTTPS（或本地 localhost/127.0.0.1）。
 Uri? resolveAiTtsUri(String endpoint) {
   final raw = endpoint.trim();
   if (raw.isEmpty) return null;
@@ -95,6 +100,7 @@ Uri? resolveAiTtsUri(String endpoint) {
   return uri.replace(path: '$path/audio/speech');
 }
 
+/// 构造 OpenAI 兼容 `/audio/speech` 请求体。
 Map<String, Object?> buildAiTtsPayload(
   AiSpeechConfig cfg,
   String text, {
@@ -108,6 +114,7 @@ Map<String, Object?> buildAiTtsPayload(
       'speed': speed.clamp(0.5, 2.0),
     };
 
+/// AI 回复印尼语朗读播放器（支持 1.0× / 0.75× 语速与单活停止）。
 class AiTtsPlayer extends ChangeNotifier {
   AudioPlayer? _player;
   bool _loading = false;
@@ -149,6 +156,7 @@ class AiTtsPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 播放或停止指定气泡的印尼语正文；返回错误提示（成功为 null）。
   Future<String?> toggleSpeak({
     required String key,
     required String rawText,
@@ -189,7 +197,7 @@ class AiTtsPlayer extends ChangeNotifier {
       final resp = await req.close();
       final bytes = await resp.fold<List<int>>(<int>[], (a, b) => a..addAll(b));
 
-      if (_activeKey != key) return null;
+      if (_activeKey != key) return null; // 用户已取消或切到另一条
 
       if (resp.statusCode != 200) {
         final msg = redactKey(utf8.decode(bytes, allowMalformed: true), apiKey);

@@ -246,7 +246,6 @@ class _StatsScreenState extends State<StatsScreen>
           : TabBarView(
               controller: _tab,
               children: [
-
                 _page([
                   CoachAnchor(id: 'stats.hero', child: _summaryHeader()),
                   const SizedBox(height: 14),
@@ -258,15 +257,12 @@ class _StatsScreenState extends State<StatsScreen>
                   const SizedBox(height: 20),
                   _sourceFooter(context),
                 ]),
-
                 _page([
                   _topicMapCard(),
                   const SizedBox(height: 20),
                   _sourceFooter(context),
                 ]),
-
                 _trendPage(context),
-
                 _page([
                   _memoryCurveCard(),
                   const SizedBox(height: 12),
@@ -433,7 +429,6 @@ class _StatsScreenState extends State<StatsScreen>
             ],
           ),
           const SizedBox(height: 14),
-
           Divider(height: 1, thickness: 0.5, color: context.k.line),
           const SizedBox(height: 10),
           Row(
@@ -500,7 +495,6 @@ class _StatsScreenState extends State<StatsScreen>
             children: [
               const Text('记忆分布', style: kStatTitle),
               const Spacer(),
-
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

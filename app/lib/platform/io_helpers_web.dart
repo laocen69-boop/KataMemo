@@ -1,0 +1,409 @@
+library;
+
+import 'dart:async' show Completer;
+import 'dart:convert' show utf8;
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactoryOrNull, databaseFactory;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+
+import 'io_shim_web.dart';
+
+@JS('Headers')
+extension type _RangeHeaders._(JSObject _) implements JSObject {
+  external factory _RangeHeaders();
+  external void set(String name, String value);
+}
+
+@JS()
+@anonymous
+extension type _RangeReqInit._(JSObject _) implements JSObject {
+  external factory _RangeReqInit({String method, _RangeHeaders headers, String cache});
+}
+
+@JS('DecompressionStream')
+extension type _JSDecompressionStream._(JSObject _) implements JSObject {
+  external factory _JSDecompressionStream(String format);
+}
+
+@JS('ReadableStream')
+extension type _JSReadableStream._(JSObject _) implements JSObject {
+  external _JSReadableStream pipeThrough(JSObject transform);
+}
+
+@JS('Response')
+extension type _RangeResp._(JSObject _) implements JSObject {
+  external factory _RangeResp(_JSReadableStream stream);
+  external int get status;
+  external bool get ok;
+  external _JSReadableStream? get body;
+  external _RangeResp clone();
+  external JSPromise<JSArrayBuffer> arrayBuffer();
+}
+
+@JS('caches')
+external _JSCacheStorage? get _caches;
+
+extension type _JSCacheStorage._(JSObject _) implements JSObject {
+  external JSPromise<_JSCache> open(JSString cacheName);
+  @JS('delete')
+  external JSPromise<JSBoolean> remove(JSString cacheName);
+}
+
+extension type _JSCacheKey._(JSObject _) implements JSObject {
+  external String get url;
+}
+
+extension type _JSCache._(JSObject _) implements JSObject {
+  external JSPromise<_RangeResp?> match(JSString request);
+  external JSPromise<JSAny?> put(JSString request, _RangeResp response);
+  external JSPromise<JSArray<_JSCacheKey>> keys();
+}
+
+const String _kAudioCacheName = 'katamemo-audio-v1';
+
+Future<_JSCache?> _openAudioCache() async {
+  try {
+    final c = _caches;
+    if (c == null) return null;
+    return await c.open(_kAudioCacheName.toJS).toDart;
+  } catch (_) {
+    return null;
+  }
+}
+
+@JS('fetch')
+external JSPromise<_RangeResp> _webFetch(JSString url, [_RangeReqInit? init]);
+
+@JS('window.open')
+external JSObject? _windowOpen(
+    JSString url, JSString target, JSString features);
+
+bool openWebExternalUrl(String url, {bool popup = false}) {
+  try {
+    if (popup) {
+      _windowOpen(
+        url.toJS,
+        'katamemo_tr'.toJS,
+        'popup=yes,width=560,height=680,noopener,noreferrer'.toJS,
+      );
+    } else {
+      _windowOpen(url.toJS, '_blank'.toJS, 'noopener,noreferrer'.toJS);
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+@JS('document.createElement')
+external _JSInputElement _createInputElement(JSString tagName);
+
+extension type _JSInputElement._(JSObject _) implements JSObject {
+  external set type(String value);
+  external set accept(String value);
+  external _JSFileList? get files;
+  external set onchange(JSFunction? handler);
+  external set oncancel(JSFunction? handler);
+  external void click();
+}
+
+extension type _JSFileList._(JSObject _) implements JSObject {
+  external int get length;
+  external _JSWebFile? item(int index);
+}
+
+extension type _JSWebFile._(JSObject _) implements JSObject {
+  external String get name;
+  external JSPromise<JSArrayBuffer> arrayBuffer();
+}
+
+Future<String?> pickWebFileToMemory({String accept = ''}) async {
+  final input = _createInputElement('input'.toJS);
+  input.type = 'file';
+  if (accept.isNotEmpty) input.accept = accept;
+
+  final c = Completer<String?>();
+  void finish(String? path) {
+    input.onchange = null;
+    input.oncancel = null;
+    if (!c.isCompleted) c.complete(path);
+  }
+
+  input.onchange = ((JSAny? _) {
+    final files = input.files;
+    if (files == null || files.length == 0) {
+      finish(null);
+      return;
+    }
+    final f = files.item(0);
+    if (f == null) {
+      finish(null);
+      return;
+    }
+    f.arrayBuffer().toDart.then((ab) {
+      final bytes = ab.toDart.asUint8List();
+      final memPath = '/web_pick/${f.name}';
+      File.registerMemoryFile(memPath, bytes);
+      finish(memPath);
+    }, onError: (Object _) => finish(null));
+  }).toJS;
+
+  input.oncancel = ((JSAny? _) => finish(null)).toJS;
+  input.click();
+  return c.future;
+}
+
+bool _webDbInited = false;
+
+void ensureWebDatabaseFactory() {
+  if (_webDbInited) return;
+  _webDbInited = true;
+  if (databaseFactoryOrNull == null) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+}
+
+Future<bool> seedWebDatabaseFromAsset(
+  String assetRelPath, {
+  String? cacheBust,
+  void Function(double progress)? onProgress,
+}) async {
+  ensureWebDatabaseFactory();
+  final url = (cacheBust == null || cacheBust.isEmpty)
+      ? 'assets/$assetRelPath'
+      : 'assets/$assetRelPath?v=$cacheBust';
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try {
+      onProgress?.call(0.1);
+      final resp =
+          await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+      if (!resp.ok || resp.body == null) {
+        if (attempt < 2) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+          continue;
+        }
+        return false;
+      }
+      onProgress?.call(0.45);
+      final decompressed =
+          resp.body!.pipeThrough(_JSDecompressionStream('gzip'));
+      final ab = await _RangeResp(decompressed).arrayBuffer().toDart;
+      final dbBytes = ab.toDart.asUint8List();
+      if (dbBytes.length < 1024) return false;
+      onProgress?.call(0.75);
+      await databaseFactory.writeDatabaseBytes('katamemo.db', dbBytes);
+      onProgress?.call(1.0);
+      return true;
+    } catch (_) {
+      if (attempt < 2) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    }
+  }
+  return false;
+}
+
+Future<String?> loadWebGzipTextAsset(
+  String assetRelPath, {
+  String? cacheBust,
+  bool persist = false,
+}) async {
+  final url = (cacheBust == null || cacheBust.isEmpty)
+      ? 'assets/$assetRelPath'
+      : 'assets/$assetRelPath?v=$cacheBust';
+  try {
+    _RangeResp? resp;
+    _JSCache? cache;
+    if (persist) {
+      cache = await _openAudioCache();
+      if (cache != null) {
+        resp = await cache.match(url.toJS).toDart;
+      }
+    }
+    if (resp == null) {
+      final fetched = persist
+          ? await _webFetch(url.toJS).toDart
+          : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+      if (!fetched.ok || fetched.body == null) return null;
+      if (persist && cache != null) {
+        try {
+          await cache.put(url.toJS, fetched.clone()).toDart;
+        } catch (_) {}
+      }
+      resp = fetched;
+    }
+    if (resp.body == null) return null;
+    final decompressed =
+        resp.body!.pipeThrough(_JSDecompressionStream('gzip'));
+    final ab = await _RangeResp(decompressed).arrayBuffer().toDart;
+    return utf8.decode(ab.toDart.asUint8List());
+  } catch (_) {
+    return null;
+  }
+}
+
+final Map<String, Uint8List> _fullShardCache = {};
+final Map<String, Future<Uint8List?>> _inFlightSlices = {};
+
+Future<Uint8List?> fetchWebPackSlice(
+  String packAsset,
+  int offset,
+  int length,
+) async {
+  final cached = _fullShardCache[packAsset];
+  if (cached != null) {
+    if (offset >= 0 && offset + length <= cached.length) {
+      return Uint8List.sublistView(cached, offset, offset + length);
+    }
+    return null;
+  }
+
+  final key = '$packAsset#$offset#$length';
+  final pending = _inFlightSlices[key];
+  if (pending != null) return pending;
+
+  final future = _fetchWebPackSliceOnce(packAsset, offset, length);
+  _inFlightSlices[key] = future;
+  try {
+    return await future;
+  } finally {
+    // ignore: unawaited_futures
+    _inFlightSlices.remove(key);
+  }
+}
+
+Future<Uint8List?> _fetchWebPackSliceOnce(
+  String packAsset,
+  int offset,
+  int length,
+) async {
+  final url = 'assets/$packAsset';
+  try {
+    final cache = await _openAudioCache();
+    if (cache != null) {
+      final cachedResp = await cache.match(url.toJS).toDart;
+      if (cachedResp != null) {
+        final ab = await cachedResp.arrayBuffer().toDart;
+        final full = ab.toDart.asUint8List();
+        _fullShardCache[packAsset] = full;
+        if (offset >= 0 && offset + length <= full.length) {
+          return Uint8List.sublistView(full, offset, offset + length);
+        }
+      }
+    }
+
+    final hdr = _RangeHeaders();
+    hdr.set('Range', 'bytes=$offset-${offset + length - 1}');
+    final resp =
+        await _webFetch(url.toJS, _RangeReqInit(method: 'GET', headers: hdr))
+            .toDart;
+    if (resp.status == 206) {
+      final ab = await resp.arrayBuffer().toDart;
+      final bytes = ab.toDart.asUint8List();
+      if (bytes.length == length) return bytes;
+    } else if (resp.status == 200) {
+      if (cache != null) {
+        try {
+          await cache.put(url.toJS, resp.clone()).toDart;
+        } catch (_) {}
+      }
+      final ab = await resp.arrayBuffer().toDart;
+      final full = ab.toDart.asUint8List();
+      _fullShardCache[packAsset] = full;
+      if (offset >= 0 && offset + length <= full.length) {
+        return Uint8List.sublistView(full, offset, offset + length);
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+Future<int> webAudioCachedShardCount() async {
+  final cache = await _openAudioCache();
+  if (cache == null) return 0;
+  try {
+    final keys = await cache.keys().toDart;
+    var count = 0;
+    for (final k in keys.toDart) {
+      final u = k.url;
+      if (u.contains('ardi_') && u.endsWith('.pak')) count++;
+    }
+    return count;
+  } catch (_) {
+    return 0;
+  }
+}
+
+Future<void> clearWebAudioCache() async {
+  _fullShardCache.clear();
+  try {
+    await _caches?.remove(_kAudioCacheName.toJS).toDart;
+  } catch (_) {}
+}
+
+Future<void> downloadWebAudioShards(
+  int fromBucket,
+  int toBucket, {
+  int concurrency = 4,
+  void Function(int done, int total)? onProgress,
+  bool Function()? isCancelled,
+}) async {
+  final cache = await _openAudioCache();
+  if (cache == null) return;
+  final total = toBucket - fromBucket + 1;
+  var done = 0;
+  final batch = concurrency < 1 ? 1 : concurrency;
+  for (var start = fromBucket; start <= toBucket; start += batch) {
+    if (isCancelled?.call() ?? false) break;
+    final end = (start + batch - 1) > toBucket ? toBucket : (start + batch - 1);
+    await Future.wait([
+      for (var b = start; b <= end; b++)
+        () async {
+          if (isCancelled?.call() ?? false) return;
+          final tag = b.toString().padLeft(2, '0');
+          final url = 'assets/assets/audio_pack/ardi_$tag.pak';
+          try {
+            final hit = await cache.match(url.toJS).toDart;
+            if (hit == null) {
+              final resp = await _webFetch(url.toJS).toDart;
+              if (resp.ok) {
+                await cache.put(url.toJS, resp).toDart;
+              }
+            }
+          } catch (_) {}
+          done++;
+          onProgress?.call(done, total);
+        }(),
+    ]);
+  }
+}
+
+Future<Directory> getApplicationDocumentsDirectory() async =>
+    const Directory('/web_docs');
+
+Future<Directory?> getExternalStorageDirectory() async =>
+    const Directory('/web_ext');
+
+Future<R> runCompute<R>(R Function() fn) async => fn();
+
+Widget buildFileImage(
+  File file, {
+  double? width,
+  double? height,
+  BoxFit? fit,
+  int? cacheWidth,
+  bool gaplessPlayback = false,
+  ImageErrorWidgetBuilder? errorBuilder,
+}) =>
+    Image.memory(
+      file.readAsBytesSync(),
+      width: width,
+      height: height,
+      fit: fit,
+      cacheWidth: cacheWidth,
+      gaplessPlayback: gaplessPlayback,
+      errorBuilder: errorBuilder,
+    );

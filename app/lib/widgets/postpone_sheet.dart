@@ -1,3 +1,6 @@
+/// 断签温和顺延（Postpone）弹窗组件。
+///
+/// 设置页与学习页积压提示条共用，防止两端逻辑与文案分叉。
 library;
 
 import 'package:flutter/material.dart';

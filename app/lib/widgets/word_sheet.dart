@@ -635,13 +635,11 @@ class _WordSheetState extends State<WordSheet> {
 
           const SizedBox(height: 16),
           _MemoryBar(
-            status: card.canEnroll
-                ? ((card.enabled || _enrolled)
-                    ? _statusText
-                    : '查词条目 · 可手动加入记忆')
-                : '词缀参考卡 · 供查阅（不进学习队列）',
+            status: card.enabled
+                ? _statusText
+                : 'KBBI 词条 · 供查阅（不进学习队列）',
             enrolled: _enrolled,
-            joinable: card.canEnroll,
+            joinable: card.enabled,
             onRemember: _remember,
             onForget: _forget,
           ),

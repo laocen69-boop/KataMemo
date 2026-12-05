@@ -450,6 +450,7 @@ Set<String>? _sceneAllowedTools(String? contextKey) {
   return null;
 }
 
+/// 这一次真正发给模型的工具：按设置过滤并按场景裁剪，省 token 且减少误调。
 List<AiToolSpec> aiToolSpecsFor(AppState app, {String? contextKey}) {
   final allow = _sceneAllowedTools(contextKey);
   return [
@@ -1425,7 +1426,7 @@ class AiToolbox {
         case 'add_to_memory':
           final cs = await _cards(_idList(a['ids']));
           final mem = await _inMemory([for (final c in cs) c.id]);
-          final todo = [for (final c in cs) if (c.canEnroll && !mem.contains(c.id)) c];
+          final todo = [for (final c in cs) if (c.enabled && !mem.contains(c.id)) c];
           if (todo.isEmpty) {
             return AiToolOutcome(_j({'added': 0, 'note': '这些词都已在记忆里或不可学'}), '加入记忆：都已在记忆里');
           }

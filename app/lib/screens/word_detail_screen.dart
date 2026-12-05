@@ -200,7 +200,6 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
               maxLines: 4,
               maxLength: 200,
               decoration: InputDecoration(
-
                 hintText: 'makanan = makan（吃）+ -an → 吃的东西\n'
                     'kantor（办公室）← 荷兰语 kantoor\n'
                     'dokter（医生）≈ 英语 doctor',
@@ -410,31 +409,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                       padding: const EdgeInsets.only(top: 10),
                       child: Row(
                         children: [
-                          if (!card.canEnroll)
-                            Container(
-                              key: const ValueKey('detail-readonly'),
-                              height: 34,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(
-                                color: context.k.line.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.menu_book_outlined,
-                                      size: 16, color: context.k.t2),
-                                  const SizedBox(width: 5),
-                                  Text('词缀参考卡 · 供查阅',
-                                      style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: context.k.t2)),
-                                ],
-                              ),
-                            )
-                          else if (_enrolled)
+                          if (_enrolled)
                             Container(
                               key: const ValueKey('detail-enrolled'),
                               height: 34,

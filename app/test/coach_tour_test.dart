@@ -77,6 +77,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    // core 有 4 步，但本测试页只挂载了 core.today 和 core.search 2 个锚点，
+    // 应自适应跳过 core.books 与 core.tools_tab，显示「第 1 / 2 步」。
     await tester.tap(find.text('启动引导'));
     await settle();
 

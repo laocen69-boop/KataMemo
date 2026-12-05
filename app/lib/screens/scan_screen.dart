@@ -1,7 +1,5 @@
 library;
 
-import 'dart:io';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, PlatformException;
@@ -11,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../ocr_scan.dart';
+import '../platform/io_shim.dart';
 import '../theme/k_colors.dart';
 import '../widgets/quota_dialog.dart';
 import '../widgets/word_search.dart' show SrsLevelMap, loadLevels, strengthOf;
@@ -150,7 +149,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   void _toggleSel(WordCard w) {
 
-    if (!w.canEnroll) return;
+    if (!w.enabled) return;
     if (_sel.contains(w.id)) {
       setState(() => _sel.remove(w.id));
       return;
@@ -177,7 +176,7 @@ class _ScanScreenState extends State<ScanScreen> {
     final ids = [
       for (final id in _sel)
         if (byId[id] != null &&
-            byId[id]!.card.canEnroll &&
+            byId[id]!.card.enabled &&
             !_enrolledOf(byId[id]!.card))
           id,
     ];
@@ -348,7 +347,7 @@ class _ScanScreenState extends State<ScanScreen> {
             if (_imagePath.isNotEmpty)
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.file(File(_imagePath),
+                child: buildFileImage(File(_imagePath),
                     width: 190, height: 190, fit: BoxFit.cover),
               )
             else
@@ -433,7 +432,7 @@ class _ScanScreenState extends State<ScanScreen> {
     final visible = _filter == 'new'
         ? [
             for (final m in o.matched)
-              if (m.card.canEnroll && !_enrolledOf(m.card)) m,
+              if (m.card.enabled && !_enrolledOf(m.card)) m,
           ]
         : o.matched;
     final miss = o.missed;
@@ -539,7 +538,8 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget _matchRow(ScanMatch m) {
     final w = m.card;
     final enrolled = _enrolledOf(w);
-    final canJoin = w.canEnroll;
+
+    final canJoin = w.enabled;
     return WordTile(
       card: w,
 
@@ -558,25 +558,14 @@ class _ScanScreenState extends State<ScanScreen> {
       onSelectTap: canJoin ? () => _toggleSel(w) : null,
       onTap: () => showWordSheet(context, m.form, onOpenDetail: (id) {
         Navigator.push(context,
-                MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: id)))
-            .then((_) => _refreshScanMeta());
-      }).then((_) => _refreshScanMeta()),
+            MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: id)));
+      }),
       onLongPress: () => _togglePlan(w),
     );
   }
 
-  Future<void> _refreshScanMeta() async {
-    final out = _outcome;
-    if (!mounted || out == null) return;
-    await _loadMeta(out);
-    if (!mounted) return;
-    setState(() {
-      _sel.removeWhere((id) => _planned.contains(id) || _levels.containsKey(id));
-    });
-  }
-
   Future<void> _togglePlan(WordCard w) async {
-    if (!w.canEnroll) return;
+    if (!w.enabled) return;
     final app = context.read<AppState>();
     if (_enrolledOf(w)) {
       await app.forget([w.id]);

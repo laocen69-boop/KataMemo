@@ -378,7 +378,6 @@ class _AiChatSheetState extends State<AiChatSheet> {
   }
 
   String _systemFor({bool tools = true, String extra = ''}) {
-
     final b = StringBuffer('${_ctx.system}\n\n${aiLevelRule(_app.aiLevel)}');
     if (tools && !_toolsOff) {
       b.write('\n\n$kAiAgentRules');
@@ -1341,7 +1340,6 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     ),
                   ),
                 ),
-
                 TextButton.icon(
                   key: const ValueKey('ai.history'),
                   onPressed: _busy ? null : _openHistory,

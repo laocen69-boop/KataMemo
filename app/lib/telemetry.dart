@@ -1,19 +1,21 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'db.dart';
+import 'platform/io_shim.dart';
 import 'version.dart' show kAppVersion, kBuildNumber;
 
+/// 可选的匿名聚合统计上报地址（默认留空 = 完全离线不发网）。
 const String kTelemetryEndpoint = String.fromEnvironment(
   'KM_TELEMETRY_URL',
   defaultValue: '',
 );
 
+/// 可选的自建页内翻译接口地址（默认留空 = 未启用，不发网）。
 const String kTranslateEndpoint = String.fromEnvironment(
   'KM_TRANSLATE_URL',
   defaultValue: '',
@@ -53,6 +55,7 @@ class TelemetryService {
   static Future<bool> hasSentToday(AppDb db, String event) async =>
       (await db.metaGet('telemetry_day_$event')) == _dayKey();
 
+  /// 当天完成有效背词时触发：按自然日去重，同一天最多上报一次 `study_active`。
   static Future<void> recordStudyActive(AppDb db) async {
     if (kTelemetryEndpoint.isEmpty) return;
     if (!await isEnabled(db)) return;
@@ -114,7 +117,7 @@ class TelemetryService {
         await _enqueue(db, payload);
       }
     } catch (_) {
-
+      // 匿名统计永不阻断正常离线使用
     }
   }
 
@@ -184,6 +187,7 @@ class TelemetryService {
     }
   }
 
+  /// 调用自建翻译接口，返回自然中文译文；未配置或失败时返回 null。
   static Future<String?> translateViaServer(String text) async {
     if (kTranslateEndpoint.isEmpty) return null;
     final trimmed = text.trim();

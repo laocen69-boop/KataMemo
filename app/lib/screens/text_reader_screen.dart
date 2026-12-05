@@ -1,3 +1,10 @@
+/// 跨端文章阅读与生词高亮页（Android + Web PWA 通用，零 `dart:io` 依赖）。
+///
+/// 功能闭环：
+/// 1. 印尼语主流新闻外链导流 + 3 篇分级内置范文 + 本地阅读历史（自动记录、随时重温）；
+/// 2. 词库 + 词形还原分析，实时计算词汇覆盖率与预计阅读时长；
+/// 3. 杂志式排版（字号调节 A-/A+、标注模式切换：全部标注 / 仅标生词 / 纯净阅读）、
+///    分段 AI 精讲，以及「原文 / 生词清单」批量加入记忆。
 library;
 
 import 'dart:async' show unawaited;
@@ -178,10 +185,13 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   Set<String> _planned = const {};
   final Set<String> _sel = {};
 
+  /// 0 = 精读库，1 = 自由粘贴，2 = 最近阅读
   int _hubTab = 0;
 
+  /// 0 = 原文高亮，1 = 生词清单
   int _viewTab = 0;
 
+  /// 清单过滤：'unknown' = 仅生词，'all' = 全部命中
   String _listFilter = 'unknown';
 
   _HighlightMode _highlightMode = _HighlightMode.all;
@@ -1570,7 +1580,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-
+              // 3-segment mastery bar: known (brand), learning (deep/teal), unknown (amber)
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: SizedBox(
@@ -2043,6 +2053,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     );
   }
 }
+
 
 class _FontSizePill extends StatelessWidget {
   final bool canDecrease;

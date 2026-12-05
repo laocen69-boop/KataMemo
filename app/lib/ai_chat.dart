@@ -2,7 +2,8 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'platform/io_shim.dart';
 
 import 'ai_context.dart';
 import 'ai_skill.dart';
@@ -381,6 +382,7 @@ class AiChatContext {
   });
 }
 
+/// 互动题卡块约定（普通对话与情景角色扮演共用，避免角色扮演结束复盘时输出纯文本选项）。
 const String kAiQuizFormatRule =
     '互动题卡块格式（每道题用独立围栏包裹，内部必须是合法单行 JSON，禁止写纯文本 A./B./C./D.）：\n'
     ':::' 'quiz\n'

@@ -395,6 +395,7 @@ class _StudyScreenState extends State<StudyScreen>
     _seenRevision = _app!.queueRevision;
     _app!.addListener(_onAppChanged);
     widget.focusTick?.addListener(_onFocus);
+    unawaited(AudioService.instance.warmUp());
     _load();
 
     _app!.db.metaGet('seen_ex_hint').then((v) {
@@ -529,6 +530,15 @@ class _StudyScreenState extends State<StudyScreen>
       if (resetFlip) _flipped = false;
       _resetCardUi();
     });
+    unawaited(AudioService.instance.prefetchCard(
+        audio: _audioOf(card), parts: card.audioParts, word: card.word));
+    final nextCard = _cardAt(_index + 1);
+    if (nextCard != null) {
+      unawaited(AudioService.instance.prefetchCard(
+          audio: _audioOf(nextCard),
+          parts: nextCard.audioParts,
+          word: nextCard.word));
+    }
   }
 
   Widget _planBar() {
@@ -663,7 +673,7 @@ class _StudyScreenState extends State<StudyScreen>
     if (_busy || _index >= _queue.length) return;
 
     _busy = true;
-
+    // 等前一张卡的异步写库链落完，避免队尾或快速连点时读到未落库的旧状态。
     try {
       await _writeChain;
     } catch (_) {}
@@ -1046,7 +1056,6 @@ class _StudyScreenState extends State<StudyScreen>
                 ),
               ),
             if (!_previewMode)
-
               CoachAnchor(
                 id: 'study.ratings',
                 child: _controls(app, card,

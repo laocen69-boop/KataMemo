@@ -222,9 +222,7 @@ class _MemoryBandScreenState extends State<MemoryBandScreen>
                                 MaterialPageRoute(
                                     builder: (_) =>
                                         WordDetailScreen(cardId: w.id)),
-                              ).then((_) {
-                                if (mounted) _load();
-                              }),
+                              ),
                               onLongPress: () => _togglePlan(w),
                             );
                           },

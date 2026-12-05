@@ -187,8 +187,6 @@ class WordCard {
   bool get isFreqBand =>
       const {'t1', 't2', 't3', 't4', 't5', 't6', 't7'}.contains(tier);
 
-  bool get canEnroll => tier != 'affix';
-
   String? get grammarFunctionLabel => switch (grammarFunction) {
         'prep' => '介词',
         'conj' => '连词',

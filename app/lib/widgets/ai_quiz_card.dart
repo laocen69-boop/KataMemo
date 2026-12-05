@@ -1,3 +1,4 @@
+/// AI 回复内嵌的可点击互动练习卡（柔和边框 + 即时判对错 + 一键加词）。
 library;
 
 import 'package:flutter/material.dart';

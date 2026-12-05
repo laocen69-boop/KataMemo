@@ -25,8 +25,10 @@ void main() {
       expect(chooseBalancedDays(1, {1: 50, 2: 0}), 1);
       expect(chooseBalancedDays(3, {3: 40, 2: 0, 4: 0}), 3);
 
+      // rawDays = 20 -> delta = 1 -> 窗口 [19, 21]
       expect(chooseBalancedDays(20, {19: 5, 20: 18, 21: 2}), 21);
 
+      // 平局时选离 rawDays 最近的（优先 20）
       expect(chooseBalancedDays(20, {19: 4, 20: 4, 21: 4}), 20);
     });
 
@@ -58,9 +60,9 @@ void main() {
       const day = Duration.millisecondsPerDay;
       const nowMs = 100 * day;
       final cards = [
-
+        // S=30 但 90 天没复习（R 很低，危险，应优先留今天）
         (cardId: 'risky_high_s', stability: 30.0, dueMs: 40 * day),
-
+        // S=20 但 21 天前才复习（R ≈ 89.5%，安全，应优先顺延）
         (cardId: 'safe_mid_s', stability: 20.0, dueMs: 99 * day),
       ];
       final updates = planPostpone(
@@ -87,6 +89,7 @@ void main() {
       final yesterdayMs = todayStart - Duration.millisecondsPerDay;
       final twoDaysAgoMs = todayStart - 2 * Duration.millisecondsPerDay;
 
+      // 插入测试词条
       for (final w in ['rev_hi', 'rev_lo', 'learn_due', 'today_new']) {
         await d.insert('words', {
           'id': w,
@@ -98,6 +101,7 @@ void main() {
         });
       }
 
+      // 两条逾期 review 卡（稳定度高 vs 低）
       await d.insert('srs', {
         'card_id': 'rev_hi',
         'stability': 45.0,
@@ -122,7 +126,7 @@ void main() {
         'first_seen': twoDaysAgoMs,
         'step': 0,
       });
-
+      // 正在重学步长的卡（绝不能顺延）
       await d.insert('srs', {
         'card_id': 'learn_due',
         'stability': 1.0,
@@ -135,7 +139,7 @@ void main() {
         'first_seen': twoDaysAgoMs,
         'step': 0,
       });
-
+      // 今天刚首次接触的卡（不计入逾期复习）
       await d.insert('srs', {
         'card_id': 'today_new',
         'stability': 2.0,
@@ -157,14 +161,15 @@ void main() {
       final rows = {
         for (final r in await d.query('srs')) r['card_id'] as String: r,
       };
-
+      // 高稳定度那条被推迟到明天及以后，但 last_review / stability 完全不变
       expect((rows['rev_hi']!['due'] as int) >= todayStart + Duration.millisecondsPerDay,
           isTrue);
       expect(rows['rev_hi']!['last_review'], twoDaysAgoMs);
       expect(rows['rev_hi']!['stability'], 45.0);
 
+      // 低稳定度保留在今天逾期池
       expect(rows['rev_lo']!['due'], yesterdayMs);
-
+      // 重学卡不受影响
       expect(rows['learn_due']!['due'], yesterdayMs);
       await db.close();
     });
@@ -182,6 +187,7 @@ void main() {
       final db = AppDb(dbPath: inMemoryDatabasePath);
       await DataRepo(db).ensureImported();
 
+      // 把 `rumah sakit` 标为已掌握，把 `orang` 标为学习中
       final now = DateTime.now().millisecondsSinceEpoch;
       final d = await db.db;
       await d.insert('srs', {
@@ -234,7 +240,7 @@ void main() {
           ),
         ),
       );
-
+      // 触发 postFrameCallback 里的 _analyze()，再在 runAsync 中等待真实 SQLite 完成
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;

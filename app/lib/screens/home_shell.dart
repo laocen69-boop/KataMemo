@@ -1,7 +1,5 @@
 library;
 
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemNavigator;
@@ -10,9 +8,11 @@ import 'package:provider/provider.dart';
 import '../ai_tools.dart' show AiHomeTabs;
 import '../app_state.dart';
 import '../native_channel.dart';
+import '../platform/io_shim.dart' show Platform;
 import '../theme/k_colors.dart';
 import '../widgets/first_notice.dart';
 import '../widgets/kata_coach_tour.dart';
+import '../widgets/web_audio_pill.dart';
 import 'study_screen.dart';
 import 'search_screen.dart';
 import 'select_screen.dart';
@@ -47,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
   late final List<Widget> _pages = [
     StudyScreen(focusTick: _studyTick, activeListenable: _studyActive),
     SelectScreen(focusTick: _libraryTick, onGoStudy: _goStudyTab),
+
     ToolsScreen(focusTick: _toolsTick),
     StatsScreen(focusTick: _statsTick),
     ProfileScreen(focusTick: _profileTick),
@@ -236,7 +237,12 @@ class _HomeShellState extends State<HomeShell> {
       child: HomeTabs(
         select: _selectTab,
         child: Scaffold(
-          body: IndexedStack(index: _tab, children: _pages),
+          body: Stack(
+            children: [
+              IndexedStack(index: _tab, children: _pages),
+              const Positioned.fill(child: WebAudioPackPill()),
+            ],
+          ),
           bottomNavigationBar: _FlatNavBar(
             index: _tab,
             taskBadge: _badge,
@@ -247,6 +253,7 @@ class _HomeShellState extends State<HomeShell> {
                 active: Icons.menu_book,
                 label: '词库'
               ),
+
               (
                 icon: Icons.widgets_outlined,
                 active: Icons.widgets,
@@ -341,7 +348,6 @@ class _FlatNavBar extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-
                         Stack(
                           clipBehavior: Clip.none,
                           children: [

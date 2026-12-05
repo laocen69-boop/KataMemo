@@ -1269,30 +1269,30 @@ class _SelectScreenState extends State<SelectScreen> {
             id: 'core.books',
             child: Padding(
               padding: const EdgeInsets.only(top: 18, left: 2, right: 2),
-              child: Row(
-                children: [
-                  Container(
-                    width: 3,
-                    height: 16,
-                    decoration: BoxDecoration(
-                        color: context.k.brand,
-                        borderRadius: BorderRadius.circular(2)),
-                  ),
-                  const SizedBox(width: 8),
-                  Text('全部词库',
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: context.k.text)),
-                  if (!_swipeTipOff) ...[
-                    const Spacer(),
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  height: 16,
+                  decoration: BoxDecoration(
+                      color: context.k.brand,
+                      borderRadius: BorderRadius.circular(2)),
+                ),
+                const SizedBox(width: 8),
+                Text('全部词库',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: context.k.text)),
+                if (!_swipeTipOff) ...[
+                  const Spacer(),
 
-                    SwipeTargetHint(
-                        compact: true, onDismiss: app.dismissSwipeTargetTip),
-                  ],
+                  SwipeTargetHint(
+                      compact: true, onDismiss: app.dismissSwipeTargetTip),
                 ],
-              ),
+              ],
             ),
+          ),
           ),
 
           for (var si = 0; si < segs.length; si++) ...[

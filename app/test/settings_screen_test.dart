@@ -86,7 +86,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('开关全是自绘 KSwitch：锁着时 4 个，且没有 Material Switch', (tester) async {
+  testWidgets('开关全是自绘 KSwitch：锁着时 3 个，且没有 Material Switch', (tester) async {
     await pumpSettings(tester);
     expect(find.byType(Switch), findsNothing);
 

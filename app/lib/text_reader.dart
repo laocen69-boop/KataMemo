@@ -1,3 +1,8 @@
+/// 跨端粘贴文章阅读与生词高亮分析（纯 Dart，零 `dart:io` 依赖）。
+///
+/// 复用词库 `wordsByIds` 批量匹配（1–4 词短语贪心消费）+ 去重 `searchWordWithMorph`
+/// 形态还原（附着词 / 被动 / 连写介词），并结合 `srsLevels` + `plannedIds` 标出
+/// 「已掌握 / 学习中 / 生词」状态与文章词汇覆盖率。
 library;
 
 import 'dart:math' as math;
@@ -42,11 +47,14 @@ class TextReaderResult {
       totalWords == 0 ? 0 : (knownCount + learningCount) * 100 / totalWords;
 }
 
+/// 匹配印尼语单词或连字符叠词（如 `orang-orang`、`tiba-tiba`）。
 final RegExp _wordRe = RegExp(r"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)*");
 
+/// 归一化查找键：保留连字符与字母数字，转小写并折叠空白。
 String _foldToken(String s) =>
     s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
 
+/// 把一段纯文本拆成「普通分隔段 / 可匹配词段」的线性序列。
 typedef _Seg = ({String raw, bool isWord, String fold});
 
 List<_Seg> _tokenizeParagraph(String line) {
@@ -66,6 +74,8 @@ List<_Seg> _tokenizeParagraph(String line) {
   return segs;
 }
 
+/// 判断词条当前的阅读掌握档位（仅将实际学过 `reps > 0` 的词算入学习中/已掌握，
+/// 避免仅「加入计划」但从未学过的词虚高覆盖率）。
 ReaderWordStatus readerStatusOf(
   String cardId,
   Map<String, ({int state, double stability, int reps, int lapses})> levels,
@@ -81,12 +91,19 @@ ReaderWordStatus readerStatusOf(
   return ReaderWordStatus.unknown;
 }
 
+/// 分析粘贴的印尼语文章，返回分段高亮令牌与统计。
+///
+/// 性能保护：
+///   - `wordsByIds` 500 个一批批量查；
+///   - `searchWordWithMorph` 先按词形去重，最多解析前 200 个不重复未命中词，
+///     避免 3,000+ 词长文阻塞 UI。
 Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
   final lines = text.replaceAll('\r\n', '\n').split('\n');
   final paraSegs = <List<_Seg>>[
     for (final line in lines) _tokenizeParagraph(line),
   ];
 
+  // 提取每段词索引，生成 1..4 词短语候选（相邻词之间仅隔空白才组成短语）
   final candidateFolds = <String>{};
   for (final segs in paraSegs) {
     final wordIndices = <int>[
@@ -99,7 +116,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
         final curIdx = wordIndices[wi + span - 1];
         if (span > 1) {
           final prevIdx = wordIndices[wi + span - 2];
-
+          // 中间只允许纯空白分隔，跨标点不拼短语
           var gapOk = true;
           for (var g = prevIdx + 1; g < curIdx; g++) {
             if (segs[g].raw.trim().isNotEmpty) {
@@ -116,6 +133,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
     }
   }
 
+  // 批量查 exact 词卡（每批 500 个）
   final byId = <String, WordCard>{};
   final allCand = candidateFolds.toList();
   for (var i = 0; i < allCand.length; i += 500) {
@@ -126,6 +144,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
     }
   }
 
+  // 收集单字未命中去重集合，走一次词形还原兜底
   final missWords = <String>{};
   for (final segs in paraSegs) {
     for (final s in segs) {
@@ -147,6 +166,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
     } catch (_) {}
   }
 
+  // 第一遍贪心消费，收集全篇命中的所有 cardId 以便一次批量查 SRS 与 plan
   final matchedCards = <String, WordCard>{};
   final rawRunsByPara = <List<({String raw, WordCard? card})>>[];
 
@@ -174,6 +194,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
       WordCard? hit;
       var matchedEndSeg = i;
 
+      // 优先尝试 4..2 词短语（仅跨空白）
       for (var span = math.min(4, wordIndices.length - wi); span >= 2; span--) {
         final endSegIdx = wordIndices[wi + span - 1];
         var gapOk = true;
@@ -260,6 +281,7 @@ Future<TextReaderResult> analyzeReadingText(AppDb db, String text) async {
     paragraphs.add(tokens);
   }
 
+  // 生词清单排序：未学排最前，其次学习中，最后已掌握
   final uniqueCards = matchedCards.values.toList()
     ..sort((a, b) {
       final sa = statusById[a.id] ?? ReaderWordStatus.unknown;
