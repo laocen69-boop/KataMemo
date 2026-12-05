@@ -1,6 +1,9 @@
 library;
 
-import 'platform/io_shim.dart';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
 import 'version.dart' show kAppName;
 
 Future<Directory> exportBaseDir() async {

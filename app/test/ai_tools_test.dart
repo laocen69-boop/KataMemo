@@ -348,6 +348,172 @@ void main() {
       final unk = await box.run(call('rm_rf', {}), confirm: yes);
       expect(js(unk)['error'], contains('没有这个工具'));
     });
+
+    test('phrase_kind 筛选与返回、leech_words、today_overview 新字段、open_screen 新页面', () async {
+      final app = await seed();
+      await app.db.upsertWords([
+        {
+          ...row('tahu di angin berkisar', '识时务', rank: 4),
+          'word': 'Tahu di angin berkisar',
+          'tier': 'phrase',
+          'phrase_kind': 'peribahasa',
+        },
+        {
+          ...row('kambing hitam', '替罪羊', rank: 5),
+          'word': 'kambing hitam',
+          'tier': 'phrase',
+          'phrase_kind': 'idiom',
+        },
+      ]);
+      final d = await app.db.db;
+      final past = DateTime.now().subtract(const Duration(days: 3)).millisecondsSinceEpoch;
+      await d.insert('srs', {
+        'card_id': 'makan',
+        'state': 2,
+        'due': past,
+        'stability': 5.0,
+        'difficulty': 5.0,
+        'reps': 10,
+        'lapses': 6,
+        'last_review': past,
+        'first_seen': past,
+      });
+      await d.insert('srs', {
+        'card_id': 'minum',
+        'state': 2,
+        'due': past,
+        'stability': 8.0,
+        'difficulty': 4.0,
+        'reps': 8,
+        'lapses': 2,
+        'last_review': past,
+        'first_seen': past,
+      });
+
+      final box = AiToolbox(app);
+
+      final pbOnly = js(await box.run(call('search_words', {'phrase_kind': 'peribahasa'}), confirm: yes));
+      final pbList = pbOnly['results'] as List;
+      expect(pbList.length, 1);
+      expect(pbList.first['id'], 'tahu di angin berkisar');
+      expect(pbList.first['phrase_kind'], 'peribahasa');
+      expect(pbList.first['phrase_kind_label'], '谚语俗语');
+
+      final ov = js(await box.run(call('today_overview', {}), confirm: yes));
+      expect(ov['overdue_reviews'], 2);
+      expect(ov['leech_count'], 1);
+      expect(ov['study_mode'], 'id2zh');
+      expect(ov['load_balance'], isTrue);
+
+      final leech = js(await box.run(call('leech_words', {'min_lapses': 5}), confirm: yes));
+      final leechList = leech['words'] as List;
+      expect(leechList.length, 1);
+      expect(leechList.first['id'], 'makan');
+      expect(leechList.first['lapses'], 6);
+
+      final tr = await box.run(
+          call('open_screen', {'screen': 'text_reader', 'text': 'Saya makan nasi.'}),
+          confirm: yes);
+      expect(tr.nav, isNotNull);
+      expect(tr.nav!.closeSheet, isFalse);
+      final pp = await box.run(call('open_screen', {'screen': 'postpone'}), confirm: yes);
+      expect(pp.nav, isNotNull);
+      expect(pp.nav!.closeSheet, isFalse);
+
+      final rctx = aiReadingContext(
+        text: 'Saya pergi ke pasar.',
+        unknownWords: ['pasar'],
+        coveragePct: 75,
+      );
+      expect(rctx.key, 'reading');
+      expect(rctx.subtitle, contains('75%'));
+      expect(rctx.system, contains('Saya pergi ke pasar.'));
+      expect(rctx.system, contains('pasar'));
+      expect(rctx.quick.length, 4);
+    });
+
+    test('create_user_word / save_user_example / aiToolSpecsFor 场景裁剪', () async {
+      final app = await seed();
+      final box = AiToolbox(app);
+
+      final dupRes = js(await box.run(
+          call('create_user_word', {'word': 'makan', 'zh': '假释义'}),
+          confirm: yes));
+      expect(dupRes['existed'], isTrue);
+      expect(dupRes['id'], 'makan');
+
+      final newRes = js(await box.run(
+          call('create_user_word', {
+            'word': 'mager',
+            'zh': '懒得动（口语）',
+            'word_class': 'a',
+            'example_id': 'Hari ini saya mager banget.',
+            'example_zh': '今天我懒得动弹。',
+          }),
+          confirm: yes));
+      expect(newRes['created'], isTrue);
+      expect(newRes['id'], 'mager');
+      final createdCard = await app.db.getWord('mager');
+      expect(createdCard, isNotNull);
+      expect(createdCard!.userWord, isTrue);
+      expect(createdCard.examples.single.text, 'Hari ini saya mager banget.');
+
+      final ex1 = js(await box.run(
+          call('save_user_example', {
+            'id': 'makan',
+            'example_id': 'Saya makan siang.',
+            'example_zh': '我吃午饭。',
+          }),
+          confirm: yes));
+      expect(ex1['saved'], isTrue);
+      final makanCard = await app.db.getWord('makan');
+      expect(makanCard!.examples.any((e) => e.text == 'Saya makan siang.'), isTrue);
+
+      final exDup = js(await box.run(
+          call('save_user_example', {
+            'id': 'makan',
+            'example_id': 'saya makan siang.',
+            'example_zh': '我吃午饭。',
+          }),
+          confirm: yes));
+      expect(exDup['saved'], isFalse);
+
+      final wordTools = aiToolSpecsFor(app, contextKey: 'word:makan').map((s) => s.name).toSet();
+      expect(wordTools, containsAll(['search_words', 'create_user_word', 'save_user_example']));
+      expect(wordTools, isNot(contains('today_overview')));
+      expect(wordTools, isNot(contains('open_screen')));
+
+      final genTools = aiToolSpecsFor(app, contextKey: 'general').map((s) => s.name).toSet();
+      expect(genTools, containsAll(['today_overview', 'leech_words', 'open_screen', 'create_user_word']));
+    });
+
+    test('Doc2Query 口语问法召回 + Contextual 原子切片 + PageIndex 目录分组', () {
+
+      final h1 = referenceHitsFor('怎么礼貌推掉别人的邀请');
+      expect(h1.map((e) => e.key), contains('交际 语域对照 场合表达'));
+
+      final h2 = referenceHitsFor('会做菜用bisa还是pandai');
+      expect(h2.map((e) => e.key), contains('汉印 高频易混 迁移坑'));
+
+      final longRaw = kIndoReference['语态 被动 主动 对象语态 di- ter- ke-an oleh']!;
+      final sliced = sliceReferenceText(longRaw, 'dibaca saya', 600, title: '语态 被动');
+      expect(sliced, startsWith('【语态 被动】'));
+      expect(sliced.length, lessThanOrEqualTo(600));
+
+      final cat = referenceTopicCatalog(kIndoReference.keys);
+      final totalGrouped = cat.values.fold<int>(0, (s, l) => s + l.length);
+      expect(totalGrouped, kIndoReference.length);
+      expect(cat.keys.length, 6);
+
+      for (final e in kIndoReference.entries) {
+        final units = splitReferenceUnits(sanitizeReferenceText(e.value));
+        for (final u in units) {
+          final openCount = '（'.allMatches(u).length + '('.allMatches(u).length;
+          final closeCount = '）'.allMatches(u).length + ')'.allMatches(u).length;
+          expect(openCount, closeCount, reason: '${e.key} 切分破坏了括号配对: $u');
+        }
+      }
+    });
   });
 
   group('日志', () {

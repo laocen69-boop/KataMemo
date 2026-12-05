@@ -293,7 +293,6 @@ class BackupPack {
       }
     }
 
-    // 7) 库词的收藏 / 停用标记（安全合并：不抹掉本地已收藏，不让旧包覆盖本地更新的 SRS 词）
     for (final r in list('wordFlags')) {
       final id = r['id'] as String?;
       if (id == null) continue;

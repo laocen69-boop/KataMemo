@@ -1,8 +1,7 @@
 library;
 
 import 'dart:convert';
-
-import 'platform/io_shim.dart';
+import 'dart:io';
 
 import 'ai_chat.dart' show AiException, redactKey;
 

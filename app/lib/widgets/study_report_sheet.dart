@@ -1,18 +1,19 @@
 library;
 
 import 'dart:async' show unawaited;
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../db.dart';
 import '../models.dart' show MemoryBands;
-import '../platform/io_shim.dart';
 import '../telemetry.dart';
 import '../theme/k_colors.dart';
 import 'memory_ring.dart'
@@ -171,9 +172,8 @@ class _StudyReportSheetState extends State<_StudyReportSheet> {
           '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
       final fileName = 'katamemo-report-$stamp.png';
       if (kIsWeb) {
-        await File(fileName).writeAsBytes(bytes);
         messenger?.showSnackBar(
-          SnackBar(content: Text('已下载战报图片 $fileName')),
+          const SnackBar(content: Text('请使用右侧「复制文字战报」或截图保存')),
         );
       } else {
         final dir = await getApplicationDocumentsDirectory();
@@ -417,7 +417,7 @@ class StudyReportCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 1. Poster Hero Header
+
           Stack(
             children: [
               Positioned.fill(
@@ -593,7 +593,6 @@ class StudyReportCard extends StatelessWidget {
             ],
           ),
 
-          // 2. Body: 3 KPI Cards + Mastery Strip + 14-Day Calendar + Proverb Footer
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
             child: Column(

@@ -11,13 +11,11 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../db.dart';
-import '../platform/io_shim.dart' show Platform;
+import 'dart:io' show Platform;
 import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat;
 import 'speak_button.dart' show kSpeakGreen;
 
-/// 全局语义锚点注册表：页面挂载时登记 `GlobalKey`，卸载时自动注销。
-/// 这样教程不依赖硬编码位置，控件增删或平台隐藏时会自动跳过。
 class CoachRegistry {
   CoachRegistry._();
 
@@ -36,7 +34,6 @@ class CoachRegistry {
   static GlobalKey? keyOf(String id) => _keys[id];
 }
 
-/// 轻量语义锚点包装器：零布局影响，自动向 [CoachRegistry] 登记/注销。
 class CoachAnchor extends StatefulWidget {
   const CoachAnchor({super.key, required this.id, required this.child});
 
@@ -79,7 +76,6 @@ class _CoachAnchorState extends State<CoachAnchor> {
 
 typedef CoachTextBuilder = String Function(BuildContext context);
 
-/// 声明式引导步骤定义：支持动态条件 [when] 与动态文案生成器。
 class CoachStepSpec {
   const CoachStepSpec({
     required this.anchorId,
@@ -98,7 +94,6 @@ class CoachStepSpec {
   final double spotlightRadius;
 }
 
-/// 一个功能模块的引导定义。
 class CoachTourDef {
   const CoachTourDef({
     required this.id,
@@ -113,7 +108,6 @@ class CoachTourDef {
   final List<CoachStepSpec> steps;
 }
 
-/// 全应用分模块新手引导目录（自适应过滤不存在/未挂载的锚点）。
 final List<CoachTourDef> kCoachTours = [
   CoachTourDef(
     id: 'core',
@@ -257,19 +251,16 @@ final List<CoachTourDef> kCoachTours = [
   ),
 ];
 
-/// 运行期导览控制器：负责状态持久化、条件过滤与防重入调度。
 class CoachTourController {
   CoachTourController._();
 
   static const String metaKey = 'coach_tours_v1';
 
-  /// 测试默认不自动弹出导览，避免干扰已有页面的自动化断言；专项导览测试可显式开启。
   static bool autoTriggerEnabledInTests = false;
 
   static bool _showing = false;
   static final Set<String> _pendingForced = <String>{};
 
-  /// 标记某模块为手动重看：下一次进入对应页面时忽略自动开关与已读状态强制播放一次。
   static void requestReplay(String tourId) {
     _pendingForced.add(tourId);
   }
@@ -334,7 +325,6 @@ class CoachTourController {
     await _saveState(db, st.auto, <String>{});
   }
 
-  /// 动态解析当前页面上「真正挂载且可见」的步骤，自动跳过不存在的锚点。
   static List<KataCoachStep> resolveSteps(
       BuildContext context, CoachTourDef tour) {
     final out = <KataCoachStep>[];
@@ -357,7 +347,6 @@ class CoachTourController {
     return out;
   }
 
-  /// 首次进入某模块时自动触发（仅当开启自动引导且本模块未看过、且当前有可展示锚点）。
   static Future<bool> maybeStart(
     BuildContext context,
     String tourId, {
@@ -397,7 +386,6 @@ class CoachTourController {
     }
   }
 
-  /// 手动立即播放指定模块引导（忽略已读状态）。
   static Future<bool> startNow(
     BuildContext context,
     String tourId, {
@@ -425,7 +413,6 @@ class CoachTourController {
   }
 }
 
-/// 单个聚光灯导览步骤数据。
 class KataCoachStep {
   const KataCoachStep({
     required this.targetKey,
@@ -442,7 +429,6 @@ class KataCoachStep {
   final double spotlightRadius;
 }
 
-/// 全离线聚光灯 + 弯曲箭头分步导览（适配手机与 Web 居中画框 0px 偏移对齐）。
 Future<void> showKataCoachTour(
   BuildContext context, {
   required List<KataCoachStep> steps,

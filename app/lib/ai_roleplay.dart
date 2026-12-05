@@ -1,13 +1,3 @@
-/// 印尼语情景角色扮演引擎（BIPA A1–B2 分级 · TBBBI 语法与语用规范 · 任务词形态还原打卡）。
-///
-/// 设计原则：
-///   1. **12 个高频真实交际场景**全部原创编写，严格遵守 EYD V 拼写规范（附着词连写、pun 分写、
-///      介词 di/ke 分写与被动前缀 di- 连写、称谓语 Bapak/Ibu/Anda/Kak/Mas/Mbak 大写、对象语态体标记前置）；
-///   2. **语域与礼貌显式化**：区分日常亲切体（Kak/Mas/Mbak）、公务敬语体（Bapak/Ibu/Anda + 间接委婉请求）
-///      与商务/学术规范体，避免学生把口语词写进正式场合或反之；
-///   3. **错词/新词驱动输出**：自动将学生近期错词、痛点词或场景核心词设为「本轮任务词」，
-///      并通过 [matchRoleplayTargetWords] 结合 [indonesianStem] 识别词根及 meN-/di-/ber-/-kan/-i/-an/-nya 派生形，
-///      学生在句子里自然用出变形即自动打钩。
 library;
 
 import 'ai_chat.dart';
@@ -17,15 +7,15 @@ import 'app_state.dart';
 class AiRoleplayScenario {
   final String id;
   final String title;
-  final String level; // A1, A2, B1, B2
-  final String category; // 'daily' | 'workplace'
-  final String register; // 语域与称谓要求
-  final String aiRole; // AI 扮演的角色
-  final String userGoal; // 学生的交际任务
-  final String grammarFocus; // 本场景重点操练的语法与语用点
-  final String openerId; // AI 开场第一句（规范印尼语）
-  final String openerZh; // 开场白中文译文
-  final List<String> defaultTargets; // 默认推荐任务词（无错词时兜底）
+  final String level;
+  final String category;
+  final String register;
+  final String aiRole;
+  final String userGoal;
+  final String grammarFocus;
+  final String openerId;
+  final String openerZh;
+  final List<String> defaultTargets;
 
   const AiRoleplayScenario({
     required this.id,
@@ -42,7 +32,6 @@ class AiRoleplayScenario {
   });
 }
 
-/// 12 个原创 BIPA A1–B2 真实交际场景（全部通过 EYD V 13 项拼写与 TBBBI 语态核查）。
 const List<AiRoleplayScenario> kAiRoleplayScenarios = [
   AiRoleplayScenario(
     id: 'warung_makan',
@@ -188,7 +177,7 @@ const List<AiRoleplayScenario> kAiRoleplayScenarios = [
     openerZh: '下午好，感谢您准时到场。您能谈谈与您所申请岗位最相关的一段工作经历吗？',
     defaultTargets: ['pengalaman', 'kuasai', 'tantangan', 'kontribusi'],
   ),
-  // --- 赴印尼职场出海实战（6 个） ---
+
   AiRoleplayScenario(
     id: 'work_hr_interview',
     title: '中企赴印尼岗位双语面试',
@@ -278,14 +267,6 @@ AiRoleplayScenario? aiRoleplayById(String id) {
 
 final RegExp _reToken = RegExp(r'[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*', caseSensitive: false);
 
-/// 检测学生在对话消息 [userTexts] 中已经自然用出了哪些任务词 [targets]。
-///
-/// 支持：
-///   · 原词精确匹配（大小写无关）；
-///   · 连字符叠词拆半匹配（如 `anak-anak` 命中 `anak`）；
-///   · 印尼语派生词干还原匹配（如学生写出 `memesan`/`pesanan`/`dipesan` 均可命中目标词 `pesan`，
-///     写出 `memengaruhi` 命中 `pengaruhi` 或 `pengaruh`）；
-///   · 多词短语子串匹配。
 Set<String> matchRoleplayTargetWords(
   List<String> targets,
   Iterable<String> userTexts,
@@ -326,7 +307,6 @@ Set<String> matchRoleplayTargetWords(
   return matched;
 }
 
-/// 从学生本机学习数据里自动挑选 4 个适合带入情景对话的任务词（优先：今日错词 → 长期痛点词 → 今日学过的词）。
 Future<List<(String word, String zh)>> loadUserRoleplayTargets(
   AppState app, {
   int maxCount = 4,
@@ -347,7 +327,6 @@ Future<List<(String word, String zh)>> loadUserRoleplayTargets(
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
 
-    // 1. 今日答错（困难/模糊）的词
     final badRows = await d.rawQuery(
       'SELECT w.word AS word, w.zh AS zh, SUM(CASE WHEN l.rating <= 1 THEN 1 ELSE 0 END) AS bad '
       'FROM study_log l JOIN words w ON w.id = l.card_id '
@@ -359,7 +338,6 @@ Future<List<(String word, String zh)>> loadUserRoleplayTargets(
       add(r['word'] as String?, r['zh'] as String?);
     }
 
-    // 2. 长期痛点词（lapses >= 4）
     if (out.length < maxCount) {
       final leechRows = await d.rawQuery(
         'SELECT w.word AS word, w.zh AS zh FROM srs s JOIN words w ON w.id = s.card_id '
@@ -372,7 +350,6 @@ Future<List<(String word, String zh)>> loadUserRoleplayTargets(
       }
     }
 
-    // 3. 今日学过的普通词
     if (out.length < maxCount) {
       final todayRows = await d.rawQuery(
         'SELECT w.word AS word, w.zh AS zh, MAX(l.ts) AS t '
@@ -390,7 +367,6 @@ Future<List<(String word, String zh)>> loadUserRoleplayTargets(
   return out;
 }
 
-/// 构造情景角色扮演的 [AiChatContext]。
 AiChatContext aiRoleplayContext(
   AiRoleplayScenario scenario, {
   List<String> targetWords = const [],

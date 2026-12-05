@@ -63,6 +63,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   SrsLevelMap _levels = const {};
   Set<String> _planned = const {};
+  final Set<String> _dropped = {};
 
   final Set<String> _sel = {};
 
@@ -182,13 +183,56 @@ class _SearchScreenState extends State<SearchScreen> {
     final planned = await app.db.plannedIds([for (final c in cards) c.id]);
     if (!mounted) return;
     setState(() {
-      _levels = lv;
-      _planned = planned;
+      _levels = {..._levels, ...lv};
+      _planned = {..._planned, ...planned};
+      _dropped.removeAll(planned);
     });
   }
 
-  bool _enrolledOf(WordCard w) =>
-      wordEnrolled(w.id, w.enabled, planned: _planned, levels: _levels);
+  Future<void> _refreshMeta() async {
+    if (!mounted) return;
+    final app = context.read<AppState>();
+    final allCards = <WordCard>[
+      ..._results,
+      ..._histCards.values,
+    ];
+    if (allCards.isEmpty) return;
+    final ids = [for (final c in allCards) c.id];
+    final freshById = {
+      for (final c in await app.db.wordsByIds(ids)) c.id: c,
+    };
+    final refreshedResults = [
+      for (final c in _results) freshById[c.id] ?? c,
+    ];
+    final refreshedHist = <String, WordCard>{
+      for (final e in _histCards.entries)
+        e.key: freshById[e.value.id] ?? e.value,
+    };
+    final mergedCards = <WordCard>[
+      ...refreshedResults,
+      ...refreshedHist.values,
+    ];
+    final lv = await loadLevels(app.db, mergedCards);
+    final planned =
+        await app.db.plannedIds([for (final c in mergedCards) c.id]);
+    if (!mounted) return;
+    setState(() {
+      _results = refreshedResults;
+      _histCards = refreshedHist;
+      _levels = lv;
+      _planned = planned;
+      _dropped.removeAll(planned);
+      _sel.removeWhere((id) {
+        final c = freshById[id];
+        return c != null &&
+            wordEnrolled(c.id, c.enabled,
+                dropped: _dropped, planned: _planned, levels: _levels);
+      });
+    });
+  }
+
+  bool _enrolledOf(WordCard w) => wordEnrolled(w.id, w.enabled,
+      dropped: _dropped, planned: _planned, levels: _levels);
 
   Future<void> _togglePlan(WordCard w) async {
     final app = context.read<AppState>();
@@ -202,9 +246,12 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _planned = {..._planned};
       if (was) {
+        _dropped.add(w.id);
         _planned.remove(w.id);
       } else {
+        _dropped.remove(w.id);
         _planned.add(w.id);
+        _sel.remove(w.id);
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -277,8 +324,9 @@ class _SearchScreenState extends State<SearchScreen> {
       final ids = {for (final e in r) e.id};
       setState(() {
         _results = r;
-        _levels = lv;
-        _planned = planned;
+        _levels = {..._levels, ...lv};
+        _planned = {..._planned, ...planned};
+        _dropped.removeAll(planned);
         _searching = false;
 
         _sel.removeWhere((id) => !ids.contains(id));
@@ -329,7 +377,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ? BookChildrenScreen(parent: b, children: kids)
             : WordListScreen(book: b),
       ),
-    );
+    ).then((_) => _refreshMeta());
   }
 
   @override
@@ -429,9 +477,8 @@ class _SearchScreenState extends State<SearchScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const TextReaderScreen()),
-              ),
+              ).then((_) => _refreshMeta()),
             ),
-
             IconButton(
               icon: Icon(
                   kIsWeb
@@ -443,7 +490,7 @@ class _SearchScreenState extends State<SearchScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ScanScreen()),
-              ),
+              ).then((_) => _refreshMeta()),
             ),
           ],
         ),
@@ -850,7 +897,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           context,
                           MaterialPageRoute(
                               builder: (_) => WordDetailScreen(cardId: w.id)),
-                        );
+                        ).then((_) => _refreshMeta());
                       },
                       onLongPress: () => _togglePlan(w),
                     );
@@ -935,6 +982,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (!mounted) return;
     setState(() {
       _planned = {..._planned, ...ids};
+      _dropped.removeAll(ids);
       _sel.clear();
     });
     final scope = app.book;

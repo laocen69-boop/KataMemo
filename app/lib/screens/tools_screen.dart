@@ -160,7 +160,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
         children: [
-          // Layer 1 · Flagship Hero Card: Grammar & Writing
+
           ListenableBuilder(
             listenable: Listenable.merge([app.grammar, app.writing]),
             builder: (context, _) {
@@ -192,7 +192,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Layer 2 · Core Practical Tools (2x2 Grid)
           const _SectionHeader(title: '实战工具', subtitle: '阅读 · 抓词 · 问答 · 查词'),
           const SizedBox(height: 8),
           CoachAnchor(
@@ -262,7 +261,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Layer 3 · Study Assets & Helpers
           const _SectionHeader(title: '学习资产与效率', subtitle: '词单 · 战报 · 节奏调整'),
           const SizedBox(height: 8),
           CoachAnchor(

@@ -2,6 +2,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
@@ -16,7 +17,6 @@ import '../audio_picker.dart';
 import '../db.dart';
 import '../export_dir.dart';
 import '../models.dart';
-import '../platform/io_shim.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/swipe_reveal_row.dart';
@@ -109,6 +109,7 @@ class _MyScreenState extends State<MyScreen>
     return Scaffold(
       backgroundColor: context.k.nBg,
       appBar: AppBar(
+
         title: const Text('自建卡片'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(50),

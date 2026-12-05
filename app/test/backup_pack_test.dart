@@ -157,6 +157,7 @@ void main() {
     expect(kPackSettingKeys.where((k) => k.startsWith('ai')), isEmpty);
 
     final a = await _mk('src'), b = await _mk('dst');
+
     await b.update('words', {'favorite': 1, 'enabled': 1}, where: "id='w1'");
     await b.update('words', {'enabled': 0}, where: "id='w2'");
     await b.update('words', {'enabled': 1}, where: "id='w3'");

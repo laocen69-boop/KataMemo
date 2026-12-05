@@ -1,7 +1,3 @@
-// 由 .agents/skills/indonesian-tutor/build.py 从 kb/*.md 生成，不要手改。
-// 改内容：改 kb/ 下的主题文件，再跑 build.py。
-
-/// 已迁移到单一来源的知识库条目（与 ai_skill.dart 里的手写条目合并成 kIndoReference）。
 const Map<String, String> kIndoReferenceGen = {
   'me-词缀 meN- 鼻音化 脱落':
       '**要点**：八条音变规则 → 语法意义 → 口语省略。me-词缀（语法书也写作 meN-，N 代表随词根变化的鼻音）加在词根前会发生鼻音化，加了词缀的词叫接续词。八条规则：① l'
@@ -916,7 +912,6 @@ const Map<String, String> kIndoReferenceGen = {
       'bungan Koordinatif、§10.2 Hubungan Subordinatif、§10.3 Pelesapan；KBBI VI。',
 };
 
-/// 检索触发词：学生原话里出现这些词时也命中对应条目（键 → 触发词）。
 const Map<String, List<String>> kIndoReferenceTriggers = {
   'me-词缀 meN- 鼻音化 脱落': ['menyapu', 'memperbaiki', 'mempelajari', 'mentertawakan', 'menertawakan', 'memengaruhi', 'mempengaruhi', 'menyukseskan', 'mensukseskan', 'menyosialisasikan', 'mensosialisasikan', 'mengkritik', 'mentransfer', 'memproduksi', 'mengebom', 'membom', 'mengetik', 'mengkaji', 'mengaji', 'mempunyai', '鼻音', '同化'],
   '语态 被动 主动 对象语态 di- ter- ke-an oleh': ['被动句', '主动句', 'dibaca saya', 'kuambil', 'dibacanya', 'terlempar', 'kehujanan', 'ketahuan', '施动者', '受事主语'],
@@ -988,7 +983,6 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   '复句 并列句 主从复句 从句': ['并列句', '联合复句', '主从复句', '偏正复句', '主句', 'meskipun tetapi', 'walaupun tetapi', 'kalimat majemuk', 'induk kalimat', 'anak kalimat'],
 };
 
-/// 离线 Doc2Query 口语问法扩展（键 → 学生常见大白话问法，零运行期算力破除语义鸿沟）。
 const Map<String, List<String>> kIndoReferenceQueries = {
   '语态 被动 主动 对象语态 di- ter- ke-an oleh': ['为什么书放前面我不加di', '我读了这本书怎么说被动', '为什么不能说dibaca saya', '体标记放代词前面还是后面'],
   'me-kan me-i -kan -i 致使 为动 着落点': ['什么时候加kan什么时候加i', '给别人买东西用什么后缀', '动词后面加kan和i的区别'],

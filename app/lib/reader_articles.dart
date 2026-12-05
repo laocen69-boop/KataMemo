@@ -1,6 +1,3 @@
-/// 原创分级印尼语精读短文库（12 篇，EYD V 规范，带中印对照译文）。
-///
-/// 100% 原创教学语料，零外部版权风险，支持离线与网页端零外跳对照精读。
 library;
 
 enum ReadingLevel {
@@ -45,7 +42,7 @@ BuiltInArticle? builtInArticleById(String? id) {
 }
 
 const List<BuiltInArticle> kBuiltInArticles = [
-  // ---- 初级（4 篇）----
+
   BuiltInArticle(
     id: 'beg-market',
     title: 'Pagi di Pasar Tradisional',
@@ -111,7 +108,6 @@ const List<BuiltInArticle> kBuiltInArticles = [
     tip: 'anak-anak 用连字符复叠表示「孩子们」；「一阵小雨后」可用 setelah hujan turun sebentar。',
   ),
 
-  // ---- 中级（4 篇）----
   BuiltInArticle(
     id: 'mid-campus',
     title: 'Belajar Kelompok di Perpustakaan',
@@ -177,7 +173,6 @@ const List<BuiltInArticle> kBuiltInArticles = [
     tip: '前缀 antar-（跨……、……之间）连写，如 antardivisi（跨部门）、antarnegara（国与国之间）。',
   ),
 
-  // ---- 进阶（4 篇）----
   BuiltInArticle(
     id: 'adv-asean',
     title: 'Kerja Sama Ekonomi Asia Tenggara',

@@ -1,14 +1,13 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart'
-    show ValueNotifier, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show AssetManifest, MethodChannel, rootBundle;
-
-import 'platform/io_shim.dart';
+import 'package:path_provider/path_provider.dart';
 
 const String kUserAudioPrefix = 'user:';
 
@@ -63,16 +62,11 @@ class AudioService {
     if (_packIndex != null) return Future.value(_packIndex!);
     return _packLoading ??= () async {
       try {
-        final raw = (kIsWeb
-                ? await loadWebGzipTextAsset(
-                    'assets/audio_pack/ardi_idx.tsv.gz',
-                    persist: true)
-                : null) ??
-            await rootBundle.loadString('assets/audio_pack/ardi_idx.tsv',
-                cache: false);
+        final raw = await rootBundle.loadString(
+            'assets/audio_pack/ardi_idx.tsv',
+            cache: false);
         final map = <String, ({int bucket, int offset, int length})>{};
         final builtIn = <String>{};
-        var maxBucket = -1;
         for (final line in raw.split('\n')) {
           if (line.isEmpty) continue;
           final parts = line.split('\t');
@@ -82,11 +76,9 @@ class AudioService {
           final off = int.tryParse(parts[2]);
           final len = int.tryParse(parts[3]);
           if (b == null || off == null || len == null) continue;
-          if (b > maxBucket) maxBucket = b;
           map[name] = (bucket: b, offset: off, length: len);
           builtIn.add('edge/ardi/$name');
         }
-        if (maxBucket >= 0) _webTotalShards = maxBucket + 1;
         _packIndex = map;
         _builtInArdi ??= builtIn;
         return map;
@@ -159,185 +151,6 @@ class AudioService {
       if (set.contains(c)) return c;
     }
     return null;
-  }
-
-  int _webTotalShards = 16;
-  int get webTotalShards => _webTotalShards;
-
-  final ValueNotifier<({bool visible, bool running, bool paused, bool doneToast, int done, int total})>
-      webPackStatus = ValueNotifier((
-    visible: false,
-    running: false,
-    paused: false,
-    doneToast: false,
-    done: 0,
-    total: 16,
-  ));
-
-  bool _webPackStarted = false;
-  bool _webPackPaused = false;
-  bool _webPackDismissed = false;
-
-  Future<void> warmUp() async {
-    if (_isTest) return;
-    await _loadPackIndex();
-    if (kIsWeb && !_webPackStarted) {
-      unawaited(startBackgroundWebPack());
-    }
-  }
-
-  Future<void> startBackgroundWebPack() async {
-    if (!kIsWeb || _isTest) return;
-    if (webPackStatus.value.running) return;
-    await _loadPackIndex();
-    final totalShards = _webTotalShards;
-    _webPackStarted = true;
-    _webPackPaused = false;
-    final cached = await webAudioCachedShardCount();
-    if (cached >= totalShards) {
-      webPackStatus.value = (
-        visible: false,
-        running: false,
-        paused: false,
-        doneToast: false,
-        done: totalShards,
-        total: totalShards,
-      );
-      return;
-    }
-    webPackStatus.value = (
-      visible: !_webPackDismissed,
-      running: true,
-      paused: false,
-      doneToast: false,
-      done: cached,
-      total: totalShards,
-    );
-    await downloadWebAudioShards(
-      0,
-      totalShards - 1,
-      concurrency: 2,
-      onProgress: (d, t) {
-        webPackStatus.value = (
-          visible: !_webPackDismissed,
-          running: true,
-          paused: false,
-          doneToast: false,
-          done: d,
-          total: t,
-        );
-      },
-      isCancelled: () => _webPackPaused,
-    );
-    final nowCached = await webAudioCachedShardCount();
-    if (_webPackPaused) {
-      webPackStatus.value = (
-        visible: !_webPackDismissed,
-        running: false,
-        paused: true,
-        doneToast: false,
-        done: nowCached,
-        total: totalShards,
-      );
-      return;
-    }
-    if (nowCached >= totalShards) {
-      webPackStatus.value = (
-        visible: true,
-        running: false,
-        paused: false,
-        doneToast: true,
-        done: totalShards,
-        total: totalShards,
-      );
-      await Future<void>.delayed(const Duration(seconds: 2));
-      webPackStatus.value = (
-        visible: false,
-        running: false,
-        paused: false,
-        doneToast: false,
-        done: totalShards,
-        total: totalShards,
-      );
-    } else {
-      webPackStatus.value = (
-        visible: !_webPackDismissed,
-        running: false,
-        paused: false,
-        doneToast: false,
-        done: nowCached,
-        total: totalShards,
-      );
-    }
-  }
-
-  void toggleBackgroundWebPack() {
-    if (!kIsWeb) return;
-    if (webPackStatus.value.running) {
-      _webPackPaused = true;
-    } else {
-      unawaited(startBackgroundWebPack());
-    }
-  }
-
-  void dismissWebPackPill() {
-    _webPackDismissed = true;
-    final cur = webPackStatus.value;
-    webPackStatus.value = (
-      visible: false,
-      running: cur.running,
-      paused: cur.paused,
-      doneToast: false,
-      done: cur.done,
-      total: cur.total,
-    );
-  }
-
-  void showWebPackPill() {
-    _webPackDismissed = false;
-    final cur = webPackStatus.value;
-    if (cur.done >= cur.total && !cur.doneToast) {
-      unawaited(startBackgroundWebPack());
-      return;
-    }
-    webPackStatus.value = (
-      visible: true,
-      running: cur.running,
-      paused: cur.paused,
-      doneToast: cur.doneToast,
-      done: cur.done,
-      total: cur.total,
-    );
-    if (!cur.running && !cur.paused) {
-      unawaited(startBackgroundWebPack());
-    }
-  }
-
-  Future<void> prefetchCard({
-    String? audio,
-    List<String> parts = const [],
-    String? word,
-  }) async {
-    if (_isTest) return;
-    var rel = audio;
-    if ((rel == null || rel.isEmpty) && parts.isNotEmpty) rel = parts.first;
-    if ((rel == null || rel.isEmpty) && word != null && word.trim().isNotEmpty) {
-      rel = await resolveBuiltInAudio(word);
-    }
-    if (rel == null || rel.isEmpty || rel.startsWith(kUserAudioPrefix)) return;
-    for (final p in audioAssetCandidates(rel)) {
-      const ardiPrefix = 'audio/edge/ardi/';
-      if (!p.startsWith(ardiPrefix)) continue;
-      final name = p.substring(ardiPrefix.length);
-      final idx = await _loadPackIndex();
-      final entry = idx[name];
-      if (entry != null) {
-        final b = entry.bucket.toString().padLeft(2, '0');
-        await fetchWebPackSlice(
-            'assets/audio_pack/ardi_$b.pak', entry.offset, entry.length);
-      }
-      break;
-    }
   }
 
   Future<PlayOutcome> playCard({
@@ -446,14 +259,8 @@ class AudioService {
       final entry = idx[name];
       if (entry != null) {
         final b = entry.bucket.toString().padLeft(2, '0');
-        final packRel = 'assets/audio_pack/ardi_$b.pak';
-        final webBytes =
-            await fetchWebPackSlice(packRel, entry.offset, entry.length);
-        if (webBytes != null && webBytes.isNotEmpty) {
-          return BytesSource(webBytes, mimeType: 'audio/ogg');
-        }
         final bytes = await _packCh.invokeMethod<Uint8List>('readPackAudio', {
-          'pack': packRel,
+          'pack': 'assets/audio_pack/ardi_$b.pak',
           'offset': entry.offset,
           'length': entry.length,
         });

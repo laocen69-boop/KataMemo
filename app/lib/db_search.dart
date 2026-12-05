@@ -60,12 +60,21 @@ extension AppDbSearch on AppDb {
 
       if (RegExp(r'[0-9a-zA-Z]').hasMatch(k) && AppDb.fold(k).isNotEmpty) {
         parts.add(r"(id LIKE ? ESCAPE '\' OR word LIKE ? ESCAPE '\' "
-            r"OR zh LIKE ? ESCAPE '\' OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
-        args.addAll(['%${AppDb._escLike(AppDb.fold(k))}%', '%$raw%', '%$raw%', '%$raw%']);
+            r"OR zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
+            r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
+        args.addAll([
+          '%${AppDb._escLike(AppDb.fold(k))}%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+        ]);
       } else {
         parts.add(r"(zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
             r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
-        args.addAll(['%$raw%', '%$raw%']);
+        args.addAll(['%$raw%', '%$raw%', '%$raw%']);
       }
     }
     final where = parts.join(' AND ');
@@ -77,7 +86,18 @@ extension AppDbSearch on AppDb {
     final r0 = hasAscii0 ? AppDb._escLike(k0) : '\u0000';
 
     final z0 = AppDb._escLike(k0);
-    args.addAll([f0, '$f0%', '$r0%', z0, '$z0%', '%$z0%']);
+    args.addAll([
+      f0,
+      '$f0%',
+      '$r0%',
+      z0,
+      '$z0；%',
+      '$z0、%',
+      '$z0（%',
+      '$z0%',
+      '%$z0%',
+      '%$z0%',
+    ]);
 
     final rows = await d.rawQuery(
       'SELECT * FROM words '
@@ -86,9 +106,11 @@ extension AppDbSearch on AppDb {
       r"WHEN id LIKE ? ESCAPE '\' THEN 1 "
       r"WHEN word LIKE ? ESCAPE '\' THEN 2 "
       r"WHEN zh = ? THEN 3 "
-      r"WHEN zh LIKE ? ESCAPE '\' THEN 4 "
+      r"WHEN (zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\') THEN 4 "
       r"WHEN zh LIKE ? ESCAPE '\' THEN 5 "
-      'ELSE 6 END, '
+      r"WHEN zh LIKE ? ESCAPE '\' THEN 6 "
+      r"WHEN COALESCE(search_aliases,'') LIKE ? ESCAPE '\' THEN 7 "
+      'ELSE 8 END, '
       '  (rank IS NULL), rank ASC, word ASC LIMIT ?',
       [...args, limit],
     );
@@ -248,7 +270,7 @@ extension AppDbSearch on AppDb {
         derived: p
       );
     }
-    // 层 ⑤：前附着代词 `ku-` / `kau-`（kubaca → ku- + baca；也兜底主动词形）
+
     for (final p in procliticParses(folded)) {
       final direct = await searchWords(p.base);
       if (direct != null) {
