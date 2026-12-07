@@ -241,14 +241,14 @@ const List<BuiltInArticle> _kDailyArticles = [
     paragraphs: [
       'Kota Yogyakarta di Pulau Jawa sudah lama terkenal sebagai pusat seni, tradisi, dan pendidikan di Indonesia. Suasananya yang tenang serta kaya akan nilai sejarah membuat kota ini selalu memiliki daya tarik tersendiri bagi siapa pun yang berkunjung.',
       'Setiap tahun, wisatawan dalam negeri maupun mancanegara datang untuk melihat langsung proses pembuatan batik tulis tradisional. Di kampung-kampung seni, para perajin dengan sabar menggambar pola rumit menggunakan canting berisi lilin malam panas di atas kain katun.',
-      'Selain mengunjungi keraton dan museum bersejarah, pengunjung juga gemar berjalan santai di sepanjang Jalan Malioboro pada malam hari. Di sana mereka bisa berbelanja kerajinan tangan sekaligus mencicipi hidangan khas seperti gudeg manis, sate klathak, dan bakpia hangat.',
+      'Selain mengunjungi keraton dan museum bersejarah, pengunjung juga gemar berjalan santai di sepanjang Jalan Malioboro pada malam hari. Di sana mereka bisa berbelanja kerajinan tangan sekaligus mencicipi hidangan khas seperti gudeg manis, sate ayam, dan bakpia hangat.',
       'Pada akhir pekan, berbagai pertunjukan seni seperti tari tradisional dan musik gamelan sering digelar di ruang terbuka kota. Acara tersebut tidak hanya menghibur warga, tetapi juga menjaga warisan budaya tetap hidup di tengah generasi muda.',
       'Bagi banyak pelancong, hal yang paling berkesan bukanlah sekadar keindahan bangunan tuanya, melainkan keramahan penduduk setempat. Tutur kata yang halus, senyum tulus, serta sikap saling menghormati di setiap sudut kota membuat banyak orang merasa betah dan ingin kembali lagi.',
     ],
     translations: [
       '位于爪哇岛的日惹市长期以来一直是印尼著名的艺术、传统与教育中心。宁静的城市节奏与深厚的历史底蕴，使这座古城对每一位来访者都散发着独特魅力。',
       '每年都有大批国内外游客慕名前来，近距离观看传统手绘蜡染的制作过程。在艺术村落里，匠人们耐心地用装着热蜡的铜嘴小勺，在棉布上勾勒出繁复精美的图案。',
-      '除了参观王宫和历史博物馆，游客们还喜欢在夜晚沿着马里奥波罗大街悠闲漫步。在那里既能选购手工艺品，又能品尝甜甜的菠萝蜜炖菜、炭烤羊肉串和热乎的绿豆饼等地道美食。',
+      '除了参观王宫和历史博物馆，游客们还喜欢在夜晚沿着马里奥波罗大街悠闲漫步。在那里既能选购手工艺品，又能品尝甜甜的菠萝蜜炖菜、炭烤鸡肉串和热乎的绿豆饼等地道美食。',
       '每逢周末，城市广场常会举办传统舞蹈和加美兰音乐等艺术演出。这些活动不仅丰富了市民生活，也让传统文化在年轻一代中生生不息。',
       '对许多旅人而言，最难忘的并不只是古建筑的雅致，而是当地居民的热情友善。城市每个角落里轻声细语的交谈、真诚的微笑与彼此尊重的礼仪，总让人们流连忘返、想再次重游。',
     ],
@@ -306,7 +306,7 @@ const List<BuiltInArticle> _kDailyArticles = [
     topic: '东盟经贸',
     paragraphs: [
       'Kerja sama ekonomi di kawasan Asia Tenggara dalam beberapa dekade terakhir semakin diperkuat melalui pengembangan infrastruktur logistik dan konektivitas pelabuhan laut. Sebagai kawasan yang memiliki jalur pelayaran tersibuk di dunia, negara-negara anggota terus menyelaraskan standar layanan kepabeanan agar arus barang lintas batas berjalan lebih lancar.',
-      'Jalur distribusi yang lebih efisien diharapkan mampu memangkas biaya pengiriman barang dan mempercepat waktu tunggu di terminal kontainer. Bagi pelaku usaha menengah maupun eksportir komoditas pertanian, penurunan biaya logistik berarti peluang lebih besar untuk menjangkau pasar baru di negara tetangga.',
+      'Jalur distribusi yang lebih efisien diharapkan mampu memangkas biaya pengiriman barang dan mempercepat waktu tunggu di terminal kontainer. Bagi pelaku usaha menengah maupun pengekspor komoditas pertanian, penurunan biaya logistik berarti peluang lebih besar untuk menjangkau pasar baru di negara tetangga.',
       'Selain pembangunan fisik, integrasi sistem pembayaran lintas negara mulai mengubah cara transaksi perdagangan dan pariwisata. Wisatawan serta pelaku bisnis kini dapat menyelesaikan pembayaran ritel secara langsung menggunakan kode respons cepat tanpa harus menukarkan uang tunai berulang kali.',
       'Di sisi lain, para pelaku industri menilai bahwa kepastian regulasi dan kemudahan perizinan merupakan kunci utama untuk menarik investasi jangka panjang di sektor manufaktur dan teknologi hijau. Tanpa aturan yang konsisten antarwilayah, perusahaan cenderung menunda perluasan pabrik karena khawatir terhadap tingginya biaya kepatuhan.',
       'Di tengah persaingan ekonomi global yang kian dinamis, kawasan ini juga memperkuat pelatihan keterampilan digital bagi tenaga kerja muda. Program pertukaran pelajar, riset bersama antaruniversitas, serta pengakuan sertifikat profesi lintas negara membantu memastikan talenta lokal mampu mengisi kebutuhan industri baru secara merata.',

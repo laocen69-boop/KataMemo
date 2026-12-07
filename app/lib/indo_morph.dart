@@ -86,6 +86,16 @@ List<DerivedParse> indoMorphParses(String folded) {
     add(w.substring(3), 'per-');
   }
 
+  if (w.startsWith('antar') && w.length >= 9) {
+    add(w.substring(5), 'antar-');
+  }
+  if (w.startsWith('non') && w.length >= 7) {
+    add(w.substring(3), 'non-');
+  }
+  if (w.startsWith('se') && w.length >= 6) {
+    add(w.substring(2), 'se-');
+  }
+
   if (w.endsWith('an') && w.length >= 5) {
     add(w.substring(0, w.length - 2), 'an');
   }
