@@ -234,6 +234,24 @@ const List<BuiltInArticle> _kDailyArticles = [
     ],
     tip: '前缀 antar-（跨……、……之间）连写，如 antardivisi（跨部门）、antarnegara（国与国之间）。',
   ),
+  BuiltInArticle(
+    id: 'mid-indonesia-geo',
+    title: 'Geografi dan Iklim Kepulauan Indonesia',
+    titleZh: '印尼群岛的地理与气候',
+    level: ReadingLevel.intermediate,
+    topic: '印尼地理',
+    paragraphs: [
+      'Indonesia merupakan negara kepulauan terbesar di dunia yang membentang di sepanjang garis khatulistiwa, di antara Samudra Hindia dan Samudra Pasifik. Wilayahnya terdiri atas lebih dari tujuh belas ribu pulau, termasuk lima pulau utama, yaitu Sumatra, Jawa, Kalimantan, Sulawesi, dan Papua.',
+      'Karena terletak di wilayah tropis, Indonesia mengenal dua musim utama sepanjang tahun, yakni musim hujan dan musim kemarau. Suhu udara di daerah dataran rendah umumnya hangat dan lembap, sedangkan kawasan pegunungan terasa jauh lebih sejuk.',
+      'Selain kekayaan laut yang luas, negara ini juga berada di jalur cincin api sehingga memiliki banyak gunung berapi aktif. Abu vulkanik yang dihasilkan selama ribuan tahun justru menyuburkan tanah pertanian di berbagai pulau, terutama di Pulau Jawa dan Pulau Bali.',
+    ],
+    translations: [
+      '印度尼西亚是世界上最大的群岛国家，横跨赤道沿线，位于印度洋与太平洋之间。其领土由一万七千多座岛屿组成，其中包括苏门答腊、爪哇、加里曼丹、苏拉威西和巴布亚五大主岛。',
+      '由于地处热带地区，印尼全年主要分为雨季和旱季两个季节。低地平原的气温通常温暖而潮湿，而山区则凉爽得多。',
+      '除了辽阔的海洋资源外，该国也位于环太平洋火山带上，因此拥有众多活火山。数千年来积累的火山灰反而肥沃了各岛的农田，尤以爪哇岛和巴厘岛最为显著。',
+    ],
+    tip: '注意标准拼写：Sumatra（不写 *Sumatera）、lembap（潮湿，不写 *lembab）；地理专名中的类属词与专名一并大写（Samudra Hindia、Pulau Jawa）；sedangkan 前加逗号。',
+  ),
 
   BuiltInArticle(
     id: 'adv-asean',
@@ -298,5 +316,23 @@ const List<BuiltInArticle> _kDailyArticles = [
       '尽管如此，技术依然只是辅助工具，而非人际互动的替代品。批判性思维、共情力与合乎伦理的讨论能力，仍有赖课堂上教师的引导锤炼。',
     ],
     tip: 'kecerdasan buatan 即「人工智能（AI）」；diasah 为 asah（磨炼）的被动式「被锤炼」。',
+  ),
+  BuiltInArticle(
+    id: 'adv-indonesia-biodiversity',
+    title: 'Keanekaragaman Hayati Nusantara',
+    titleZh: '印尼群岛的生物多样性',
+    level: ReadingLevel.advanced,
+    topic: '生态百科',
+    paragraphs: [
+      'Sebagai salah satu negara megabiodiversitas di dunia, Indonesia menyimpan kekayaan flora dan fauna yang sangat beragam, baik di hutan hujan tropis maupun di ekosistem terumbu karang. Letak geografis yang mempertemukan kawasan biogeografi Asia dan Australia melahirkan berbagai spesies endemik yang tidak ditemukan di belahan bumi lain.',
+      'Di daratan, satwa langka seperti komodo di Nusa Tenggara Timur, orang utan di Sumatra dan Kalimantan, serta cenderawasih di Papua menjadi simbol penting pelestarian alam. Sementara itu, di perairan timur Nusantara, kawasan Segitiga Terumbu Karang menjadi rumah bagi ribuan jenis ikan dan ratusan spesies koral.',
+      'Menjaga kelestarian lingkungan tersebut memerlukan kerja sama antara masyarakat lokal, peneliti, dan pengelola taman nasional. Pengelolaan ekowisata yang bertanggung jawab diharapkan mampu mendukung perekonomian warga sekitar sekaligus melindungi habitat alami bagi generasi mendatang.',
+    ],
+    translations: [
+      '作为世界上生物多样性最丰富的国家之一，印度尼西亚无论在热带雨林还是珊瑚礁生态系统中，都蕴藏着极为多样的动植物资源。连接亚洲与澳大利亚两大生物地理区的独特位置，孕育了众多地球其他地方所没有的特有物种。',
+      '在陆地上，东努沙登加拉的科莫多巨蜥、苏门答腊与加里曼丹的红毛猩猩，以及巴布亚的天堂鸟，都是自然保护的重要象征。与此同时，在群岛东部海域，珊瑚大三角区栖息着数千种鱼类与数百种珊瑚。',
+      '守护这些生态财富需要当地社区、科研人员与国家公园管理方的共同协作。负责任的生态旅游管理有望在带动周边居民经济的同时，为子孙后代守住自然栖息地。',
+    ],
+    tip: 'keanekaragaman hayati 即「生物多样性」；注意规范写法：cenderawasih（不写 *cendrawasih）、kerja sama 与 bertanggung jawab 均分写、maupun 连写。',
   ),
 ];
