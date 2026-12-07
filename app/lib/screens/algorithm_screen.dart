@@ -222,8 +222,9 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
           '已导出 ${rows.length} 条复习记录。下一步：在电脑上用优化工具训练，'
               '得到 21 个数字后回来导入。\n\n'
               '训练时请把时区选成 $tz，日界（一天从几点算）选 0 点。'
-              '导出的文件只包含复习记录，不含词的内容。$short',
-          extra: _pathBox(file.path),
+              '导出的文件只包含复习记录，不含词的内容。$short'
+              '${kIsWeb ? '\n\n文件已触发浏览器下载，请在浏览器「下载记录」中查看。' : ''}',
+          extra: kIsWeb ? null : _pathBox(file.path),
         );
       });
 
@@ -436,10 +437,14 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
         await file.writeAsString(json);
         if (!mounted) return;
         await _info(
-            '已保存',
-            '学习数据包已保存。换手机时把这个文件拷到新手机的同一个文件夹，'
-                '再选「导入学习数据包」即可。请妥善保管这个文件。',
-            extra: _pathBox(file.path));
+            kIsWeb ? '已开始下载' : '已保存',
+            kIsWeb
+                ? '学习数据包已开始下载，请在浏览器「下载记录」中查看。'
+                    '建议顺手存一份到微信文件传输助手、网盘或本地文件夹，防止清理浏览器缓存后丢失进度；'
+                    '网页版与安卓版均可直接导入恢复。'
+                : '学习数据包已保存。换手机时把这个文件拷到新手机的同一个文件夹，'
+                    '再选「导入学习数据包」即可。请妥善保管这个文件。',
+            extra: kIsWeb ? null : _pathBox(file.path));
       });
 
   Future<void> _importPack() => _guard(() async {
@@ -448,37 +453,46 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
             ok: '继续')) {
           return;
         }
-        final dir = await _exportDir();
-        final files = [
-          for (final e in dir.listSync())
-            if (e is File && e.path.toLowerCase().endsWith('.json')) e
-        ]..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-        if (!mounted) return;
-        if (files.isEmpty) {
-          await _info(
-              '没有找到数据包', '请先把数据包文件（katamemo-pack-….json）放进下面这个文件夹，再点导入。',
-              extra: _pathBox(dir.path));
-          return;
-        }
-        final picked = await showDialog<File>(
-          context: context,
-          builder: (ctx) => SimpleDialog(
-            title: const Text('选择数据包'),
-            children: [
-              for (final f in files)
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx, f),
-                  child: Text(
-                    '${f.uri.pathSegments.last}\n'
-                    '${(f.lengthSync() / 1024).round()} KB · '
-                    '${f.lastModifiedSync().toString().substring(0, 16)}',
-                    style: const TextStyle(fontSize: 13),
+        final File? picked;
+        if (kIsWeb) {
+          final memPath =
+              await pickWebFileToMemory(accept: '.json,application/json');
+          if (memPath == null || !mounted) return;
+          picked = File(memPath);
+        } else {
+          final dir = await _exportDir();
+          final files = [
+            for (final e in dir.listSync())
+              if (e is File && e.path.toLowerCase().endsWith('.json')) e
+          ]..sort(
+              (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+          if (!mounted) return;
+          if (files.isEmpty) {
+            await _info(
+                '没有找到数据包', '请先把数据包文件（katamemo-pack-….json）放进下面这个文件夹，再点导入。',
+                extra: _pathBox(dir.path));
+            return;
+          }
+          picked = await showDialog<File>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('选择数据包'),
+              children: [
+                for (final f in files)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, f),
+                    child: Text(
+                      '${f.uri.pathSegments.last}\n'
+                      '${(f.lengthSync() / 1024).round()} KB · '
+                      '${f.lastModifiedSync().toString().substring(0, 16)}',
+                      style: const TextStyle(fontSize: 13),
+                    ),
                   ),
-                ),
-            ],
-          ),
-        );
-        if (picked == null || !mounted) return;
+              ],
+            ),
+          );
+          if (picked == null || !mounted) return;
+        }
 
         try {
           final raw =
@@ -728,8 +742,11 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
                     child: Text(
-                      '换手机前先导出，装好新手机后导入，学习进度、笔记、自定义词都会回来。'
-                      '仅复习记录 CSV 不能完整换机。',
+                      kIsWeb
+                          ? '清理浏览器缓存、换浏览器或换设备前，请先导出 JSON 学习数据包保存；'
+                              '之后在任意设备（含安卓版）直接导入即可找回全部进度、笔记与自定义词。'
+                          : '换手机前先导出，装好新手机后导入，学习进度、笔记、自定义词都会回来。'
+                              '仅复习记录 CSV 不能完整换机。',
                       style: TextStyle(fontSize: 12),
                     ),
                   ),

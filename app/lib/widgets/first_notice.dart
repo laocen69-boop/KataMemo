@@ -64,8 +64,9 @@ Future<void> showFirstNotice(BuildContext context) {
               item(
                   Icons.web_outlined,
                   '学习记录只存在当前浏览器中',
-                  '本网页版没有账号和云同步，词库、进度与笔记均保存在浏览器本地沙盒中。'
-                      '建议在「设置 → 数据备份与换机」定期导出学习数据包备份。')
+                  '本网页版没有账号和云同步，词库、进度与笔记均保存在当前浏览器本地。'
+                      '请勿在微信 / QQ 内置浏览器或无痕模式下长期背词；iPhone Safari 用户建议点底部「分享 → 添加到主屏幕」防 7 天自动清理。'
+                      '清缓存或换设备前，请在「设置 → 数据备份与换机」导出 JSON 备份包（网页版与安卓版可互导）。')
             else
               item(
                   Icons.phone_android_outlined,

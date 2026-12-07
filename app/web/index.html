@@ -104,9 +104,9 @@
     <div id="km-boot-title">KataMemo</div>
     <div id="km-boot-spinner"></div>
     <div id="km-boot-text">正在加载 KataMemo…（首次打开需载入本地词库，约 10~20 秒）</div>
-    <div id="km-boot-inapp">检测到当前处于应用内浏览器，部分内置浏览器可能限制本地数据库或离线缓存。如长时间无响应，请点击右上角选择「在浏览器中打开」（Safari / Chrome）。</div>
+    <div id="km-boot-inapp">检测到当前处于微信 / QQ 等应用内置浏览器，内置浏览器可能限制本地词库缓存或自动发音。请点击右上角「⋯」选择「在默认浏览器中打开」（如 Safari、华为/小米/OPPO/vivo 自带浏览器、Edge 或 Chrome）。</div>
     <div id="km-boot-slow">
-      <div>当前网络较慢或缓存异常，已等待超过 15 秒。建议刷新重试，或切换至 Safari / Chrome 浏览器。</div>
+      <div>当前网络较慢或缓存异常，已等待超过 15 秒。建议刷新重试，或改用系统自带浏览器（Safari / 华为·小米浏览器 / Edge / Chrome）。</div>
       <button id="km-boot-reload" type="button" onclick="location.reload()">刷新重试</button>
     </div>
   </div>
@@ -116,9 +116,14 @@
       var inappEl = document.getElementById('km-boot-inapp');
       var slowEl = document.getElementById('km-boot-slow');
       var ua = navigator.userAgent || '';
-      if (inappEl && /MicroMessenger|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(ua)) {
+      if (inappEl && /MicroMessenger|QQ\/|Weibo|AlipayClient|DingTalk|BytedanceWebview|Aweme|NewsArticle|baiduboxapp|Quark|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(ua)) {
         inappEl.style.display = 'block';
       }
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+      } catch (e) {}
       var slowTimer = setTimeout(function () {
         if (splash && splash.parentNode && slowEl) {
           slowEl.style.display = 'block';

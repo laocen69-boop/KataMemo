@@ -319,7 +319,9 @@ class SettingsScreen extends StatelessWidget {
               _Row(
                 key: const ValueKey('settings.row.数据备份与换机'),
                 title: '数据备份与换机',
-                subtitle: '导出或导入 JSON 学习数据包，换机 / 重装不丢进度',
+                subtitle: kIsWeb
+                    ? '导出或导入 JSON 备份（防清缓存丢进度，支持与安卓版互导）'
+                    : '导出或导入 JSON 学习数据包，换机 / 重装不丢进度',
                 trailing: Icon(Icons.chevron_right, size: 22, color: k.t3),
                 onTap: () => Navigator.push(
                   context,

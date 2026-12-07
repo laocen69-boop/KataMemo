@@ -372,7 +372,7 @@ class _BootGateState extends State<_BootGate> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '请退出无痕/隐私浏览模式，或切换至 Safari / Chrome 系统浏览器后重试。\n\n${snap.error}',
+                      '请退出无痕/隐私浏览模式，或改用系统自带浏览器（Safari / 华为·小米·OPPO·vivo 浏览器 / Edge / Chrome）后重试。\n\n${snap.error}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12.5,
