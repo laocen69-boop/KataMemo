@@ -25,9 +25,12 @@ import 'dict_screen.dart';
 import 'favorites_screen.dart';
 import 'grammar/grammar_edits_screen.dart';
 import 'grammar/grammar_hub_screen.dart';
+import 'grammar/grammar_page_screen.dart' show GrammarPageScreen;
 import 'scan_screen.dart';
 import 'search_screen.dart';
+import 'sentence_lab_screen.dart';
 import 'text_reader_screen.dart';
+import 'typing_studio_screen.dart';
 
 class ToolsScreen extends StatefulWidget {
   const ToolsScreen({super.key, this.focusTick});
@@ -43,6 +46,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
   int _wordListCards = 0;
   int _overdueCount = 0;
   int _dictCount = 0;
+  int _leechCount = 0;
   String? _lastGrammarId;
   bool _loadingReport = false;
 
@@ -74,12 +78,17 @@ class _ToolsScreenState extends State<ToolsScreen> {
     try {
       dictCount = (await db.dictSources()).length;
     } catch (_) {}
+    var leechCount = 0;
+    try {
+      leechCount = (await db.leechCards(minLapses: 2, limit: 100)).length;
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _wordLists = lists.length;
       _wordListCards = [for (final l in lists) l.$3].fold(0, (a, b) => a + b);
       _overdueCount = overdue;
       _dictCount = dictCount;
+      _leechCount = leechCount;
       _lastGrammarId = lastG;
     });
   }
@@ -160,7 +169,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
         children: [
-          // Layer 1 · Flagship Hero Card: Grammar & Writing
+
           ListenableBuilder(
             listenable: Listenable.merge([app.grammar, app.writing]),
             builder: (context, _) {
@@ -177,6 +186,10 @@ class _ToolsScreenState extends State<ToolsScreen> {
                   grammarCount: gCount,
                   writingCount: wCount,
                   lastTitle: lastPage?.title,
+                  onContinueLast: lastPage == null
+                      ? null
+                      : () => _push(
+                          GrammarPageScreen(repo: app.grammar, page: lastPage)),
                   onOpenGrammar: () => _push(const GrammarHubScreen()),
                   onOpenWriting: () =>
                       _push(const GrammarHubScreen(writing: true)),
@@ -192,7 +205,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Layer 2 · Core Practical Tools (2x2 Grid)
           const _SectionHeader(title: '实战工具', subtitle: '阅读 · 抓词 · 问答 · 查词'),
           const SizedBox(height: 8),
           CoachAnchor(
@@ -262,7 +274,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Layer 3 · Study Assets & Helpers
           const _SectionHeader(title: '学习资产与效率', subtitle: '词单 · 战报 · 节奏调整'),
           const SizedBox(height: 8),
           CoachAnchor(
@@ -287,7 +298,37 @@ class _ToolsScreenState extends State<ToolsScreen> {
                     onTap: () => _openRoleplay(context),
                   ),
                   Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                  _ToolListRow(
+                    key: const ValueKey('tools-sentence-lab'),
+                    icon: Icons.rate_review_outlined,
+                    title: '今日词造句批改',
+                    subtitle: '行内红绿 Diff 逐词批改 · 地道例句一键入卡',
+                    onTap: () => _push(const SentenceLabScreen()),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
                 ],
+                _ToolListRow(
+                  key: const ValueKey('tools-typing-studio'),
+                  icon: Icons.keyboard_alt_outlined,
+                  title: 'Qwerty 听音盲打',
+                  subtitle: '逐键听音拼写 · 连击 Combo 与 WPM 速度训练',
+                  onTap: () => _push(const TypingStudioScreen()),
+                ),
+                Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                _ToolListRow(
+                  key: const ValueKey('tools-leech-drill'),
+                  icon: Icons.fitness_center_outlined,
+                  title: '顽固词与错词特训',
+                  subtitle: _leechCount > 0
+                      ? '针对多次遗忘词与近期错词做拼写强化'
+                      : '按 FSRS 遗忘记录筛选高频错词专项练习',
+                  trailingBadge: _leechCount > 0 ? '$_leechCount 个顽固词' : null,
+                  onTap: () => _push(
+                    const TypingStudioScreen(
+                        initialSource: TypingSource.leeches),
+                  ),
+                ),
+                Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
                 _ToolListRow(
                   key: const ValueKey('tools-favorites'),
                   icon: Icons.star_border_rounded,
@@ -331,6 +372,7 @@ class _GrammarHeroCard extends StatelessWidget {
   final int grammarCount;
   final int writingCount;
   final String? lastTitle;
+  final VoidCallback? onContinueLast;
   final VoidCallback onOpenGrammar;
   final VoidCallback onOpenWriting;
   final VoidCallback onOpenNotes;
@@ -339,6 +381,7 @@ class _GrammarHeroCard extends StatelessWidget {
     required this.grammarCount,
     required this.writingCount,
     required this.lastTitle,
+    this.onContinueLast,
     required this.onOpenGrammar,
     required this.onOpenWriting,
     required this.onOpenNotes,
@@ -488,21 +531,36 @@ class _GrammarHeroCard extends StatelessWidget {
                             ),
                             if (lastTitle != null && lastTitle!.isNotEmpty) ...[
                               const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '继续阅读：$lastTitle',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
+                              InkWell(
+                                key: const ValueKey('tools-grammar-continue'),
+                                onTap: onContinueLast ?? onOpenGrammar,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.play_arrow_rounded,
+                                          size: 13, color: Colors.white),
+                                      const SizedBox(width: 3),
+                                      Flexible(
+                                        child: Text(
+                                          '继续阅读：$lastTitle',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

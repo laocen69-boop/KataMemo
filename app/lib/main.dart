@@ -48,6 +48,8 @@ void _installFrameLog() {
 class KataMemoApp extends StatelessWidget {
   const KataMemoApp({super.key});
 
+  static ThemeData buildTheme(bool dark) => _AppBody.buildTheme(dark);
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
@@ -138,15 +140,15 @@ class _AppBody extends StatelessWidget {
 
       navigatorKey: kRootNavKey,
       debugShowCheckedModeBanner: false,
-      theme: _theme(false),
-      darkTheme: _theme(true),
+      theme: buildTheme(false),
+      darkTheme: buildTheme(true),
 
       themeMode: themeMode,
       home: _BootGate(app: app, ready: ready),
     );
   }
 
-  ThemeData _theme(bool dark) {
+  static ThemeData buildTheme(bool dark) {
 
     final k = kOpenTheme
         ? (dark ? KColorsBlue.dark : KColorsBlue.light)
@@ -222,6 +224,43 @@ class _AppBody extends StatelessWidget {
       ),
       inputDecorationTheme: InputDecorationTheme(
         hintStyle: TextStyle(color: k.faint),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark ? k.surface : k.text,
+        contentTextStyle: TextStyle(
+          fontSize: 13.5,
+          color: dark ? k.text : k.surface,
+          fontFamily: kAppFontFamily,
+          fontFamilyFallback: kAppFontFallback,
+        ),
+        actionTextColor: k.brand,
+        elevation: k.shadowOn ? 3 : 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: dark ? BorderSide(color: k.border, width: 1) : BorderSide.none,
+        ),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: k.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: k.surface,
+        modalElevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        dragHandleColor: k.border,
+        dragHandleSize: const Size(36, 4),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: k.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: k.shadowOn ? 4 : 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: k.border, width: 1),
+        ),
       ),
     );
   }

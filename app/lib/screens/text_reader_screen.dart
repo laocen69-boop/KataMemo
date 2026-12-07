@@ -1,10 +1,3 @@
-/// 跨端文章阅读与生词高亮页（Android + Web PWA 通用，零 `dart:io` 依赖）。
-///
-/// 功能闭环：
-/// 1. 印尼语主流新闻外链导流 + 3 篇分级内置范文 + 本地阅读历史（自动记录、随时重温）；
-/// 2. 词库 + 词形还原分析，实时计算词汇覆盖率与预计阅读时长；
-/// 3. 杂志式排版（字号调节 A-/A+、标注模式切换：全部标注 / 仅标生词 / 纯净阅读）、
-///    分段 AI 精讲，以及「原文 / 生词清单」批量加入记忆。
 library;
 
 import 'dart:async' show unawaited;
@@ -22,6 +15,8 @@ import '../ai_chat.dart'
         kAiReadingExplainParagraphPrompt,
         kAiReadingTranslateParagraphPrompt;
 import '../app_state.dart';
+import '../db.dart' show AppDb;
+import '../dict_import/dict_store.dart';
 import '../models.dart';
 import '../open_url.dart';
 import '../reader_articles.dart';
@@ -34,19 +29,26 @@ import '../version.dart' show kAiChat;
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/ai_widgets.dart' show AiContextHub;
 import '../widgets/quota_dialog.dart';
+import '../widgets/tappable_text.dart' show isTappableId;
 import '../widgets/word_search.dart' show SrsLevelMap, loadLevels, strengthOf;
 import '../widgets/word_sheet.dart';
 import '../widgets/word_tile.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
+import 'my_words_screen.dart' show openUserWordForm;
+import 'search_screen.dart';
 import 'select_screen.dart' show wordEnrolled;
 import 'word_detail_screen.dart';
 
 const String _kReaderHistoryKey = 'reader_history_v1';
 const String _kReaderFontSizeKey = 'reader_font_size_v1';
+const String _kReaderPaperTintKey = 'reader_paper_tint_v1';
+const String _kReaderIgnoredKey = 'reader_ignored_words_v1';
 const int _kMaxHistoryItems = 20;
-const List<double> _kFontSizes = [15.0, 16.5, 18.5, 20.5];
+const List<double> _kFontSizes = [13.5, 14.8, 16.2, 18.0];
 
 enum _HighlightMode { all, unknownOnly, clean }
+
+enum _PaperTint { normal, sage, cream }
 
 class _NewsSource {
   final String name;
@@ -110,6 +112,7 @@ class _ReaderHistoryItem {
   final double coveragePct;
   final int unknownCount;
   final String? articleId;
+  final int chapterIdx;
 
   const _ReaderHistoryItem({
     required this.id,
@@ -120,6 +123,7 @@ class _ReaderHistoryItem {
     required this.coveragePct,
     required this.unknownCount,
     this.articleId,
+    this.chapterIdx = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -131,6 +135,7 @@ class _ReaderHistoryItem {
         'coveragePct': coveragePct,
         'unknownCount': unknownCount,
         if (articleId != null) 'articleId': articleId,
+        if (chapterIdx != 0) 'chapterIdx': chapterIdx,
       };
 
   static _ReaderHistoryItem? fromJson(dynamic raw) {
@@ -146,8 +151,27 @@ class _ReaderHistoryItem {
       coveragePct: (raw['coveragePct'] as num?)?.toDouble() ?? 0.0,
       unknownCount: (raw['unknownCount'] as num?)?.toInt() ?? 0,
       articleId: raw['articleId'] as String?,
+      chapterIdx: (raw['chapterIdx'] as num?)?.toInt() ?? 0,
     );
   }
+}
+
+String extractSentenceForToken(String paragraph, String tokenRaw) {
+  final cleanPara = paragraph.trim();
+  if (cleanPara.isEmpty) return '';
+  final needle = tokenRaw.trim().toLowerCase();
+  final parts = cleanPara
+      .split(RegExp(r'(?<=[.!?。！？\n])\s+'))
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty);
+  if (needle.isNotEmpty) {
+    for (final s in parts) {
+      if (s.toLowerCase().contains(needle)) {
+        return s.length > 240 ? '${s.substring(0, 240)}…' : s;
+      }
+    }
+  }
+  return cleanPara.length > 240 ? '${cleanPara.substring(0, 240)}…' : cleanPara;
 }
 
 String _hashText(String text) {
@@ -160,6 +184,14 @@ String _hashText(String text) {
 }
 
 String _extractTitle(String text) {
+  final cues = parseSubtitles(text);
+  if (cues != null && cues.isNotEmpty) {
+    final first = cues.first.text.trim();
+    if (first.isNotEmpty) {
+      final joined = '字幕 · $first';
+      return joined.length <= 42 ? joined : '${joined.substring(0, 42)}…';
+    }
+  }
   for (final line in text.split('\n')) {
     final t = line.trim();
     if (t.isEmpty) continue;
@@ -185,20 +217,23 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   Set<String> _planned = const {};
   final Set<String> _sel = {};
 
-  /// 0 = 精读库，1 = 自由粘贴，2 = 最近阅读
   int _hubTab = 0;
 
-  /// 0 = 原文高亮，1 = 生词清单
   int _viewTab = 0;
 
-  /// 清单过滤：'unknown' = 仅生词，'all' = 全部命中
   String _listFilter = 'unknown';
 
   _HighlightMode _highlightMode = _HighlightMode.all;
-  double _fontSize = 16.5;
+  bool _softStyle = true;
+  bool _headerCollapsed = false;
+  double _fontSize = 14.8;
+  _PaperTint _paperTint = _PaperTint.normal;
+  Set<String> _ignoredWords = {};
   List<_ReaderHistoryItem> _history = const [];
+  ArticleCategory? _categoryFilter;
   ReadingLevel? _levelFilter;
   BuiltInArticle? _activeArticle;
+  int _activeChapterIdx = 0;
   bool _showTranslation = false;
   final Map<int, String> _inlineZh = {};
   final Set<int> _translatingIdx = {};
@@ -232,6 +267,21 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     final db = context.read<AppState>().db;
     final fontRaw = await db.metaGet(_kReaderFontSizeKey);
     final parsedFont = double.tryParse(fontRaw ?? '');
+    final tintRaw = await db.metaGet(_kReaderPaperTintKey);
+    final parsedTint = _PaperTint.values.where((t) => t.name == tintRaw).firstOrNull;
+    final ignoredRaw = await db.metaGet(_kReaderIgnoredKey);
+    final ignored = <String>{};
+    if (ignoredRaw != null && ignoredRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(ignoredRaw);
+        if (decoded is List) {
+          for (final e in decoded) {
+            final s = e.toString().trim();
+            if (s.isNotEmpty) ignored.add(s);
+          }
+        }
+      } catch (_) {}
+    }
     final histRaw = await db.metaGet(_kReaderHistoryKey);
     final items = <_ReaderHistoryItem>[];
     if (histRaw != null && histRaw.isNotEmpty) {
@@ -250,6 +300,10 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       if (parsedFont != null && _kFontSizes.contains(parsedFont)) {
         _fontSize = parsedFont;
       }
+      if (parsedTint != null) {
+        _paperTint = parsedTint;
+      }
+      _ignoredWords = ignored;
       _history = items;
     });
   }
@@ -276,6 +330,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       coveragePct: res.coveragePct,
       unknownCount: res.unknownCount,
       articleId: article?.id,
+      chapterIdx: article?.isMultiChapter == true ? _activeChapterIdx : 0,
     );
     final next = [
       item,
@@ -367,17 +422,53 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 c.word,
           ];
     final coveragePct = res?.coveragePct.round();
+    final art = _activeArticle;
+    final chap = (art != null && art.isMultiChapter)
+        ? art.chapters[_activeChapterIdx]
+        : null;
     return aiReadingContext(
       text: txt.isEmpty ? '（尚未粘贴文章）' : txt,
       unknownWords: unknownWords,
       vocabGlosses: res == null ? const [] : _glossesFor(res.uniqueCards),
       coveragePct: coveragePct,
+      articleTitle: art == null ? null : '${art.title}（${art.titleZh}）',
+      chapterTitle: chap == null ? null : '${chap.title}（${chap.titleZh}）',
+      articleRegion: art?.region,
+      characters: art?.characters ?? const [],
+      culturalNote: art?.culturalNote,
+      historicalNote: art?.historicalNote,
+      moral: art?.moral,
+      keyExpressions: art?.keyExpressions ?? const [],
+      languageTip: art?.tip,
     );
   }
 
+  Future<void> _loadSampleSubtitle() async {
+    _activeArticle = null;
+    _showTranslation = false;
+    _ctl.text = '''1
+00:00:02,000 --> 00:00:05,500
+Selamat pagi, cuaca hari ini sangat cerah di Jakarta.
+
+2
+00:00:06,000 --> 00:00:09,800
+Saya mau berangkat ke kantor naik kereta api.''';
+    await _analyze();
+  }
+
   Future<void> _pasteFromClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final txt = data?.text?.trim() ?? '';
+    String txt = '';
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      txt = data?.text?.trim() ?? '';
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('浏览器限制读取剪贴板，请直接在输入框内 Ctrl+V 粘贴')),
+      );
+      return;
+    }
     if (!mounted) return;
     if (txt.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -391,10 +482,16 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     await _analyze();
   }
 
-  Future<void> _openBuiltInArticle(BuiltInArticle article) async {
+  Future<void> _openBuiltInArticle(BuiltInArticle article,
+      {int chapterIdx = 0}) async {
     _activeArticle = article;
+    _activeChapterIdx = article.isMultiChapter
+        ? chapterIdx.clamp(0, article.chapters.length - 1)
+        : 0;
     _showTranslation = false;
-    _ctl.text = article.fullText;
+    _ctl.text = article.isMultiChapter
+        ? article.chapters[_activeChapterIdx].paragraphs.join('\n\n')
+        : article.fullText;
     await _analyze();
   }
 
@@ -490,6 +587,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       knownCount: known,
       learningCount: learning,
       unknownCount: unknown,
+      cueTimestamps: res.cueTimestamps,
     );
     setState(() {
       _levels = levels;
@@ -502,10 +600,376 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   bool _enrolledOf(WordCard w) =>
       wordEnrolled(w.id, w.enabled, planned: _planned, levels: _levels);
 
-  Future<void> _openWord(WordCard card) async {
+  List<WordCard> _unenrolledUnknownCards(TextReaderResult res) {
+    final list = [
+      for (final c in res.uniqueCards)
+        if (!_enrolledOf(c) &&
+            !_ignoredWords.contains(c.id) &&
+            (res.statusById[c.id] ?? ReaderWordStatus.unknown) ==
+                ReaderWordStatus.unknown)
+          c,
+    ]..sort((a, b) => (a.rank ?? 999999).compareTo(b.rank ?? 999999));
+    return list;
+  }
+
+  Future<void> _cyclePaperTint() async {
+    final next = _PaperTint
+        .values[(_paperTint.index + 1) % _PaperTint.values.length];
+    setState(() => _paperTint = next);
+    await context.read<AppState>().db.metaSet(_kReaderPaperTintKey, next.name);
+  }
+
+  Color _paperBg(KColors k, bool dark) => switch (_paperTint) {
+        _PaperTint.normal => k.surface,
+        _PaperTint.sage =>
+          dark ? const Color(0xFF16211C) : const Color(0xFFF1F7F3),
+        _PaperTint.cream =>
+          dark ? const Color(0xFF1E1B16) : const Color(0xFFFAF6EE),
+      };
+
+  String get _paperTintLabel => switch (_paperTint) {
+        _PaperTint.normal => '纸色',
+        _PaperTint.sage => '护眼',
+        _PaperTint.cream => '柔纸',
+      };
+
+  Future<void> _setWordIgnored(String cardId, bool ignored) async {
+    final next = {..._ignoredWords};
+    if (ignored) {
+      next.add(cardId);
+      _sel.remove(cardId);
+    } else {
+      next.remove(cardId);
+    }
+    setState(() => _ignoredWords = next);
+    await context
+        .read<AppState>()
+        .db
+        .metaSet(_kReaderIgnoredKey, jsonEncode(next.toList()..sort()));
+  }
+
+  Future<void> _clearAllIgnored() async {
+    setState(() => _ignoredWords = {});
+    await context.read<AppState>().db.metaSet(_kReaderIgnoredKey, '[]');
+  }
+
+  Future<void> _showTokenActions(
+    ReaderToken tok, {
+    required String paragraphText,
+    String? paragraphZh,
+  }) async {
+    final card = tok.card;
+    if (card == null) return;
+    final ignored = _ignoredWords.contains(card.id);
+    final sentence = extractSentenceForToken(paragraphText, tok.raw);
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: Text('查看「${tok.raw}」词卡'),
+              onTap: () {
+                Navigator.pop(ctx);
+                unawaited(_openWord(card, query: tok.raw));
+              },
+            ),
+            if (sentence.isNotEmpty)
+              ListTile(
+                key: const ValueKey('reader-save-sentence'),
+                leading: const Icon(Icons.bookmark_add_outlined),
+                title: Text('将本句存入「${card.word}」例句'),
+                subtitle: Text(
+                  sentence,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(_saveSentenceToCard(card, sentence, paragraphZh));
+                },
+              ),
+            ListTile(
+              key: const ValueKey('reader-ignore-toggle'),
+              leading: Icon(ignored
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined),
+              title: Text(ignored
+                  ? '取消忽略「${tok.raw}」'
+                  : '阅读中忽略「${tok.raw}」（不再标为生词）'),
+              onTap: () {
+                Navigator.pop(ctx);
+                unawaited(_setWordIgnored(card.id, !ignored));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveSentenceToCard(
+    WordCard card,
+    String sentence,
+    String? paragraphZh,
+  ) async {
+    final db = context.read<AppState>().db;
+    final latest = await db.getWord(card.id) ?? card;
+    final norm = sentence.trim().toLowerCase();
+    final exists = latest.examples
+        .any((e) => e.text.trim().toLowerCase() == norm);
+    if (exists) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('「${latest.word}」里已有这句例句')),
+        );
+      }
+      return;
+    }
+    final next = [
+      ...latest.examples,
+      WordExample(text: sentence, zh: (paragraphZh ?? '').trim()),
+    ];
+    await db.saveExamples(latest.id, next);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已将本句存入「${latest.word}」例句')),
+      );
+    }
+  }
+
+  Future<void> _showUnmatchedWordSheet(
+    String rawWord,
+    String paragraphText,
+    String? paragraphZh,
+  ) async {
+    final clean = rawWord.trim();
+    if (clean.isEmpty) return;
+    final db = context.read<AppState>().db;
+    var localHits = <DictHit>[];
+    try {
+      localHits = (await db.dictLookup(AppDb.fold(clean))).take(3).toList();
+    } catch (_) {}
+    if (!mounted) return;
+    final sentence = extractSentenceForToken(paragraphText, clean);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                clean,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '主词库未直接收录该词形，可检索本地导入词典或自建卡片。',
+                style: TextStyle(fontSize: 12.5, color: context.k.t2),
+              ),
+              if (localHits.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '本地导入词典',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: context.k.deep,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                for (final hit in localHits)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: context.k.bg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: context.k.border, width: 0.7),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                hit.entry.lemma,
+                                style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            Text(
+                              hit.sourceName,
+                              style: TextStyle(
+                                  fontSize: 11, color: context.k.t3),
+                            ),
+                          ],
+                        ),
+                        if (hit.entry.senses.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            hit.entry.senses.first.definition,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.4,
+                                color: context.k.t2),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+              if (sentence.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '当前原句：$sentence',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: context.k.t3),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.search_rounded, size: 18),
+                      label: const Text('全库搜词'),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => SearchScreen(initialQuery: clean),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.add_card_rounded, size: 18),
+                      label: const Text('自建卡片'),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        final created = await openUserWordForm(
+                          context,
+                          initialWord: clean,
+                        );
+                        if (created != null && mounted) {
+                          unawaited(_analyze());
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showIgnoredWordsSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final list = _ignoredWords.toList()..sort();
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                  child: Row(
+                    children: [
+                      Text('阅读已忽略词（${list.length}）',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                      const Spacer(),
+                      if (list.isNotEmpty)
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            unawaited(_clearAllIgnored());
+                          },
+                          child: const Text('全部恢复'),
+                        ),
+                    ],
+                  ),
+                ),
+                if (list.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text('暂无已忽略的词'),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final id = list[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text(id),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              await _setWordIgnored(id, false);
+                              if (ctx.mounted) setSheetState(() {});
+                            },
+                            child: const Text('恢复'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _quickSelectTopUnknowns(
+    int count, {
+    List<WordCard>? source,
+    bool switchToList = false,
+  }) {
+    final res = _result;
+    if (res == null) return;
+    final pool = source ?? _unenrolledUnknownCards(res);
+    if (pool.isEmpty) return;
+    setState(() {
+      _sel
+        ..clear()
+        ..addAll(pool.take(count).map((c) => c.id));
+      if (switchToList) {
+        _listFilter = 'unknown';
+        _viewTab = 1;
+      }
+    });
+  }
+
+  Future<void> _openWord(WordCard card, {String? query}) async {
     await showWordSheet(
       context,
-      card.id,
+      (query != null && query.trim().isNotEmpty) ? query.trim() : card.id,
       onOpenDetail: (id) async {
         await Navigator.push(
           context,
@@ -757,6 +1221,10 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     List<String> paraUnknowns,
     List<WordCard> paraCards,
   ) async {
+    final art = _activeArticle;
+    final chap = (art != null && art.isMultiChapter)
+        ? art.chapters[_activeChapterIdx]
+        : null;
     await showAiChat(
       context,
       aiReadingContext(
@@ -764,8 +1232,34 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
         unknownWords: paraUnknowns,
         vocabGlosses: _glossesFor(paraCards),
         paragraphMode: true,
+        articleTitle: art == null ? null : '${art.title}（${art.titleZh}）',
+        chapterTitle: chap == null ? null : '${chap.title}（${chap.titleZh}）',
+        articleRegion: art?.region,
+        characters: art?.characters ?? const [],
+        culturalNote: art?.culturalNote,
+        historicalNote: art?.historicalNote,
+        moral: art?.moral,
+        keyExpressions: art?.keyExpressions ?? const [],
+        languageTip: art?.tip,
       ),
       draft: kAiReadingExplainParagraphPrompt,
+    );
+  }
+
+  Future<void> _explainArticleCulture(BuiltInArticle art) async {
+    final res = _result;
+    final unknownWords = res == null
+        ? const <String>[]
+        : [
+            for (final c in res.uniqueCards)
+              if ((res.statusById[c.id] ?? ReaderWordStatus.unknown) ==
+                  ReaderWordStatus.unknown)
+                c.word,
+          ];
+    await showAiChat(
+      context,
+      _aiContext(),
+      draft: '请结合这篇《${art.titleZh}》的印尼地域与文化典故，串讲故事里的 ${math.min(5, math.max(2, unknownWords.length))} 个核心词或词缀变化，并给一个好记的文化联想。',
     );
   }
 
@@ -915,16 +1409,49 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     KColors k,
     Map<String, _ReaderHistoryItem> historyByArticleId,
   ) {
-    final filteredArticles = _levelFilter == null
-        ? kBuiltInArticles
-        : [
-            for (final a in kBuiltInArticles)
-              if (a.level == _levelFilter) a,
-          ];
+    final filteredArticles = [
+      for (final a in kBuiltInArticles)
+        if ((_categoryFilter == null || a.category == _categoryFilter) &&
+            (_levelFilter == null || a.level == _levelFilter))
+          a,
+    ];
+    final folkloreCount = kBuiltInArticles
+        .where((a) => a.category == ArticleCategory.folklore)
+        .length;
+    final dailyCount = kBuiltInArticles
+        .where((a) => a.category == ArticleCategory.daily)
+        .length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
       children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ModeChip(
+                label: '全部 ${kBuiltInArticles.length}',
+                selected: _categoryFilter == null,
+                onTap: () => setState(() => _categoryFilter = null),
+              ),
+              const SizedBox(width: 6),
+              _ModeChip(
+                label: '神话寓言 $folkloreCount',
+                selected: _categoryFilter == ArticleCategory.folklore,
+                onTap: () => setState(
+                    () => _categoryFilter = ArticleCategory.folklore),
+              ),
+              const SizedBox(width: 6),
+              _ModeChip(
+                label: '实用场景 $dailyCount',
+                selected: _categoryFilter == ArticleCategory.daily,
+                onTap: () =>
+                    setState(() => _categoryFilter = ArticleCategory.daily),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -933,7 +1460,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 child: Row(
                   children: [
                     _ModeChip(
-                      label: '全部 ${kBuiltInArticles.length}',
+                      label: '全难度',
                       selected: _levelFilter == null,
                       onTap: () => setState(() => _levelFilter = null),
                     ),
@@ -973,9 +1500,13 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       ReadingLevel.intermediate => k.deep,
       ReadingLevel.advanced => const Color(0xFFB35300),
     };
-    final wordEst = article.fullText.split(RegExp(r'\s+')).length;
+    final wordEst = article.totalWordEst;
     final minEst = math.max(1, (wordEst / 110).ceil());
-    final preview = article.paragraphs.isNotEmpty ? article.paragraphs.first : '';
+    final preview = article.isMultiChapter
+        ? (article.chapters.first.paragraphs.isNotEmpty
+            ? article.chapters.first.paragraphs.first
+            : '')
+        : (article.paragraphs.isNotEmpty ? article.paragraphs.first : '');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1015,19 +1546,37 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: k.bg,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: k.border),
+                    if (article.region != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: k.tint,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          article.region!,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: k.deep,
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        '中印对照',
-                        style: TextStyle(fontSize: 10.5, color: k.t2),
+                    ] else
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: k.bg,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: k.border),
+                        ),
+                        child: Text(
+                          '中印对照',
+                          style: TextStyle(fontSize: 10.5, color: k.t2),
+                        ),
                       ),
-                    ),
                     const Spacer(),
                     if (readItem != null)
                       Container(
@@ -1083,7 +1632,9 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 Row(
                   children: [
                     Text(
-                      '${article.paragraphs.length} 段 · 约 $minEst 分钟',
+                      article.isMultiChapter
+                          ? '长篇 · ${article.chapters.length} 章 · 约 $wordEst 词 · $minEst 分钟'
+                          : '${article.paragraphs.length} 段 · 约 $wordEst 词 · $minEst 分钟',
                       style: TextStyle(fontSize: 11.5, color: k.t3),
                     ),
                     const Spacer(),
@@ -1139,7 +1690,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '粘贴印尼语文章或新闻',
+                          '粘贴印尼语文章、字幕或歌词',
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
@@ -1147,19 +1698,26 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                           ),
                         ),
                         Text(
-                          '对照 FSRS 记忆库标出生词 · 支持词形还原与附着词',
+                          '支持文章、SRT/VTT 字幕与 LRC 歌词 · 自动标出生词',
                           style: TextStyle(fontSize: 12, color: k.t2),
                         ),
                       ],
                     ),
                   ),
-                  if (_ctl.text.isNotEmpty)
-                    IconButton(
-                      tooltip: '清空输入',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => _ctl.clear()),
-                      icon: Icon(Icons.clear_rounded, size: 18, color: k.t3),
-                    ),
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: _ctl.text.isNotEmpty
+                        ? IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: '清空输入',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() => _ctl.clear()),
+                            icon: Icon(Icons.clear_rounded,
+                                size: 18, color: k.t3),
+                          )
+                        : null,
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -1170,7 +1728,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 onChanged: (_) => setState(() {}),
                 style: TextStyle(fontSize: 14, height: 1.55, color: k.text),
                 decoration: InputDecoration(
-                  hintText: '在此粘贴任意印尼语段落或新闻正文…',
+                  hintText: '在此粘贴印尼语新闻、SRT/VTT 字幕或 LRC 歌词…',
                   hintStyle: TextStyle(color: k.faint),
                   filled: true,
                   fillColor: k.bg,
@@ -1187,47 +1745,63 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: k.tint,
-                      foregroundColor: k.deep,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _pasteFromClipboard,
-                    icon: const Icon(Icons.content_paste_rounded, size: 16),
-                    label: const Text('粘贴剪贴板'),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: FilledButton.icon(
+                    child: FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: k.brand,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        backgroundColor: k.tint,
+                        foregroundColor: k.deep,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () {
-                        if (_ctl.text.trim() != _activeArticle?.fullText) {
-                          _activeArticle = null;
-                          _showTranslation = false;
-                        }
-                        unawaited(_analyze());
-                      },
-                      icon: const Icon(Icons.highlight_rounded, size: 18),
-                      label: const Text(
-                        '开始高亮阅读',
-                        style: TextStyle(
-                            fontSize: 14.5, fontWeight: FontWeight.w600),
-                      ),
+                      onPressed: _pasteFromClipboard,
+                      icon: const Icon(Icons.content_paste_rounded, size: 16),
+                      label: const Text('粘贴剪贴板'),
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _loadSampleSubtitle,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('示例字幕'),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const ValueKey('reader-analyze-btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: k.brand,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    if (_ctl.text.trim() != _activeArticle?.fullText) {
+                      _activeArticle = null;
+                      _showTranslation = false;
+                    }
+                    unawaited(_analyze());
+                  },
+                  icon: const Icon(Icons.highlight_rounded, size: 18),
+                  label: const Text(
+                    '开始高亮阅读',
+                    style: TextStyle(
+                        fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
             ],
           ),
@@ -1447,6 +2021,9 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       key: ValueKey('history-${item.id}'),
       onTap: () {
         _activeArticle = builtInArticleById(item.articleId);
+        _activeChapterIdx = (_activeArticle?.isMultiChapter ?? false)
+            ? item.chapterIdx.clamp(0, _activeArticle!.chapters.length - 1)
+            : 0;
         _showTranslation = false;
         _ctl.text = item.text;
         unawaited(_analyze());
@@ -1523,7 +2100,9 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     final pct = res.coveragePct.toStringAsFixed(0);
     final estMin = math.max(1, (res.totalWords / 110).ceil());
     final unknownCards = res.uniqueCards
-        .where((c) => res.statusById[c.id] == ReaderWordStatus.unknown)
+        .where((c) =>
+            !_ignoredWords.contains(c.id) &&
+            res.statusById[c.id] == ReaderWordStatus.unknown)
         .toList();
     final listCards =
         _listFilter == 'unknown' ? unknownCards : res.uniqueCards;
@@ -1535,163 +2114,213 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     return Column(
       children: [
         Container(
-          margin: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          margin: EdgeInsets.fromLTRB(14, _headerCollapsed ? 6 : 10, 14, 6),
+          padding: EdgeInsets.fromLTRB(
+              14, _headerCollapsed ? 8 : 12, 10, _headerCollapsed ? 8 : 12),
           decoration: BoxDecoration(
             color: k.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: k.line.withValues(alpha: 0.75), width: 0.7),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '词汇覆盖率 $pct%',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: k.text,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '约 $estMin 分钟 · ${res.totalWords} 词',
-                        style: TextStyle(fontSize: 11.5, color: k.t2),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 158,
-                    child: SegmentedPillBar(
-                      padding: EdgeInsets.zero,
-                      compact: true,
-                      activeIndex: _viewTab,
-                      onChanged: (i) => setState(() => _viewTab = i),
-                      labels: const ['原文', '清单'],
-                      badgeTexts: [null, '${unknownCards.length}'],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              // 3-segment mastery bar: known (brand), learning (deep/teal), unknown (amber)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: SizedBox(
-                  height: 6,
-                  child: Row(
-                    children: [
-                      if (res.knownCount > 0)
-                        Expanded(
-                          flex: math.max(1, (res.knownCount * 1000 ~/ total)),
-                          child: Container(color: k.brand),
-                        ),
-                      if (res.learningCount > 0)
-                        Expanded(
-                          flex:
-                              math.max(1, (res.learningCount * 1000 ~/ total)),
-                          child: Container(color: k.deep.withValues(alpha: 0.6)),
-                        ),
-                      if (res.unknownCount > 0)
-                        Expanded(
-                          flex: math.max(1, (res.unknownCount * 1000 ~/ total)),
-                          child: Container(color: unknownColor),
-                        ),
-                      if (res.knownCount + res.learningCount + res.unknownCount ==
-                          0)
-                        Expanded(child: Container(color: k.border)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _LegendPill(
-                    label: '已掌握 ${res.knownCount}',
-                    bg: k.brand.withValues(alpha: 0.14),
-                    fg: k.deep,
-                  ),
-                  _LegendPill(
-                    label: '学习中 ${res.learningCount}',
-                    bg: k.tint,
-                    fg: k.deep,
-                  ),
-                  _LegendPill(
-                    label: '生词 ${res.unknownCount}',
-                    bg: const Color(0x28E67E22),
-                    fg: dark
-                        ? const Color(0xFFFFB74D)
-                        : const Color(0xFFB35300),
-                  ),
-                ],
-              ),
-              if (_viewTab == 0) ...[
-                const SizedBox(height: 10),
-                Divider(height: 1, thickness: 0.5, color: k.line),
-                const SizedBox(height: 8),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _ModeChip(
-                              label: '全标',
-                              selected: _highlightMode == _HighlightMode.all,
-                              onTap: () => setState(
-                                  () => _highlightMode = _HighlightMode.all),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '词汇覆盖率 $pct%',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: _headerCollapsed ? 14.5 : 16,
+                              fontWeight: FontWeight.w800,
+                              color: k.text,
                             ),
-                            const SizedBox(width: 6),
-                            _ModeChip(
-                              label: '生词',
-                              selected:
-                                  _highlightMode == _HighlightMode.unknownOnly,
-                              onTap: () => setState(() =>
-                                  _highlightMode = _HighlightMode.unknownOnly),
+                          ),
+                          if (!_headerCollapsed) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              '约 $estMin 分钟 · ${res.totalWords} 词',
+                              style: TextStyle(fontSize: 11.5, color: k.t2),
                             ),
-                            const SizedBox(width: 6),
-                            _ModeChip(
-                              label: '纯净',
-                              selected: _highlightMode == _HighlightMode.clean,
-                              onTap: () => setState(
-                                  () => _highlightMode = _HighlightMode.clean),
-                            ),
-                            if (_activeArticle != null) ...[
-                              const SizedBox(width: 6),
-                              _ModeChip(
-                                label: '译文',
-                                selected: _showTranslation,
-                                onTap: () => setState(
-                                    () => _showTranslation = !_showTranslation),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _FontSizePill(
-                      canDecrease: _fontSize > _kFontSizes.first,
-                      canIncrease: _fontSize < _kFontSizes.last,
-                      onDecrease: () => _stepFontSize(-1),
-                      onIncrease: () => _stepFontSize(1),
+                    SizedBox(
+                      width: 138,
+                      child: SegmentedPillBar(
+                        padding: EdgeInsets.zero,
+                        compact: true,
+                        activeIndex: _viewTab,
+                        onChanged: (i) => setState(() => _viewTab = i),
+                        labels: const ['原文', '清单'],
+                        badgeTexts: [null, '${unknownCards.length}'],
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    IconButton(
+                      key: const ValueKey('reader-header-toggle'),
+                      visualDensity: VisualDensity.compact,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                      padding: EdgeInsets.zero,
+                      tooltip: _headerCollapsed ? '展开阅读栏' : '收起阅读栏',
+                      icon: Icon(
+                        _headerCollapsed
+                            ? Icons.keyboard_arrow_down_rounded
+                            : Icons.keyboard_arrow_up_rounded,
+                        size: 22,
+                        color: k.t2,
+                      ),
+                      onPressed: () =>
+                          setState(() => _headerCollapsed = !_headerCollapsed),
                     ),
                   ],
                 ),
+                if (!_headerCollapsed) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      height: 6,
+                      child: Row(
+                        children: [
+                          if (res.knownCount > 0)
+                            Expanded(
+                              flex: math.max(1, (res.knownCount * 1000 ~/ total)),
+                              child: Container(color: k.brand),
+                            ),
+                          if (res.learningCount > 0)
+                            Expanded(
+                              flex: math.max(
+                                  1, (res.learningCount * 1000 ~/ total)),
+                              child:
+                                  Container(color: k.deep.withValues(alpha: 0.6)),
+                            ),
+                          if (res.unknownCount > 0)
+                            Expanded(
+                              flex:
+                                  math.max(1, (res.unknownCount * 1000 ~/ total)),
+                              child: Container(color: unknownColor),
+                            ),
+                          if (res.knownCount +
+                                  res.learningCount +
+                                  res.unknownCount ==
+                              0)
+                            Expanded(child: Container(color: k.border)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _LegendPill(
+                        label: '已掌握 ${res.knownCount}',
+                        bg: k.brand.withValues(alpha: 0.14),
+                        fg: k.deep,
+                      ),
+                      _LegendPill(
+                        label: '学习中 ${res.learningCount}',
+                        bg: k.tint,
+                        fg: k.deep,
+                      ),
+                      _LegendPill(
+                        label: '生词 ${res.unknownCount}',
+                        bg: const Color(0x28E67E22),
+                        fg: dark
+                            ? const Color(0xFFFFB74D)
+                            : const Color(0xFFB35300),
+                      ),
+                    ],
+                  ),
+                  if (_viewTab == 0) ...[
+                    const SizedBox(height: 10),
+                    Divider(height: 1, thickness: 0.5, color: k.line),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _ModeChip(
+                                  label: '全标',
+                                  selected: _highlightMode == _HighlightMode.all,
+                                  onTap: () => setState(
+                                      () => _highlightMode = _HighlightMode.all),
+                                ),
+                                const SizedBox(width: 6),
+                                _ModeChip(
+                                  label: '生词',
+                                  selected: _highlightMode ==
+                                      _HighlightMode.unknownOnly,
+                                  onTap: () => setState(() => _highlightMode =
+                                      _HighlightMode.unknownOnly),
+                                ),
+                                const SizedBox(width: 6),
+                                _ModeChip(
+                                  label: '纯净',
+                                  selected:
+                                      _highlightMode == _HighlightMode.clean,
+                                  onTap: () => setState(() =>
+                                      _highlightMode = _HighlightMode.clean),
+                                ),
+                                const SizedBox(width: 6),
+                                _ModeChip(
+                                  label: '色块',
+                                  selected: !_softStyle,
+                                  onTap: () =>
+                                      setState(() => _softStyle = !_softStyle),
+                                ),
+                                const SizedBox(width: 6),
+                                _ModeChip(
+                                  key: const ValueKey('reader-paper-tint'),
+                                  label: _paperTintLabel,
+                                  selected: _paperTint != _PaperTint.normal,
+                                  onTap: () => unawaited(_cyclePaperTint()),
+                                ),
+                                if (_activeArticle != null) ...[
+                                  const SizedBox(width: 6),
+                                  _ModeChip(
+                                    label: '译文',
+                                    selected: _showTranslation,
+                                    onTap: () => setState(() =>
+                                        _showTranslation = !_showTranslation),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _FontSizePill(
+                          canDecrease: _fontSize > _kFontSizes.first,
+                          canIncrease: _fontSize < _kFontSizes.last,
+                          onDecrease: () => _stepFontSize(-1),
+                          onIncrease: () => _stepFontSize(1),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ],
-            ],
+            ),
           ),
         ),
         Expanded(
@@ -1710,27 +2339,58 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     final unknownFg =
         dark ? const Color(0xFFFFCC80) : const Color(0xFFA84300);
 
-    final nonEmptyParas = [
-      for (final p in res.paragraphs)
-        if (p.isNotEmpty) p,
+    final entries = <({List<ReaderToken> tokens, String? timestamp})>[
+      for (var i = 0; i < res.paragraphs.length; i++)
+        if (res.paragraphs[i].isNotEmpty)
+          (
+            tokens: res.paragraphs[i],
+            timestamp: i < res.cueTimestamps.length ? res.cueTimestamps[i] : null,
+          ),
     ];
+    final isSub = res.isSubtitleMode;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 28),
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           decoration: BoxDecoration(
-            color: k.surface,
+            color: _paperBg(k, dark),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: k.line.withValues(alpha: 0.7), width: 0.7),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isSub) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: k.tint.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.subtitles_outlined, size: 14, color: k.deep),
+                      const SizedBox(width: 6),
+                      Text(
+                        '字幕 / 歌词精读 · 共 ${entries.length} 句',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: k.deep,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (_activeArticle != null) ...[
                 Text(
-                  '${_activeArticle!.level.label} · ${_activeArticle!.topic}',
+                  '${_activeArticle!.level.label} · ${_activeArticle!.topic}'
+                  '${_activeArticle!.region != null ? ' · ${_activeArticle!.region}' : ''}',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -1741,7 +2401,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 Text(
                   _activeArticle!.title,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 17.5,
                     fontWeight: FontWeight.w800,
                     color: k.text,
                     height: 1.3,
@@ -1750,59 +2410,348 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _activeArticle!.titleZh,
-                  style: TextStyle(fontSize: 13, color: k.t2),
+                  style: TextStyle(fontSize: 12.5, color: k.t2),
                 ),
+                if (_activeArticle!.isMultiChapter) ...[
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var ci = 0;
+                            ci < _activeArticle!.chapters.length;
+                            ci++) ...[
+                          _ModeChip(
+                            label: '第 ${ci + 1} 章',
+                            selected: _activeChapterIdx == ci,
+                            onTap: () => _openBuiltInArticle(_activeArticle!,
+                                chapterIdx: ci),
+                          ),
+                          if (ci + 1 < _activeArticle!.chapters.length)
+                            const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_activeArticle!.chapters[_activeChapterIdx].title} · ${_activeArticle!.chapters[_activeChapterIdx].titleZh}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: k.deep,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Divider(height: 1, thickness: 0.6, color: k.line),
                 const SizedBox(height: 12),
               ],
-              for (var idx = 0; idx < nonEmptyParas.length; idx++) ...[
-                if (idx > 0) const SizedBox(height: 14),
+              for (var idx = 0; idx < entries.length; idx++) ...[
+                if (idx > 0) ...[
+                  if (isSub) ...[
+                    const SizedBox(height: 10),
+                    Divider(height: 1, thickness: 0.5, color: k.line),
+                    const SizedBox(height: 10),
+                  ] else
+                    const SizedBox(height: 12),
+                ],
                 _buildSingleParagraph(
                   k,
-                  nonEmptyParas[idx],
+                  entries[idx].tokens,
                   paraIdx: idx,
+                  timestamp: entries[idx].timestamp,
                   unknownBg: unknownBg,
                   unknownFg: unknownFg,
-                  builtInZh: _activeArticle != null &&
-                          idx < _activeArticle!.translations.length
-                      ? _activeArticle!.translations[idx]
-                      : null,
+                  builtInZh: _activeArticle == null
+                      ? null
+                      : (_activeArticle!.isMultiChapter
+                          ? (idx <
+                                  _activeArticle!
+                                      .chapters[_activeChapterIdx]
+                                      .translations
+                                      .length
+                              ? _activeArticle!
+                                  .chapters[_activeChapterIdx]
+                                  .translations[idx]
+                              : null)
+                          : (idx < _activeArticle!.translations.length
+                              ? _activeArticle!.translations[idx]
+                              : null)),
                 ),
               ],
               if (_activeArticle != null) ...[
                 const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: k.tint.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.lightbulb_outline_rounded,
-                          size: 16, color: k.deep),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '语言亮点：${_activeArticle!.tip}',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.5,
-                            color: k.deep,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _buildArticleCompanionCard(k, _activeArticle!),
               ],
             ],
           ),
         ),
+        if (_unenrolledUnknownCards(res).isNotEmpty)
+          _buildQuickCollectCard(k, res),
+        if (_activeArticle != null) _buildArticlePager(k, _activeArticle!),
       ],
+    );
+  }
+
+  Widget _buildQuickCollectCard(KColors k, TextReaderResult res) {
+    final unknowns = _unenrolledUnknownCards(res);
+    final topN = math.min(5, unknowns.length);
+    return Container(
+      key: const ValueKey('reader.quickCollectCard'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: k.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: k.border.withValues(alpha: 0.75)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.playlist_add_check_rounded, size: 18, color: k.deep),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '本文还有 ${unknowns.length} 个未加入记忆的生词',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: k.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in unknowns.take(6))
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: k.bg,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: k.line),
+                  ),
+                  child: Text(
+                    (c.zh ?? '').isEmpty
+                        ? c.word
+                        : '${c.word} · ${c.zh!.split(RegExp(r'[；;，,]')).first}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: k.t2),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.tonalIcon(
+                key: const ValueKey('reader.quickCollectTop5'),
+                onPressed: () =>
+                    _quickSelectTopUnknowns(topN, switchToList: true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: k.tint,
+                  foregroundColor: k.deep,
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.bolt_rounded, size: 16),
+                label: Text('勾选前 $topN 高频词'),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _listFilter = 'unknown';
+                    _viewTab = 1;
+                  });
+                },
+                child: const Text('查看全部生词'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildArticleCompanionCard(KColors k, BuiltInArticle art) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: k.tint.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: k.border.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_stories_outlined, size: 16, color: k.deep),
+              const SizedBox(width: 6),
+              Text(
+                art.culturalNote != null ? '文化背景与语言锦囊' : '语言亮点',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: k.deep,
+                ),
+              ),
+              const Spacer(),
+              if (kAiChat)
+                TextButton.icon(
+                  onPressed: () => _explainArticleCulture(art),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 14),
+                  label: const Text('AI 深讲', style: TextStyle(fontSize: 12)),
+                ),
+            ],
+          ),
+          if (art.culturalNote != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              art.culturalNote!,
+              style: TextStyle(fontSize: 12.5, height: 1.55, color: k.text),
+            ),
+          ],
+          if (art.characters.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '主要人物：${art.characters.join(' ｜ ')}',
+              style: TextStyle(fontSize: 12, height: 1.5, color: k.t2),
+            ),
+          ],
+          if (art.historicalNote != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              '历史与地理考据：${art.historicalNote!}',
+              style: TextStyle(fontSize: 12, height: 1.55, color: k.t2),
+            ),
+          ],
+          if (art.moral != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '寓意：${art.moral!}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.5,
+                color: k.deep,
+              ),
+            ),
+          ],
+          if (art.keyExpressions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final expr in art.keyExpressions)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: k.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: k.border),
+                    ),
+                    child: Text(
+                      expr,
+                      style: TextStyle(fontSize: 11.5, color: k.text),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.lightbulb_outline_rounded, size: 15, color: k.deep),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '语言亮点：${art.tip}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    color: k.deep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildArticlePager(KColors k, BuiltInArticle art) {
+    final idx = kBuiltInArticles.indexWhere((a) => a.id == art.id);
+    if (idx < 0) return const SizedBox.shrink();
+    final hasPrevChap = art.isMultiChapter && _activeChapterIdx > 0;
+    final hasNextChap =
+        art.isMultiChapter && _activeChapterIdx + 1 < art.chapters.length;
+    final prevArt = idx > 0 ? kBuiltInArticles[idx - 1] : null;
+    final nextArt =
+        idx + 1 < kBuiltInArticles.length ? kBuiltInArticles[idx + 1] : null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: hasPrevChap
+                  ? () => _openBuiltInArticle(art,
+                      chapterIdx: _activeChapterIdx - 1)
+                  : (prevArt == null
+                      ? null
+                      : () => _openBuiltInArticle(prevArt)),
+              icon: const Icon(Icons.chevron_left_rounded, size: 18),
+              label: Text(
+                hasPrevChap
+                    ? '上一章（第 $_activeChapterIdx 章）'
+                    : (prevArt?.titleZh ?? '已是第一篇'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: hasNextChap
+                  ? () => _openBuiltInArticle(art,
+                      chapterIdx: _activeChapterIdx + 1)
+                  : (nextArt == null
+                      ? null
+                      : () => _openBuiltInArticle(nextArt)),
+              icon: const Icon(Icons.chevron_right_rounded, size: 18),
+              label: Text(
+                hasNextChap
+                    ? '下一章（第 ${_activeChapterIdx + 2} 章）'
+                    : (nextArt?.titleZh ?? '已是最后一篇'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1810,6 +2759,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     KColors k,
     List<ReaderToken> tokens, {
     required int paraIdx,
+    String? timestamp,
     required Color unknownBg,
     required Color unknownFg,
     String? builtInZh,
@@ -1830,20 +2780,28 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
         ? (_showTranslation ? builtInZh : null)
         : inlineZh;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            style: TextStyle(fontSize: _fontSize, height: 1.85, color: k.text),
-            children: [
-              for (final tok in tokens) _buildTokenSpan(k, tok, unknownBg, unknownFg),
-            ],
-          ),
-        ),
-        if (shownZh != null) ...[
-          const SizedBox(height: 8),
-          Container(
+    final textRich = Text.rich(
+      TextSpan(
+        style: TextStyle(fontSize: _fontSize, height: 1.85, color: k.text),
+        children: [
+          for (final tok in tokens)
+            _buildTokenSpan(
+              k,
+              tok,
+              unknownBg,
+              unknownFg,
+              paragraphText: paraText,
+              paragraphZh: shownZh,
+            ),
+        ],
+      ),
+    );
+
+    final wideSplit =
+        shownZh != null && MediaQuery.sizeOf(context).width >= 840;
+    final zhBox = shownZh == null
+        ? null
+        : Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(11, 8, 11, 8),
             decoration: BoxDecoration(
@@ -1861,23 +2819,96 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                 color: k.t2,
               ),
             ),
-          ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (wideSplit)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 11,
+                child: timestamp != null
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 52,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                timestamp,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'monospace',
+                                  color: k.t3,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: textRich),
+                        ],
+                      )
+                    : textRich,
+              ),
+              const SizedBox(width: 20),
+              Expanded(flex: 9, child: zhBox!),
+            ],
+          )
+        else ...[
+          if (timestamp != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 52,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      timestamp,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'monospace',
+                        color: k.t3,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: textRich),
+              ],
+            )
+          else
+            textRich,
+          if (zhBox != null) ...[
+            const SizedBox(height: 8),
+            zhBox,
+          ],
         ],
         if (paraText.isNotEmpty) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Align(
             alignment: Alignment.centerRight,
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (builtInZh == null)
-                  _ParaActionPill(
-                    icon: Icons.translate_rounded,
-                    label: _translatingIdx.contains(paraIdx)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: _translatingIdx.contains(paraIdx)
                         ? '翻译中…'
                         : (inlineZh != null ? '收起译文' : '翻译本段'),
-                    onTap: () => _translateParagraphInline(
+                    icon: Icon(
+                      Icons.translate_rounded,
+                      size: 16,
+                      color: inlineZh != null ? k.brand : k.t3.withValues(alpha: 0.75),
+                    ),
+                    onPressed: () => _translateParagraphInline(
                       paraIdx,
                       paraText,
                       unknownWords: paraUnknowns,
@@ -1885,17 +2916,29 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                     ),
                   )
                 else
-                  _ParaActionPill(
-                    icon: Icons.translate_rounded,
-                    label: _showTranslation ? '收起译文' : '查看译文',
-                    onTap: () =>
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: _showTranslation ? '收起译文' : '查看译文',
+                    icon: Icon(
+                      Icons.translate_rounded,
+                      size: 16,
+                      color: _showTranslation
+                          ? k.brand
+                          : k.t3.withValues(alpha: 0.75),
+                    ),
+                    onPressed: () =>
                         setState(() => _showTranslation = !_showTranslation),
                   ),
                 if (kAiChat)
-                  _ParaActionPill(
-                    icon: Icons.auto_awesome_rounded,
-                    label: 'AI 精讲本段',
-                    onTap: () =>
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'AI 精讲本段',
+                    icon: Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 16,
+                      color: k.t3.withValues(alpha: 0.75),
+                    ),
+                    onPressed: () =>
                         _explainParagraph(paraText, paraUnknowns, paraCards),
                   ),
               ],
@@ -1910,43 +2953,113 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     KColors k,
     ReaderToken tok,
     Color unknownBg,
-    Color unknownFg,
-  ) {
-    final showHighlight = switch (_highlightMode) {
-      _HighlightMode.all =>
-        tok.card != null && tok.status != ReaderWordStatus.known,
-      _HighlightMode.unknownOnly =>
-        tok.card != null && tok.status == ReaderWordStatus.unknown,
-      _HighlightMode.clean => false,
-    };
+    Color unknownFg, {
+    required String paragraphText,
+    String? paragraphZh,
+  }) {
+    final isIgnored = tok.card != null && _ignoredWords.contains(tok.card!.id);
+    final showHighlight = isIgnored
+        ? false
+        : switch (_highlightMode) {
+            _HighlightMode.all =>
+              tok.card != null && tok.status != ReaderWordStatus.known,
+            _HighlightMode.unknownOnly =>
+              tok.card != null && tok.status == ReaderWordStatus.unknown,
+            _HighlightMode.clean => false,
+          };
 
     if (!showHighlight) {
+      if (tok.card == null) {
+        if (isTappableId(tok.raw)) {
+          return WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: GestureDetector(
+              onTap: () => _showUnmatchedWordSheet(
+                tok.raw,
+                paragraphText,
+                paragraphZh,
+              ),
+              child: Text(
+                tok.raw,
+                style: TextStyle(fontSize: _fontSize, height: 1.85, color: k.text),
+              ),
+            ),
+          );
+        }
+        return TextSpan(
+          text: tok.raw,
+          style: TextStyle(fontSize: _fontSize, height: 1.85, color: k.text),
+        );
+      }
       return WidgetSpan(
         alignment: PlaceholderAlignment.baseline,
         baseline: TextBaseline.alphabetic,
-        child: tok.card == null
-            ? Text(
-                tok.raw,
-                style: TextStyle(
-                    fontSize: _fontSize, height: 1.85, color: k.text),
-              )
-            : GestureDetector(
-                onTap: () => _openWord(tok.card!),
-                child: Text(
-                  tok.raw,
-                  style: TextStyle(
-                      fontSize: _fontSize, height: 1.85, color: k.text),
-                ),
-              ),
+        child: GestureDetector(
+          onTap: () => _openWord(tok.card!, query: tok.raw),
+          onLongPress: () => _showTokenActions(
+            tok,
+            paragraphText: paragraphText,
+            paragraphZh: paragraphZh,
+          ),
+          child: Text(
+            tok.raw,
+            style: TextStyle(
+                fontSize: _fontSize, height: 1.85, color: k.text),
+          ),
+        ),
       );
     }
 
     final isUnknown = tok.status == ReaderWordStatus.unknown;
+    if (_softStyle) {
+      final lineColor = isUnknown
+          ? unknownFg.withValues(alpha: 0.62)
+          : k.brand.withValues(alpha: 0.52);
+      return WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: GestureDetector(
+          onTap: () => _openWord(tok.card!, query: tok.raw),
+          onLongPress: () => _showTokenActions(
+            tok,
+            paragraphText: paragraphText,
+            paragraphZh: paragraphZh,
+          ),
+          child: Container(
+            padding: EdgeInsets.zero,
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: lineColor,
+                  width: isUnknown ? 1.4 : 1.1,
+                ),
+              ),
+            ),
+            child: Text(
+              tok.raw,
+              style: TextStyle(
+                fontSize: _fontSize,
+                height: 1.68,
+                fontWeight: FontWeight.w400,
+                color: k.text,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return WidgetSpan(
       alignment: PlaceholderAlignment.baseline,
       baseline: TextBaseline.alphabetic,
       child: GestureDetector(
-        onTap: () => _openWord(tok.card!),
+        onTap: () => _openWord(tok.card!, query: tok.raw),
+        onLongPress: () => _showTokenActions(
+          tok,
+          paragraphText: paragraphText,
+          paragraphZh: paragraphZh,
+        ),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
           decoration: isUnknown
@@ -1975,45 +3088,65 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
 
   Widget _buildCardList(
       KColors k, List<WordCard> cards, int unknownTotal) {
+    final unEnrolled = cards.where((c) => !_enrolledOf(c)).toList()
+      ..sort((a, b) => (a.rank ?? 999999).compareTo(b.rank ?? 999999));
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            children: [
-              ChoiceChip(
-                label: Text('仅生词 ($unknownTotal)'),
-                selected: _listFilter == 'unknown',
-                onSelected: (_) => setState(() => _listFilter = 'unknown'),
-              ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: Text('全部命中 (${_result!.uniqueCards.length})'),
-                selected: _listFilter == 'all',
-                onSelected: (_) => setState(() => _listFilter = 'all'),
-              ),
-              const Spacer(),
-              if (cards.isNotEmpty)
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      final unEnrolled = cards
-                          .where((c) => !_enrolledOf(c))
-                          .map((c) => c.id)
-                          .toList();
-                      if (_sel.length == unEnrolled.length &&
-                          unEnrolled.isNotEmpty) {
-                        _sel.clear();
-                      } else {
-                        _sel
-                          ..clear()
-                          ..addAll(unEnrolled);
-                      }
-                    });
-                  },
-                  child: const Text('全选未加入'),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ChoiceChip(
+                  label: Text('仅生词 ($unknownTotal)'),
+                  selected: _listFilter == 'unknown',
+                  onSelected: (_) => setState(() => _listFilter = 'unknown'),
                 ),
-            ],
+                ChoiceChip(
+                  label: Text('全部命中 (${_result!.uniqueCards.length})'),
+                  selected: _listFilter == 'all',
+                  onSelected: (_) => setState(() => _listFilter = 'all'),
+                ),
+                if (_ignoredWords.isNotEmpty)
+                  ActionChip(
+                    key: const ValueKey('reader-ignored-chip'),
+                    label: Text('已忽略 ${_ignoredWords.length}'),
+                    onPressed: () => unawaited(_showIgnoredWordsSheet()),
+                  ),
+                if (unEnrolled.length > 5)
+                  TextButton(
+                    onPressed: () =>
+                        _quickSelectTopUnknowns(5, source: unEnrolled),
+                    child: const Text('选前 5'),
+                  ),
+                if (unEnrolled.length > 10)
+                  TextButton(
+                    onPressed: () =>
+                        _quickSelectTopUnknowns(10, source: unEnrolled),
+                    child: const Text('选前 10'),
+                  ),
+                if (cards.isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        final ids = [for (final c in unEnrolled) c.id];
+                        if (_sel.length == ids.length && ids.isNotEmpty) {
+                          _sel.clear();
+                        } else {
+                          _sel
+                            ..clear()
+                            ..addAll(ids);
+                        }
+                      });
+                    },
+                    child: const Text('全选未加入'),
+                  ),
+              ],
+            ),
           ),
         ),
         Expanded(
@@ -2053,7 +3186,6 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     );
   }
 }
-
 
 class _FontSizePill extends StatelessWidget {
   final bool canDecrease;
@@ -2126,56 +3258,13 @@ class _FontSizePill extends StatelessWidget {
   }
 }
 
-class _ParaActionPill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ParaActionPill({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          color: k.bg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: k.line.withValues(alpha: 0.75)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: k.deep),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: k.deep,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ModeChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _ModeChip({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

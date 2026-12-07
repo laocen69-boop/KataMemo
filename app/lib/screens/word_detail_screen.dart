@@ -200,6 +200,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
               maxLines: 4,
               maxLength: 200,
               decoration: InputDecoration(
+
                 hintText: 'makanan = makan（吃）+ -an → 吃的东西\n'
                     'kantor（办公室）← 荷兰语 kantoor\n'
                     'dokter（医生）≈ 英语 doctor',
@@ -409,12 +410,36 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                       padding: const EdgeInsets.only(top: 10),
                       child: Row(
                         children: [
-                          if (_enrolled)
+                          if (!card.canEnroll)
+                            Container(
+                              key: const ValueKey('detail-readonly'),
+                              height: 34,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: context.k.line.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.menu_book_outlined,
+                                      size: 16, color: context.k.t2),
+                                  const SizedBox(width: 5),
+                                  Text('词缀参考卡 · 供查阅',
+                                      style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: context.k.t2)),
+                                ],
+                              ),
+                            )
+                          else if (_enrolled)
                             Container(
                               key: const ValueKey('detail-enrolled'),
                               height: 34,
                               padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
+                                  const EdgeInsets.only(left: 12, right: 4),
                               decoration: BoxDecoration(
                                 color: context.k.tint,
                                 borderRadius: BorderRadius.circular(9),
@@ -430,6 +455,41 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,
                                           color: context.k.deep)),
+                                  TextButton(
+                                    key: const ValueKey('detail-unenroll'),
+                                    onPressed: _enrolling
+                                        ? null
+                                        : () async {
+                                            final messenger =
+                                                ScaffoldMessenger.of(context);
+                                            final app =
+                                                context.read<AppState>();
+                                            setState(() => _enrolling = true);
+                                            await app.forget([card.id]);
+                                            if (!mounted) return;
+                                            setState(() {
+                                              _enrolling = false;
+                                              _enrolled = false;
+                                            });
+                                            messenger.showSnackBar(SnackBar(
+                                              content: Text(
+                                                  '已移出记忆 · ${card.word}'),
+                                              duration:
+                                                  const Duration(seconds: 2),
+                                            ));
+                                          },
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      foregroundColor: context.k.t2,
+                                    ),
+                                    child: const Text('移出',
+                                        style: TextStyle(fontSize: 12)),
+                                  ),
                                 ],
                               ),
                             )
@@ -670,7 +730,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
                           limit: _showAllDerivations ? null : 8,
                           onTapDerivation: (d) => showWordSheet(context, d.form,
-                              onOpenDetail: detailOpener(context)),
+                              onOpenDetail: detailOpener(context),
+                              kbbiDef: d.def,
+                              kbbiZh: d.gloss),
                         ),
                         if (card.derivations.length > 8) ...[
                           const SizedBox(height: 8),

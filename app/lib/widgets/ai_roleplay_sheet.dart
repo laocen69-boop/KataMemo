@@ -1,4 +1,3 @@
-/// 情景角色扮演选择弹层（BIPA A1–B2 筛选 + 错词/推荐词切换 + 无黑框卡片设计）。
 library;
 
 import 'package:flutter/material.dart';

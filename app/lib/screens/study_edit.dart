@@ -39,42 +39,49 @@ extension _StudyEdit on _StudyScreenState {
         top: false,
         child: Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                        only == null
-                            ? '编辑 · ${card.word}'
-                            : '改${titles[only] ?? ''} · ${card.word}',
-                        style: const TextStyle(
-                            fontSize: 16.5, fontWeight: FontWeight.w700)),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: context.k.nSlate2,
-                      side: BorderSide(color: context.k.g300),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                          only == null
+                              ? '编辑 · ${card.word}'
+                              : '改${titles[only] ?? ''} · ${card.word}',
+                          style: const TextStyle(
+                              fontSize: 16.5, fontWeight: FontWeight.w700)),
                     ),
-                    child: const Text('取消'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.k.brand,
-                      foregroundColor: context.k.onbrand,
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.k.nSlate2,
+                        side: BorderSide(color: context.k.g300),
+                      ),
+                      child: const Text('取消'),
                     ),
-                    child: const Text('保存'),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.k.brand,
+                        foregroundColor: context.k.onbrand,
+                      ),
+                      child: const Text('保存'),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
+              Divider(height: 1, color: context.k.line),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
               if (only == null || only == 'zh')
                 _editField(
                   icon: Icons.translate,
@@ -170,6 +177,9 @@ extension _StudyEdit on _StudyScreenState {
                   style: TextStyle(fontSize: 10.5, color: context.k.nFaint2)),
             ],
           ),
+        ),
+        ),
+        ],
         ),
       ),
       ),

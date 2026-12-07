@@ -3,12 +3,13 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:provider/provider.dart';
 
+import '../open_url.dart';
 import '../platform/io_shim.dart';
 import '../theme/k_colors.dart';
 import '../app_state.dart';
@@ -53,13 +54,15 @@ String _jsonEncodeTask(Map<String, Object?> m) => jsonEncode(m);
 Object? _jsonDecodeTask(String s) => jsonDecode(s);
 
 class AlgorithmScreen extends StatefulWidget {
-  const AlgorithmScreen({super.key});
+  final bool scrollToBackup;
+  const AlgorithmScreen({super.key, this.scrollToBackup = false});
 
   @override
   State<AlgorithmScreen> createState() => _AlgorithmScreenState();
 }
 
 class _AlgorithmScreenState extends State<AlgorithmScreen> {
+  final _backupKey = GlobalKey();
 
   int? _usable, _forgets, _rowCount;
 
@@ -70,6 +73,15 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
   void initState() {
     super.initState();
     _refreshStatus();
+    if (widget.scrollToBackup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _backupKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(ctx,
+              duration: const Duration(milliseconds: 220), alignment: 0.1);
+        }
+      });
+    }
   }
 
   Future<void> _refreshStatus() async {
@@ -494,6 +506,20 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
         }
       });
 
+  Future<void> _openFsrsLab() async {
+    final url = kIsWeb
+        ? Uri.base.resolve('fsrs-lab/').toString()
+        : 'https://katamemo.com/fsrs-lab/';
+    final ok = await openExternalUrl(url);
+    if (!ok && mounted) {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已复制 3D FSRS-6 实验室链接：$url')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -682,6 +708,7 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
               ),
             ),
             _Section(
+              key: _backupKey,
               title: '备份与换机',
               child: Column(
                 children: [
@@ -709,6 +736,17 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
                 ],
               ),
             ),
+            _Section(
+              title: '3D 记忆可视化',
+              child: ListTile(
+                key: const ValueKey('algo-fsrs-lab'),
+                leading: Icon(Icons.hub_outlined, color: kSpeakGreen),
+                title: const Text('在 3D FSRS-6 实验室查看记忆星云'),
+                subtitle: const Text('先在上方导出 JSON 学习数据包，再拖入网页本地可视化（不上传服务器）'),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: _openFsrsLab,
+              ),
+            ),
             if (_working)
               const Padding(
                 padding: EdgeInsets.only(top: 12),
@@ -724,7 +762,7 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
 class _Section extends StatelessWidget {
   final String title;
   final Widget child;
-  const _Section({required this.title, required this.child});
+  const _Section({super.key, required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {

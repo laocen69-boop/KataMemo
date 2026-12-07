@@ -43,6 +43,7 @@ extension _StudyHeader on _StudyScreenState {
                 ? _kbbiStripText(card)
                 : (prioritizedZh == null
                     ? (kKbbiLocal ? '（暂无中文释义，见下方 KBBI 释义）' : '（暂无中文释义）')
+
                     : (senseRes != null && senseRes.reordered
                         ? (card.posCodePrefix != null
                             ? '${card.posCodePrefix}. $prioritizedZh'
@@ -194,30 +195,80 @@ extension _StudyHeader on _StudyScreenState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Row(
-                  key: const Key('study.newProgressRow'),
-                  children: [
-                    Text('复习 ${_plan.reviewDone}/${_plan.reviewShown}',
-                        style: TextStyle(fontSize: 11, color: k.bandText)),
-                    const SizedBox(width: 10),
-                    Text('新学 ${_plan.newDone}/${_plan.newPlan}',
-                        style: TextStyle(fontSize: 11, color: k.bandText)),
-                    const Spacer(),
-                    if (card.rank != null)
-                      Text('语料排名 #${card.rank}',
+              if (app.studyFocusMode)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Row(
+                    children: [
+                      Text('专注模式',
                           style: TextStyle(fontSize: 11, color: k.bandText)),
-                  ],
-                ),
-              ),
+                      const Spacer(),
+                      KPressable(
+                        key: const Key('study.exitFocus'),
+                        scale: 0.95,
+                        onTap: () => app.setStudyFocusMode(false),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.fullscreen_exit_rounded,
+                                  size: 14, color: k.bandText),
+                              const SizedBox(width: 3),
+                              Text('退出专注',
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: k.bandText)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
 
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 15).copyWith(top: 5),
-                child: _planBar(),
-              ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Row(
+                    key: const Key('study.newProgressRow'),
+                    children: [
+                      Text('复习 ${_plan.reviewDone}/${_plan.reviewShown}',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: k.bandText,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
+                      const SizedBox(width: 10),
+                      Text('新学 ${_plan.newDone}/${_plan.newPlan}',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: k.bandText,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
+                      const Spacer(),
+                      if (card.rank != null)
+                        Text('语料排名 #${card.rank}',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: k.bandText,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ])),
+                    ],
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15)
+                      .copyWith(top: 5),
+                  child: _planBar(),
+                ),
+              ],
 
               _collapsibleHead(card, mainText ?? card.word, Padding(
 
@@ -451,10 +502,33 @@ extension _StudyHeader on _StudyScreenState {
   }
 
   Future<void> _showCardMenu(WordCard card) async {
+    final app = context.read<AppState>();
     await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            key: const Key('study.menuFocus'),
+            leading: Icon(app.studyFocusMode
+                ? Icons.fullscreen_exit_rounded
+                : Icons.center_focus_strong_outlined),
+            title: Text(app.studyFocusMode ? '退出专注模式' : '专注模式'),
+            subtitle: const Text('隐藏底部导航与顶部计数，专心记词'),
+            onTap: () {
+              Navigator.pop(ctx);
+              app.setStudyFocusMode(!app.studyFocusMode);
+            },
+          ),
+          ListTile(
+            key: const Key('study.menuSimpleRating'),
+            leading: const Icon(Icons.bolt_outlined),
+            title: Text(app.simpleRating ? '切回四档评分' : '极简二档评分'),
+            subtitle: const Text('仅保留「记得 / 忘了」两档，减少纠结'),
+            onTap: () {
+              Navigator.pop(ctx);
+              unawaited(app.setSimpleRating(!app.simpleRating));
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.article_outlined),
             title: const Text('看完整词条'),
@@ -599,7 +673,39 @@ extension _StudyHeader on _StudyScreenState {
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: _flipped
-              ? (kOpenStudyLayout
+              ? (app.simpleRating
+                  ? Padding(
+                      key: const Key('study.simpleRateRow'),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                      child: Row(
+                        children: [
+                          _RateButton(
+                            label: isNew ? '认识' : '记得',
+                            color: kRatingKnow,
+                            icon: Icons.check,
+                            enabled: !_busy,
+                            hint: app.showIntervals
+                                ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
+                                    elapsedDays: _elapsedDays)
+                                : null,
+                            onTap: () => _rate(Fsrs.ratingKnow),
+                          ),
+                          const SizedBox(width: 12),
+                          _RateButton(
+                            label: '忘了',
+                            color: kRatingForget,
+                            icon: Icons.close,
+                            enabled: !_busy,
+                            hint: app.showIntervals
+                                ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
+                                    elapsedDays: _elapsedDays)
+                                : null,
+                            onTap: () => _rate(Fsrs.ratingForget),
+                          ),
+                        ],
+                      ),
+                    )
+                  : kOpenStudyLayout
 
                   ? _rateBar(app, isNew: isNew, easyDisabled: easyDisabled)
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/k_colors.dart';
 import '../models.dart';
+import '../screens/word_family_screen.dart';
 import 'speak_button.dart';
 import 'word_sheet.dart';
 
@@ -122,6 +123,34 @@ class AffixSection extends StatelessWidget {
                   decoration: TextDecoration.underline,
                   decorationColor: kSpeakGreen.withValues(alpha: 0.4),
                 )),
+          ),
+        ),
+        const SizedBox(width: 10),
+        GestureDetector(
+          key: ValueKey('affix.family.$root'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => WordFamilyScreen(
+                rootId: root,
+                highlightWordId: card.id,
+              ),
+            ),
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: context.k.tint,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '看词族 ›',
+              style: TextStyle(
+                fontSize: (fs - 1).clamp(11.0, 13.0),
+                fontWeight: FontWeight.w600,
+                color: context.k.deep,
+              ),
+            ),
           ),
         ),
       ],

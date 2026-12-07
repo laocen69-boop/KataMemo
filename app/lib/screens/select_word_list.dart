@@ -215,12 +215,54 @@ class _WordListScreenState extends State<WordListScreen>
     final r = await app.db.searchAll(q, filter: widget.book.filter, limit: 300);
 
     final lv = await loadLevels(app.db, r);
+    final planned = await app.db.plannedIds([for (final w in r) w.id]);
     if (!mounted) return;
     setState(() {
       _query = q;
       _results = r;
       _levels = {..._levels, ...lv};
+      _planned = {..._planned, ...planned};
+      _dropped.removeAll(planned);
       _searching = false;
+    });
+  }
+
+  Future<void> _refreshAfterDetail() async {
+    if (!mounted) return;
+    final app = context.read<AppState>();
+    final all = <WordCard>[..._words, ..._results];
+    if (all.isEmpty) return;
+    final ids = [for (final w in all) w.id];
+    final freshById = {
+      for (final c in await app.db.wordsByIds(ids)) c.id: c,
+    };
+    final refreshedWords = [
+      for (final w in _words) freshById[w.id] ?? w,
+    ];
+    final refreshedResults = [
+      for (final w in _results) freshById[w.id] ?? w,
+    ];
+    final merged = <WordCard>[...refreshedWords, ...refreshedResults];
+    final lv = await loadLevels(app.db, merged);
+    final planned = await app.db.plannedIds([for (final w in merged) w.id]);
+    final prog = await app.db.bookProgress(widget.book.filter);
+    final counts = await app.db.groupCounts(widget.book.filter,
+        mode: _groupModeOf(app.librarySort), scope: _scopeForDb);
+    if (!mounted) return;
+    setState(() {
+      _words = refreshedWords;
+      _results = refreshedResults;
+      _levels = lv;
+      _planned = planned;
+      _progress = prog;
+      _gcounts = counts;
+      _dropped.removeAll(planned);
+      _selection.removeWhere((id, _) {
+        final c = freshById[id];
+        return c != null &&
+            wordEnrolled(c.id, c.enabled,
+                dropped: _dropped, planned: _planned, levels: _levels);
+      });
     });
   }
 
@@ -790,8 +832,11 @@ class _WordListScreenState extends State<WordListScreen>
         strength: strengthOf(_levels, w.id),
         enrolled: _enrolledOf(w),
         onSelectTap: () => _toggleCheck(w),
-        onTap: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: w.id, contextBook: widget.book))),
+        onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => WordDetailScreen(cardId: w.id, contextBook: widget.book)))
+            .then((_) => _refreshAfterDetail()),
         onLongPress: () => _togglePlan(w),
       );
 
@@ -1026,6 +1071,7 @@ class _WordListScreenState extends State<WordListScreen>
         }
         return;
       case 'selAll':
+
         final picked = _selectableRows();
         setState(() {
           _pickMode = _PickMode.none;

@@ -63,7 +63,13 @@ extension AppDbSearch on AppDb {
             r"OR zh LIKE ? ESCAPE '\' "
             r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
             r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
-        args.addAll(['%${AppDb._escLike(AppDb.fold(k))}%', '%$raw%', '%$raw%', '%$raw%', '%$raw%']);
+        args.addAll([
+          '%${AppDb._escLike(AppDb.fold(k))}%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+        ]);
       } else {
         parts.add(r"(zh LIKE ? ESCAPE '\' "
             r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
@@ -80,7 +86,18 @@ extension AppDbSearch on AppDb {
     final r0 = hasAscii0 ? AppDb._escLike(k0) : '\u0000';
 
     final z0 = AppDb._escLike(k0);
-    args.addAll([f0, '$f0%', '$r0%', z0, '$z0%', '%$z0%', '%$z0%']);
+    args.addAll([
+      f0,
+      '$f0%',
+      '$r0%',
+      z0,
+      '$z0；%',
+      '$z0、%',
+      '$z0（%',
+      '$z0%',
+      '%$z0%',
+      '%$z0%',
+    ]);
 
     final rows = await d.rawQuery(
       'SELECT * FROM words '
@@ -89,10 +106,11 @@ extension AppDbSearch on AppDb {
       r"WHEN id LIKE ? ESCAPE '\' THEN 1 "
       r"WHEN word LIKE ? ESCAPE '\' THEN 2 "
       r"WHEN zh = ? THEN 3 "
-      r"WHEN zh LIKE ? ESCAPE '\' THEN 4 "
+      r"WHEN (zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\') THEN 4 "
       r"WHEN zh LIKE ? ESCAPE '\' THEN 5 "
-      r"WHEN COALESCE(search_aliases,'') LIKE ? ESCAPE '\' THEN 6 "
-      'ELSE 7 END, '
+      r"WHEN zh LIKE ? ESCAPE '\' THEN 6 "
+      r"WHEN COALESCE(search_aliases,'') LIKE ? ESCAPE '\' THEN 7 "
+      'ELSE 8 END, '
       '  (rank IS NULL), rank ASC, word ASC LIMIT ?',
       [...args, limit],
     );
@@ -151,25 +169,42 @@ extension AppDbSearch on AppDb {
 
     for (final cand in cliticParses(folded)) {
       final c = await searchWords(cand.base);
-      if (c == null) continue;
+      if (c != null) {
 
-      final p = await _passiveOfCard(c);
-      if (p == null) {
+        final p = await _passiveOfCard(c);
+        if (p == null) {
+          return (
+            card: c,
+            clitic: cand,
+            passive: null,
+            spacing: null,
+            derived: null
+          );
+        }
         return (
-          card: c,
+          card: await searchWords(p.active),
           clitic: cand,
-          passive: null,
+          passive: p,
           spacing: null,
           derived: null
         );
       }
-      return (
-        card: await searchWords(p.active),
-        clitic: cand,
-        passive: p,
-        spacing: null,
-        derived: null
-      );
+
+      for (final d in derivedParses(cand.base)) {
+        final root = await searchWords(d.root);
+        if (root == null || root.isNonStandardVariantCard) continue;
+        return (
+          card: root,
+          clitic: null,
+          passive: null,
+          spacing: null,
+          derived: DerivedParse(
+            clicked: folded,
+            root: root.id,
+            suffix: '${d.suffix} + ${cand.clitic}',
+          ),
+        );
+      }
     }
 
     final spacingParts = kSpacingVariants[folded];
@@ -212,8 +247,8 @@ extension AppDbSearch on AppDb {
 
     for (final part in kParticleSuffixes) {
       if (!folded.endsWith(part) || folded.length - part.length < 3) continue;
-      final baseHit =
-          await searchWords(folded.substring(0, folded.length - part.length));
+      final base = folded.substring(0, folded.length - part.length);
+      final baseHit = await searchWords(base);
       if (baseHit != null) {
         return (
           card: baseHit,
@@ -225,6 +260,28 @@ extension AppDbSearch on AppDb {
           passive: null,
           spacing: null,
           derived: null
+        );
+      }
+      for (final d in derivedParses(base)) {
+        final root = await searchWords(d.root);
+        if (root == null || root.isNonStandardVariantCard) continue;
+        return (
+          card: root,
+          clitic: CliticParse(form: folded, base: base, clitic: '-$part'),
+          passive: null,
+          spacing: null,
+          derived: d,
+        );
+      }
+      for (final p in passiveParses(base)) {
+        final act = await searchWords(p.active);
+        if (act == null || act.isNonStandardVariantCard) continue;
+        return (
+          card: act,
+          clitic: CliticParse(form: folded, base: base, clitic: '-$part'),
+          passive: p,
+          spacing: null,
+          derived: null,
         );
       }
     }
@@ -252,7 +309,7 @@ extension AppDbSearch on AppDb {
         derived: p
       );
     }
-    // 层 ⑤：前附着代词 `ku-` / `kau-`（kubaca → ku- + baca；也兜底主动词形）
+
     for (final p in procliticParses(folded)) {
       final direct = await searchWords(p.base);
       if (direct != null) {
@@ -276,6 +333,32 @@ extension AppDbSearch on AppDb {
           );
         }
       }
+    }
+
+    if (folded.startsWith('se') && folded.length >= 5) {
+      final stem = folded.substring(2);
+      final root = await searchWords(stem);
+      if (root != null && !root.isNonStandardVariantCard) {
+        return (
+          card: root,
+          clitic: null,
+          passive: null,
+          spacing: null,
+          derived: DerivedParse(clicked: folded, root: root.id, suffix: 'se-'),
+        );
+      }
+    }
+
+    for (final cand in indoMorphParses(folded)) {
+      final root = await searchWords(cand.root);
+      if (root == null || root.isNonStandardVariantCard) continue;
+      return (
+        card: root,
+        clitic: null,
+        passive: null,
+        spacing: null,
+        derived: cand,
+      );
     }
     return (
       card: null,
@@ -338,5 +421,19 @@ extension AppDbSearch on AppDb {
     final raw = rows.isEmpty ? null : rows.first['topics'] as String?;
     if (raw == null || raw.isEmpty) return const [];
     return raw.split(',').where((s) => s.trim().isNotEmpty).toList();
+  }
+
+  Future<List<WordCard>> wordFamily(String rootId, {int limit = 80}) async {
+    final folded = AppDb.fold(rootId);
+    if (folded.isEmpty) return const [];
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT * FROM words
+      WHERE (id = ? OR base_word = ?)
+        AND (tier != 'lookup' OR enabled = 1)
+      ORDER BY (id = ?) DESC, (rank IS NULL), rank ASC, word ASC
+      LIMIT ?
+    ''', [folded, folded, folded, limit]);
+    return rows.map(WordCard.fromDb).toList();
   }
 }

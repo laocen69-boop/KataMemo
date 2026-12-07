@@ -1,12 +1,3 @@
-/// AI 助手互动练习卡解析器（纯 Dart，零 IO / UI 依赖）。
-///
-/// 约定格式：
-/// ```
-/// :::quiz
-/// {"question":"...","options":["A...","B...","C..."],"answer":0,"explanation":"...","word_id":"..."}
-/// :::
-/// ```
-/// 任何格式错误、流式半截未闭合或索引越界都无损回退为普通 Markdown 文本，绝不丢内容或抛异常。
 library;
 
 import 'dart:convert';
@@ -44,7 +35,6 @@ final class AiQuizSegment extends AiChatSegment {
 final RegExp _reOpenQuiz = RegExp(r'^:::quiz\s*$', multiLine: true);
 final RegExp _reCloseQuiz = RegExp(r'^:::\s*$', multiLine: true);
 
-/// 解析 AI 回复文本为「普通 Markdown / 互动练习卡」分段序列。
 List<AiChatSegment> parseAiChatSegments(String raw) {
   if (!raw.contains(':::quiz')) return [AiTextSegment(raw)];
 
@@ -63,7 +53,7 @@ List<AiChatSegment> parseAiChatSegments(String raw) {
     final bodyStart = cursor + openMatch.end;
     final closeMatch = _reCloseQuiz.firstMatch(raw.substring(bodyStart));
     if (closeMatch == null) {
-      // 流式输出尚未闭合：整段按普通文本保留
+
       final rest = raw.substring(cursor);
       if (rest.trim().isNotEmpty) segments.add(AiTextSegment(rest));
       break;
@@ -82,7 +72,7 @@ List<AiChatSegment> parseAiChatSegments(String raw) {
     if (items.isNotEmpty) {
       segments.add(AiQuizSegment(items));
     } else {
-      // 格式不合法时无损回退原文本
+
       segments.add(AiTextSegment(raw.substring(openStart, closeEnd)));
     }
     cursor = closeEnd;
@@ -140,7 +130,7 @@ int? _parseAnswerIndex(Object? raw, int optionCount) {
     final s = raw.trim().toUpperCase();
     idx = int.tryParse(s);
     if (idx == null && s.length == 1) {
-      final code = s.codeUnitAt(0) - 65; // 'A'..'F' -> 0..5
+      final code = s.codeUnitAt(0) - 65;
       if (code >= 0 && code < optionCount) idx = code;
     }
   }

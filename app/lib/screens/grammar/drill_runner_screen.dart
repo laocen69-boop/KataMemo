@@ -9,6 +9,7 @@ import '../../activity_log.dart' show logGrammarWrong;
 import '../../app_state.dart';
 import '../../grammar/grammar_models.dart';
 import '../../theme/k_colors.dart';
+import 'grammar_page_screen.dart' show openGrammarPage;
 
 class DrillRunnerScreen extends StatefulWidget {
   const DrillRunnerScreen({super.key, required this.drills, this.title = '练习'});
@@ -28,6 +29,7 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
   int? _picked;
 
   int _right = 0;
+  final List<GQuiz> _wrong = [];
   bool _finished = false;
 
   late final AnimationController _shakeCtl;
@@ -61,7 +63,11 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
     final ok = j == d.ans;
     setState(() {
       _picked = j;
-      if (ok) _right++;
+      if (ok) {
+        _right++;
+      } else {
+        _wrong.add(d);
+      }
     });
 
     if (!ok && mounted && !MediaQuery.disableAnimationsOf(context)) {
@@ -314,40 +320,88 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
     );
   }
 
-  List<Widget> _summary(BuildContext context) => [
-        const SizedBox(height: 30),
-        Center(
-          child: Column(
-            children: [
-              Icon(Icons.check_circle_outline, size: 34, color: context.k.brand),
-              const SizedBox(height: 10),
-              Text('本组答完',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: context.k.text)),
-              const SizedBox(height: 4),
-              Text('答对 $_right / ${widget.drills.length} 题',
-                  style: TextStyle(fontSize: 13, color: context.k.t2)),
-              const SizedBox(height: 4),
-              Text('练习不计入学习进度，也不占今日卡量',
-                  style: TextStyle(fontSize: 11.5, color: context.k.nT3)),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 44,
-                width: 180,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: context.k.brand,
-                      foregroundColor: context.k.onbrand),
-                  child: const Text('完成',
-                      style: TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w600)),
-                ),
+  List<Widget> _summary(BuildContext context) {
+    final repo = context.read<AppState>().grammar;
+    final wrongPages = <String>{
+      for (final w in _wrong) w.page,
+    };
+    return [
+      const SizedBox(height: 30),
+      Center(
+        child: Column(
+          children: [
+            Icon(Icons.check_circle_outline, size: 34, color: context.k.brand),
+            const SizedBox(height: 10),
+            Text('本组答完',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: context.k.text)),
+            const SizedBox(height: 4),
+            Text('答对 $_right / ${widget.drills.length} 题',
+                style: TextStyle(fontSize: 13, color: context.k.t2)),
+            const SizedBox(height: 4),
+            Text('练习不计入学习进度，也不占今日卡量',
+                style: TextStyle(fontSize: 11.5, color: context.k.nT3)),
+            if (wrongPages.isNotEmpty && repo.ready) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final pid in wrongPages)
+                    if (repo.pageById[pid] != null)
+                      ActionChip(
+                        label: Text(
+                          '回看：${repo.pageById[pid]!.title}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () => openGrammarPage(context, repo, pid),
+                      ),
+                ],
               ),
             ],
-          ),
+            const SizedBox(height: 16),
+            if (_wrong.isNotEmpty) ...[
+              SizedBox(
+                height: 42,
+                width: 200,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => DrillRunnerScreen(
+                          title: '${widget.title} · 错题重练',
+                          drills: List<GQuiz>.from(_wrong),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.replay_rounded, size: 17),
+                  label: Text('重练错题（${_wrong.length} 题）',
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            SizedBox(
+              height: 44,
+              width: 200,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                style: FilledButton.styleFrom(
+                    backgroundColor: context.k.brand,
+                    foregroundColor: context.k.onbrand),
+                child: const Text('完成',
+                    style: TextStyle(
+                        fontSize: 13.5, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
         ),
-      ];
+      ),
+    ];
+  }
 }

@@ -63,7 +63,7 @@ void main() {
     expect(find.text('精读库'), findsOneWidget);
     expect(find.text('自由粘贴'), findsOneWidget);
     expect(find.text('最近阅读'), findsOneWidget);
-    expect(find.text('Pagi di Pasar Tradisional'), findsOneWidget);
+    expect(find.text('Malin Kundang yang Durhaka'), findsOneWidget);
 
     await tester.tap(find.text('自由粘贴'));
     await tester.pumpAndSettle();
@@ -72,6 +72,10 @@ void main() {
 
     await tester.tap(find.text('精读库'));
     await tester.pumpAndSettle();
+
+    await tester.tap(find.text('实用场景 12'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagi di Pasar Tradisional'), findsOneWidget);
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Pagi di Pasar Tradisional'));
@@ -84,7 +88,7 @@ void main() {
     expect(find.text('生词'), findsOneWidget);
     expect(find.text('纯净'), findsOneWidget);
     expect(find.text('译文'), findsOneWidget);
-    expect(find.text('AI 精讲本段'), findsWidgets);
+    expect(find.byTooltip('AI 精讲本段'), findsWidgets);
 
     await tester.tap(find.text('译文'));
     await tester.pump();
@@ -103,12 +107,20 @@ void main() {
     final fontSize = await tester.runAsync(
       () => app.db.metaGet('reader_font_size_v1'),
     );
-    expect(fontSize, '18.5');
+    expect(fontSize, '16.2');
     final histJson = await tester.runAsync(
       () => app.db.metaGet('reader_history_v1'),
     );
     expect(histJson, isNotNull);
     expect(histJson, contains('Pagi di Pasar Tradisional'));
+
+    expect(find.text('A+'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reader-header-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('A+'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reader-header-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('A+'), findsOneWidget);
 
     await tester.tap(find.byTooltip('返回阅读列表'));
     await tester.pumpAndSettle();
@@ -123,6 +135,33 @@ void main() {
     });
     await tester.pump();
     expect(find.text('还没有阅读记录'), findsOneWidget);
+
+    await tester.runAsync(() => app.db.close());
+  });
+
+  testWidgets('文末快速收生词：勾选前 N 高频词并跳转到清单待确认', (tester) async {
+    final app = (await tester.runAsync(() => makeApp()))!;
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+        value: app,
+        child: const MaterialApp(
+          home: TextReaderScreen(
+            initialText: 'Pagi ini cuaca cerah.',
+          ),
+        ),
+      ));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('reader.quickCollectCard')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reader.quickCollectTop5')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('reader.quickCollectTop5')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('加入记忆（已选 2 个）'), findsOneWidget);
 
     await tester.runAsync(() => app.db.close());
   });

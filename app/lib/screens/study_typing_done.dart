@@ -19,19 +19,28 @@ extension _StudyTypingDone on _StudyScreenState {
       await _rate(Fsrs.ratingKnow);
       return;
     }
-    _setState(() => _typeCorrect = false);
+    _setState(() {
+      _typeCorrect = false;
+      _typeGaveUp = false;
+    });
     _autoPlayCard(card);
   }
 
   void _peekTyping(WordCard card) {
     if (_spellQ(card) == null || _busy || _typeCorrect != null) return;
-    _setState(() => _typeCorrect = false);
+    _setState(() {
+      _typeCorrect = false;
+      _typeGaveUp = true;
+    });
     _autoPlayCard(card);
   }
 
   Future<void> _continueAfterReveal() async {
     if (_busy || _typeCorrect != false) return;
-    _setState(() => _typeCorrect = null);
+    _setState(() {
+      _typeCorrect = null;
+      _typeGaveUp = false;
+    });
     _typeCtl.clear();
     await _rate(Fsrs.ratingForget);
   }
@@ -62,7 +71,10 @@ extension _StudyTypingDone on _StudyScreenState {
                 const Icon(Icons.cancel, size: 18, color: kRatingForget),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('没拼对 · 正确答案：${q.answer}',
+                  child: Text(
+                      _typeGaveUp
+                          ? '正确答案：${q.answer}'
+                          : '没拼对 · 正确答案：${q.answer}',
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -522,16 +534,18 @@ extension _StudyTypingDone on _StudyScreenState {
                       ),
                       Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
                     ],
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                    if (!(c.zero || c.quotaOut)) ...[
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () => showQuotaDialog(context, app),
+                        child: Text('调整卡量',
+                            style: TextStyle(fontSize: 12.5, color: k.t3)),
                       ),
-                      onPressed: () => showQuotaDialog(context, app),
-                      child: Text('调整卡量',
-                          style: TextStyle(fontSize: 12.5, color: k.t3)),
-                    ),
-                    Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
+                      Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
+                    ],
                     TextButton(
                       style: TextButton.styleFrom(
                         minimumSize: const Size(0, 36),

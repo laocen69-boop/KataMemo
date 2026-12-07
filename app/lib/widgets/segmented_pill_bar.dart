@@ -66,7 +66,7 @@ class SegmentedPillBar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i == activeIndex
                           ? context.k.surface
-                          : Colors.transparent,
+                          : context.k.surface.withValues(alpha: 0),
                       borderRadius: BorderRadius.circular(compact ? 8 : 9),
                       boxShadow: i == activeIndex && isLight
                           ? [

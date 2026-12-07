@@ -1,7 +1,7 @@
-/// 原创分级印尼语精读短文库（12 篇，EYD V 规范，带中印对照译文）。
-///
-/// 100% 原创教学语料，零外部版权风险，支持离线与网页端零外跳对照精读。
 library;
+
+part 'reader_folklore.dart';
+part 'reader_chapters.dart';
 
 enum ReadingLevel {
   beginner('初级'),
@@ -12,28 +12,76 @@ enum ReadingLevel {
   const ReadingLevel(this.label);
 }
 
+enum ArticleCategory {
+  folklore('神话寓言'),
+  daily('实用场景');
+
+  final String label;
+  const ArticleCategory(this.label);
+}
+
+class ArticleChapter {
+  final String title;
+  final String titleZh;
+  final List<String> paragraphs;
+  final List<String> translations;
+
+  const ArticleChapter({
+    required this.title,
+    required this.titleZh,
+    required this.paragraphs,
+    required this.translations,
+  });
+}
+
 class BuiltInArticle {
   final String id;
   final String title;
   final String titleZh;
   final ReadingLevel level;
+  final ArticleCategory category;
   final String topic;
+  final String? region;
   final List<String> paragraphs;
   final List<String> translations;
+  final List<ArticleChapter> chapters;
+  final List<String> characters;
   final String tip;
+  final String? culturalNote;
+  final String? historicalNote;
+  final String? moral;
+  final List<String> keyExpressions;
 
   const BuiltInArticle({
     required this.id,
     required this.title,
     required this.titleZh,
     required this.level,
+    this.category = ArticleCategory.daily,
     required this.topic,
-    required this.paragraphs,
-    required this.translations,
+    this.region,
+    this.paragraphs = const [],
+    this.translations = const [],
+    this.chapters = const [],
+    this.characters = const [],
     required this.tip,
+    this.culturalNote,
+    this.historicalNote,
+    this.moral,
+    this.keyExpressions = const [],
   });
 
-  String get fullText => paragraphs.join('\n\n');
+  bool get isMultiChapter => chapters.isNotEmpty;
+
+  String get fullText => chapters.isNotEmpty
+      ? [for (final c in chapters) c.paragraphs.join('\n\n')].join('\n\n')
+      : paragraphs.join('\n\n');
+
+  int get totalWordEst => fullText
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .length;
 }
 
 BuiltInArticle? builtInArticleById(String? id) {
@@ -44,8 +92,19 @@ BuiltInArticle? builtInArticleById(String? id) {
   return null;
 }
 
-const List<BuiltInArticle> kBuiltInArticles = [
-  // ---- 初级（4 篇）----
+final Set<String> _chapterIds = {
+  for (final c in kChapterFolkloreArticles) c.id,
+};
+
+final List<BuiltInArticle> kBuiltInArticles = [
+  ...kChapterFolkloreArticles,
+  for (final f in kFolkloreArticles)
+    if (!_chapterIds.contains(f.id)) f,
+  ..._kDailyArticles,
+];
+
+const List<BuiltInArticle> _kDailyArticles = [
+
   BuiltInArticle(
     id: 'beg-market',
     title: 'Pagi di Pasar Tradisional',
@@ -111,7 +170,6 @@ const List<BuiltInArticle> kBuiltInArticles = [
     tip: 'anak-anak 用连字符复叠表示「孩子们」；「一阵小雨后」可用 setelah hujan turun sebentar。',
   ),
 
-  // ---- 中级（4 篇）----
   BuiltInArticle(
     id: 'mid-campus',
     title: 'Belajar Kelompok di Perpustakaan',
@@ -177,7 +235,6 @@ const List<BuiltInArticle> kBuiltInArticles = [
     tip: '前缀 antar-（跨……、……之间）连写，如 antardivisi（跨部门）、antarnegara（国与国之间）。',
   ),
 
-  // ---- 进阶（4 篇）----
   BuiltInArticle(
     id: 'adv-asean',
     title: 'Kerja Sama Ekonomi Asia Tenggara',

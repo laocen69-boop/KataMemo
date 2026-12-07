@@ -429,21 +429,35 @@ class _DictScreenState extends State<DictScreen> {
         ],
       ),
       body: Column(children: [
+        if (_busy) const LinearProgressIndicator(minHeight: 3),
         _consentCard(context),
         Expanded(
           child: rows == null
           ? const Center(child: CircularProgressIndicator())
           : rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    '还没有导入词典。\n\n'
-                    '支持 CSV、TSV、JSON 文件（例如老师整理的词表）。'
-                    '导入的内容只保存在本机，用于「问 AI」时参考，不会改动学习词库。\n\n'
-                    '⚠️ 只导入你自己拥有、或已获得授权的文件。第三方词典通常受版权保护，'
-                    '导入后请仅供自己使用，不要外传或公开分享。\n\n'
-                    '点右上角「导入」开始。',
-                    style: TextStyle(fontSize: 14, height: 1.5, color: k.t3),
+              ? Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '还没有导入词典。\n\n'
+                          '支持 CSV、TSV、JSON 文件（例如老师整理的词表）。'
+                          '导入的内容只保存在本机，用于「问 AI」时参考，不会改动学习词库。\n\n'
+                          '⚠️ 只导入你自己拥有、或已获得授权的文件。第三方词典通常受版权保护，'
+                          '导入后请仅供自己使用，不要外传或公开分享。',
+                          style:
+                              TextStyle(fontSize: 14, height: 1.5, color: k.t3),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: _busy ? null : _import,
+                          icon: const Icon(Icons.upload_file_outlined, size: 18),
+                          label: const Text('导入本地词典'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : ListView.separated(

@@ -75,7 +75,7 @@
    "id": "t6",
    "name": "较少用",
    "parent": null,
-   "count": 5928,
+   "count": 5929,
    "filter": {
     "tier": [
      "t6"
@@ -103,7 +103,7 @@
    "id": "nofreq",
    "name": "词频未知",
    "parent": null,
-   "count": 31094,
+   "count": 31101,
    "filter": {
     "noFreq": true
    },
@@ -264,16 +264,16 @@
    "id": "all",
    "name": "全部词汇",
    "parent": null,
-   "count": 96883,
+   "count": 96891,
    "filter": {},
-   "desc": "完整词库 96,883 词",
+   "desc": "完整词库 96,891 词",
    "group": "其他"
   },
   {
    "id": "cls_n",
    "name": "名词",
    "parent": "cls",
-   "count": 18595,
+   "count": 18598,
    "filter": {
     "wordClass": [
      "n"
@@ -618,7 +618,7 @@
    "id": "cls_v",
    "name": "动词",
    "parent": "cls",
-   "count": 13065,
+   "count": 13069,
    "filter": {
     "wordClass": [
      "v"
@@ -707,7 +707,7 @@
    "id": "cls_a",
    "name": "形容词",
    "parent": "cls",
-   "count": 3514,
+   "count": 3515,
    "filter": {
     "wordClass": [
      "a"
@@ -2213,7 +2213,7 @@
    "id": "top_家庭人际",
    "name": "家庭人际",
    "parent": "top",
-   "count": 826,
+   "count": 827,
    "filter": {
     "topicsAny": [
      "家庭人际"

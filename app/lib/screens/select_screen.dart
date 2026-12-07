@@ -1269,30 +1269,30 @@ class _SelectScreenState extends State<SelectScreen> {
             id: 'core.books',
             child: Padding(
               padding: const EdgeInsets.only(top: 18, left: 2, right: 2),
-            child: Row(
-              children: [
-                Container(
-                  width: 3,
-                  height: 16,
-                  decoration: BoxDecoration(
-                      color: context.k.brand,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-                const SizedBox(width: 8),
-                Text('全部词库',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: context.k.text)),
-                if (!_swipeTipOff) ...[
-                  const Spacer(),
+              child: Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: 16,
+                    decoration: BoxDecoration(
+                        color: context.k.brand,
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('全部词库',
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: context.k.text)),
+                  if (!_swipeTipOff) ...[
+                    const Spacer(),
 
-                  SwipeTargetHint(
-                      compact: true, onDismiss: app.dismissSwipeTargetTip),
+                    SwipeTargetHint(
+                        compact: true, onDismiss: app.dismissSwipeTargetTip),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           ),
 
           for (var si = 0; si < segs.length; si++) ...[
@@ -1622,7 +1622,7 @@ class _SelectScreenState extends State<SelectScreen> {
               const SizedBox(height: 10),
 
               if (inMemory == 0)
-                Text('还没有加入记忆的单词：点进下面的词库，用每行末尾的「＋」挑几个',
+                Text('还没有加入记忆的单词：点进下面的词库，点底部「顺选」一键挑满今日卡量，或点行首圆圈勾选',
                     style: TextStyle(fontSize: 12, color: context.k.t3))
               else
                 Wrap(
@@ -1709,6 +1709,7 @@ class _SelectScreenState extends State<SelectScreen> {
 
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => WordListScreen(book: t1)));
+              if (mounted) await _load();
             },
             behavior: HitTestBehavior.opaque,
             child: Padding(

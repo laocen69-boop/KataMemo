@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../ai_chat.dart';
 import '../ai_search.dart';
+import '../ai_tts.dart';
 import '../app_state.dart';
 import '../open_url.dart';
 import '../theme/k_colors.dart';
@@ -31,7 +32,10 @@ class _Draft {
   final TextEditingController key, model, base;
   _Draft(AiConfig c)
       : key = TextEditingController(text: c.apiKey),
-        model = TextEditingController(text: c.model),
+        model = TextEditingController(
+            text: c.model.trim().isEmpty && c.provider.id != 'custom'
+                ? c.provider.modelHint
+                : c.model),
         base = TextEditingController(text: c.baseOverride);
   void dispose() {
     key.dispose();
@@ -71,6 +75,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
   bool _showTtsKey = false;
   bool _showAdvancedParams = false;
   bool _showSpeechExt = false;
+  final AiTtsPlayer _ttsTest = AiTtsPlayer();
 
   final Map<String, TextEditingController> _searchKeys = {};
   TextEditingController _searchKeyCtl(String id) => _searchKeys.putIfAbsent(
@@ -100,6 +105,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
 
   @override
   void dispose() {
+    _ttsTest.dispose();
     _tabs.dispose();
     for (final d in _drafts.values) {
       d.dispose();
@@ -206,6 +212,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
     final id = _editing;
     final cfg = _draftConfig(id);
     setState(() => _testing = true);
+    final wasReady = app.aiReady;
 
     await _save(select: false);
     final r = await aiTestConnection(cfg);
@@ -221,6 +228,11 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
             model: cfg.model.trim(),
             latencyMs: r.latencyMs));
     if (!mounted) return;
+    if (r.ok && !wasReady) {
+      await _save(select: true);
+      if (!mounted) return;
+      _snack('验证通过，已自动启用 ${cfg.provider.name}');
+    }
     setState(() {
       _testing = false;
       _results[id] = r;
@@ -928,6 +940,39 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
     );
   }
 
+  Future<void> _enableDeepSeekSpeech(AppState app, String voice) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _ttsDraft.enabled = true;
+      _ttsDraft.expanded = true;
+      _ttsDraft.endpoint.text = 'https://api.deepseek.com/v1/tools/tts';
+      _ttsDraft.model.text = voice;
+      _asrDraft.enabled = true;
+      _asrDraft.expanded = true;
+      _asrDraft.endpoint.text = 'https://api.deepseek.com/v1/tools/asr';
+      _asrDraft.model.text = 'deepseek-asr';
+    });
+    await app.saveAiSpeech(
+      isAsr: false,
+      enabled: true,
+      endpoint: _ttsDraft.endpoint.text,
+      model: _ttsDraft.model.text,
+      apiKey: _ttsDraft.key.text,
+    );
+    await app.saveAiSpeech(
+      isAsr: true,
+      enabled: true,
+      endpoint: _asrDraft.endpoint.text,
+      model: _asrDraft.model.text,
+      apiKey: _asrDraft.key.text,
+    );
+    if (!mounted) return;
+    final hasDsKey = app.aiConfigFor('deepseek').apiKey.trim().isNotEmpty;
+    _snack(hasDsKey
+        ? '已开启 DeepSeek 语音（$voice + ASR，自动复用 DeepSeek Key）'
+        : '已填入 DeepSeek 语音配置；请先在上方填入 DeepSeek API Key');
+  }
+
   Widget _speechCard(BuildContext context, AppState app) {
     final k = context.k;
     return _card(
@@ -938,9 +983,62 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '语音识别（ASR）与语音合成（TTS）暂未内置默认通道，这里保留自定义接入入口。'
-              '开启并填写接口地址或模型名后，AI 对话页会显示对应按钮。',
+              '支持 DeepSeek 官方语音接口（/v1/tools/tts 与 /v1/tools/asr，直接复用 DeepSeek Key）及 OpenAI 兼容语音服务。',
               style: TextStyle(fontSize: 12, height: 1.5, color: k.t3),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: k.tint.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '一键启用 DeepSeek 官方语音（复用 DeepSeek Key）',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: k.deep,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final voice in const [
+                        ('stella', 'stella（女声 · 推荐）'),
+                        ('tide', 'tide（男声）'),
+                      ])
+                        GestureDetector(
+                          key: ValueKey('ai.speech.ds.${voice.$1}'),
+                          onTap: () => _enableDeepSeekSpeech(app, voice.$1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: k.surface,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: k.brand.withValues(alpha: 0.45)),
+                            ),
+                            child: Text(
+                              '启用 ${voice.$2}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: k.deep,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             _speechSection(
@@ -1143,6 +1241,39 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                 ),
               ),
               const Spacer(),
+              if (!isAsr) ...[
+                OutlinedButton.icon(
+                  key: const ValueKey('ai.tts.test'),
+                  onPressed: () async {
+                    final dsKey = app.aiConfigFor('deepseek').apiKey.trim();
+                    final fallback = draft.endpoint.text.contains('deepseek.com') &&
+                            dsKey.isNotEmpty
+                        ? dsKey
+                        : app.aiConfig.apiKey.trim();
+                    final err = await _ttsTest.toggleSpeak(
+                      key: 'settings-test',
+                      rawText:
+                          'Selamat pagi! Mari kita belajar bahasa Indonesia.',
+                      config: AiSpeechConfig(
+                        enabled: true,
+                        endpoint: draft.endpoint.text,
+                        model: draft.model.text,
+                        apiKey: draft.key.text,
+                      ),
+                      fallbackApiKey: fallback,
+                    );
+                    if (!mounted) return;
+                    if (err != null) {
+                      _snack(err);
+                    } else {
+                      _snack('正在试听印尼语语音…');
+                    }
+                  },
+                  icon: const Icon(Icons.volume_up_outlined, size: 16),
+                  label: const Text('试听'),
+                ),
+                const SizedBox(width: 8),
+              ],
               FilledButton(
                 key: ValueKey('ai.$tag.save'),
                 onPressed: () => save(enabledOverride: true),

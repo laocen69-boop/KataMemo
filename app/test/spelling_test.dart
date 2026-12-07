@@ -301,7 +301,7 @@ void main() {
     await pumpStudy(tester, app);
 
     await tapAndSettle(tester, find.byKey(const Key('spell-give-up')));
-    expect(find.textContaining('没拼对'), findsOneWidget);
+    expect(find.textContaining('正确答案：menulis'), findsOneWidget);
     expect(clozePlain(tester, 'cloze-0'), contains('menulis'));
     await tapAndSettle(tester, find.byKey(const Key('spell-verify')));
     final h = (await tester.runAsync(() => app.db.cardHistory('tulis')))!;

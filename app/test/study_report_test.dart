@@ -19,12 +19,12 @@ void main() {
         '2026-11-28': (easy: 2, know: 10, fuzzy: 1, forget: 0),
         '2026-11-26': (easy: 0, know: 5, fuzzy: 0, forget: 0),
         '2026-11-15': (easy: 1, know: 0, fuzzy: 0, forget: 0),
-        '2026-11-14': (easy: 5, know: 5, fuzzy: 0, forget: 0), // 15 天前，不计入
+        '2026-11-14': (easy: 5, know: 5, fuzzy: 0, forget: 0),
       };
       final active = computeLast14DaysActive(daily, now: now);
       expect(active.length, 14);
-      expect(active.first, isTrue); // 2026-11-15
-      expect(active.last, isTrue); // 2026-11-28
+      expect(active.first, isTrue);
+      expect(active.last, isTrue);
       expect(active.where((e) => e).length, 3);
     });
 

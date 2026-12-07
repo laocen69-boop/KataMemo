@@ -100,27 +100,62 @@ Uri? resolveAiTtsUri(String endpoint) {
   return uri.replace(path: '$path/audio/speech');
 }
 
-/// 构造 OpenAI 兼容 `/audio/speech` 请求体。
+bool isDeepSeekTtsUri(Uri uri) =>
+    uri.host.contains('deepseek.com') || uri.path.endsWith('/tools/tts');
+
 Map<String, Object?> buildAiTtsPayload(
   AiSpeechConfig cfg,
   String text, {
   double speed = 1.0,
-}) =>
-    {
-      'model': cfg.model.trim().isNotEmpty ? cfg.model.trim() : 'tts-1',
-      'input': text,
-      'voice': 'alloy',
-      'response_format': 'mp3',
-      'speed': speed.clamp(0.5, 2.0),
+  Uri? uri,
+}) {
+  final raw = cfg.model.trim();
+  if (uri != null && isDeepSeekTtsUri(uri)) {
+    final lower = raw.toLowerCase();
+    final voiceId = lower.contains('tide') ? 'tide' : 'stella';
+    return {
+      'text': text,
+      'voice_id': voiceId,
+      'format': 'wav',
     };
+  }
+  var model = 'tts-1';
+  var voice = 'alloy';
+  if (raw.contains('|')) {
+    final parts = raw.split('|');
+    if (parts[0].trim().isNotEmpty) model = parts[0].trim();
+    if (parts.length > 1 && parts[1].trim().isNotEmpty) {
+      voice = parts[1].trim();
+    }
+  } else if (raw.isNotEmpty) {
+    final lower = raw.toLowerCase();
+    if (lower.startsWith('tts') ||
+        lower.contains('speech') ||
+        lower.contains('-')) {
+      model = raw;
+    } else {
+      voice = raw;
+    }
+  }
+  return {
+    'model': model,
+    'input': text,
+    'voice': voice,
+    'response_format': 'mp3',
+    'speed': speed.clamp(0.5, 2.0),
+  };
+}
 
-/// AI 回复印尼语朗读播放器（支持 1.0× / 0.75× 语速与单活停止）。
+/// AI 回复印尼语朗读播放器（支持 1.0× / 0.75× 语速、单活停止与内存音频缓存）。
 class AiTtsPlayer extends ChangeNotifier {
+  static const int _maxCacheEntries = 12;
+
   AudioPlayer? _player;
   bool _loading = false;
   bool _playing = false;
   String? _activeKey;
   double _speed = 1.0;
+  final Map<String, Uint8List> _audioCache = {};
 
   bool get loading => _loading;
   bool get playing => _playing;
@@ -156,11 +191,11 @@ class AiTtsPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 播放或停止指定气泡的印尼语正文；返回错误提示（成功为 null）。
   Future<String?> toggleSpeak({
     required String key,
     required String rawText,
     required AiSpeechConfig config,
+    String? fallbackApiKey,
     double? speed,
   }) async {
     final targetSpeed = speed ?? _speed;
@@ -178,22 +213,44 @@ class AiTtsPlayer extends ChangeNotifier {
       return '请先在 AI 设置里填写有效的 HTTPS 语音接口地址';
     }
 
+    final isDs = isDeepSeekTtsUri(uri);
+    final cacheKey =
+        '${uri.toString()}|${config.model.trim()}|${isDs ? '1.0' : targetSpeed.toStringAsFixed(2)}|$text';
+    final cached = _audioCache.remove(cacheKey);
+    if (cached != null) {
+      _audioCache[cacheKey] = cached;
+      await stop();
+      _activeKey = key;
+      _playing = true;
+      _speed = targetSpeed;
+      notifyListeners();
+      final player = _ensurePlayer();
+      await player.play(
+        BytesSource(cached, mimeType: isDs ? 'audio/wav' : 'audio/mpeg'),
+      );
+      return null;
+    }
+
     await stop();
     _activeKey = key;
     _loading = true;
     _speed = targetSpeed;
     notifyListeners();
 
+    final apiKey = config.apiKey.trim().isNotEmpty
+        ? config.apiKey.trim()
+        : (fallbackApiKey ?? '').trim();
+
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final req = await client.postUrl(uri);
       req.followRedirects = false;
       req.headers.contentType = ContentType.json;
-      final apiKey = config.apiKey.trim();
       if (apiKey.isNotEmpty) {
         req.headers.set('Authorization', 'Bearer $apiKey');
       }
-      req.write(jsonEncode(buildAiTtsPayload(config, text, speed: targetSpeed)));
+      req.write(jsonEncode(
+          buildAiTtsPayload(config, text, speed: targetSpeed, uri: uri)));
       final resp = await req.close();
       final bytes = await resp.fold<List<int>>(<int>[], (a, b) => a..addAll(b));
 
@@ -209,15 +266,23 @@ class AiTtsPlayer extends ChangeNotifier {
         return '语音接口返回了空音频';
       }
 
+      final data = Uint8List.fromList(bytes);
+      _audioCache[cacheKey] = data;
+      if (_audioCache.length > _maxCacheEntries) {
+        _audioCache.remove(_audioCache.keys.first);
+      }
+
       _loading = false;
       _playing = true;
       notifyListeners();
 
       final player = _ensurePlayer();
-      await player.play(BytesSource(Uint8List.fromList(bytes)));
+      await player.play(
+        BytesSource(data, mimeType: isDs ? 'audio/wav' : 'audio/mpeg'),
+      );
       return null;
     } catch (e) {
-      final clean = redactKey('$e', config.apiKey.trim());
+      final clean = redactKey('$e', apiKey);
       await stop();
       return '朗读出错：$clean';
     } finally {

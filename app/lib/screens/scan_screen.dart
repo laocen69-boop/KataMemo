@@ -1,5 +1,7 @@
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, PlatformException;
@@ -46,6 +48,7 @@ class _ScanScreenState extends State<ScanScreen> {
   Set<String> _planned = const {};
 
   String _filter = 'all';
+  final Set<String> _createdMisses = {};
 
   bool _enrolledOf(WordCard w) =>
       wordEnrolled(w.id, w.enabled, planned: _planned, levels: _levels);
@@ -84,8 +87,12 @@ class _ScanScreenState extends State<ScanScreen> {
       if (!mounted) return;
       await _loadMeta(outcome);
       if (!mounted) return;
+      final hasNew = outcome.matched
+          .any((m) => m.card.enabled && !_enrolledOf(m.card));
       setState(() {
         _outcome = outcome;
+        _createdMisses.clear();
+        _filter = hasNew ? 'new' : 'all';
         _phase = _Phase.done;
       });
     } on PlatformException catch (e) {
@@ -500,16 +507,52 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
       );
 
-  Widget _filterBar(ScanOutcome o) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-        child: Row(
-          children: [
-            _chip('all', '全部 ${o.matched.length}'),
-            const SizedBox(width: 7),
-            _chip('new', '未加入'),
-          ],
-        ),
-      );
+  Widget _filterBar(ScanOutcome o) {
+    final quota = context.select<AppState, int>((a) => a.dailyQuota);
+    final newCount =
+        o.matched.where((m) => m.card.enabled && !_enrolledOf(m.card)).length;
+    final visible = [
+      for (final m in o.matched)
+        if (_filter == 'all' || (m.card.enabled && !_enrolledOf(m.card)))
+          m,
+    ];
+    final joinable = [
+      for (final m in visible)
+        if (m.card.enabled && !_enrolledOf(m.card)) m.card.id,
+    ];
+    final cap = quota <= 0 ? 0 : math.min(joinable.length, quota);
+    final allPicked = cap > 0 && _sel.length >= cap;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      child: Row(
+        children: [
+          _chip('all', '全部 ${o.matched.length}'),
+          const SizedBox(width: 7),
+          _chip('new', '未加入 $newCount'),
+          const Spacer(),
+          if (joinable.isNotEmpty && quota > 0)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  if (allPicked) {
+                    _sel.clear();
+                  } else {
+                    _sel
+                      ..clear()
+                      ..addAll(joinable.take(quota));
+                  }
+                });
+              },
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(allPicked ? '清空勾选' : '全选未加入'),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _chip(String value, String label) {
     final on = _filter == value;
@@ -591,15 +634,26 @@ class _ScanScreenState extends State<ScanScreen> {
       subtitle: m.zh.isEmpty
           ? null
           : Text(
-              '${m.weakZh ? '（下一行猜测）' : ''}$m.zh',
+              '${m.weakZh ? '（下一行猜测）' : ''}${m.zh}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12.5, color: context.k.nT2)),
-      trailing: TextButton(
-        onPressed: () => openUserWordForm(context,
-            initialWord: m.form, initialZh: m.weakZh ? '' : m.zh),
-        child: const Text('建卡'),
-      ),
+      trailing: _createdMisses.contains(m.form)
+          ? Text('已建卡',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: context.k.deep))
+          : TextButton(
+              onPressed: () async {
+                final created = await openUserWordForm(context,
+                    initialWord: m.form, initialZh: m.weakZh ? '' : m.zh);
+                if (created == true && mounted) {
+                  setState(() => _createdMisses.add(m.form));
+                }
+              },
+              child: const Text('建卡'),
+            ),
     );
   }
 

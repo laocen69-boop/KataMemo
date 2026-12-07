@@ -238,7 +238,7 @@ void main() {
       '今日任务已全部完成！',
     ];
     final title = find.byWidgetPredicate(
-        (w) => w is Text && titles.contains(w.data) && w.style?.fontSize == 17);
+        (w) => w is Text && titles.contains(w.data) && (w.style?.fontSize == 17 || w.style?.fontSize == 17.5));
     expect(title, findsOneWidget, reason: '答完唯一一张卡后应停在完成页');
     final c = tester.widget<Text>(title).style!.color!;
     final surface = KColors.dark.surface;

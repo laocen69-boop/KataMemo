@@ -12,6 +12,7 @@ import '../platform/io_shim.dart' show Platform;
 import '../theme/k_colors.dart';
 import '../widgets/first_notice.dart';
 import '../widgets/kata_coach_tour.dart';
+import '../widgets/k_polish.dart';
 import '../widgets/web_audio_pill.dart';
 import 'study_screen.dart';
 import 'search_screen.dart';
@@ -227,6 +228,8 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final hideNav = _tab == 0 &&
+        context.select<AppState, bool>((a) => a.studyFocusMode);
 
     return PopScope(
       canPop: false,
@@ -243,7 +246,9 @@ class _HomeShellState extends State<HomeShell> {
               const Positioned.fill(child: WebAudioPackPill()),
             ],
           ),
-          bottomNavigationBar: _FlatNavBar(
+          bottomNavigationBar: hideNav
+              ? null
+              : _FlatNavBar(
             index: _tab,
             taskBadge: _badge,
             items: const [
@@ -274,6 +279,9 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _selectTab(int i) {
+    if (i != 0 && _app.studyFocusMode) {
+      _app.setStudyFocusMode(false);
+    }
     if (i != _tab) {
 
       if (i == 0) {
@@ -343,7 +351,9 @@ class _FlatNavBar extends StatelessWidget {
             for (var i = 0; i < items.length; i++)
               Expanded(
                 child: Builder(builder: (context) {
-                  final tile = InkWell(
+                  final tile = KPressable(
+                    scale: 0.94,
+                    haptic: true,
                     onTap: () => onTap(i),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -406,7 +416,8 @@ class _Badge extends StatelessWidget {
               fontSize: 10.5,
               height: 1.25,
               color: context.k.onbrand,
-              fontWeight: FontWeight.w600)),
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()])),
     );
   }
 }

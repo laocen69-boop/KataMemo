@@ -149,6 +149,9 @@ void main() {
           .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump();
 
+      await tester.tap(find.byKey(const ValueKey('grammar-edit-toggle')));
+      await tester.pump();
+
       expect(find.byKey(const ValueKey('g-edit-0')), findsOneWidget);
       expect(find.byKey(const ValueKey('g-edit-1')), findsNothing);
 

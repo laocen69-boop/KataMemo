@@ -223,6 +223,7 @@ void main() {
     final app = _wApp(repo);
     await _wPump(tester, app,
         GrammarPageScreen(repo: repo, page: repo.pageById['p1']!, dwell: const Duration(seconds: 999)));
+    await _wTap(tester, find.byKey(const ValueKey('grammar-edit-toggle')));
     expect(find.byKey(const ValueKey('g-edit-0')), findsOneWidget);
     await _wTap(tester, find.byKey(const ValueKey('g-edit-0')));
     expect(find.text('保存'), findsOneWidget);
@@ -260,6 +261,7 @@ void main() {
     final app = _wApp(repo);
     await _wPump(tester, app,
         GrammarPageScreen(repo: repo, page: repo.pageById['p1']!, dwell: const Duration(seconds: 999)));
+    await _wTap(tester, find.byKey(const ValueKey('grammar-edit-toggle')));
     await _wTap(tester, find.byKey(const ValueKey('g-more-0')));
     await _wTap(tester, find.text('删除块'));
 

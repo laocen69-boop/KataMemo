@@ -172,6 +172,16 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => app.setShowIntervals(!app.showIntervals),
               ),
               _Row(
+                key: const ValueKey('settings.row.极简二档评分'),
+                title: '极简二档评分',
+                subtitle: '评分只留「记得 / 忘了」两档（默认四档），减少每次纠结',
+                trailing: KSwitch(
+                  value: app.simpleRating,
+                  onChanged: (v) => app.setSimpleRating(v),
+                ),
+                onTap: () => app.setSimpleRating(!app.simpleRating),
+              ),
+              _Row(
                 key: const ValueKey('settings.row.按分类优先显示'),
                 title: '按分类优先显示释义与例句',
                 subtitle: '从专业词库加入记忆或浏览分类时，自动前置相关义项与例句',
@@ -305,6 +315,18 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
                 onTap: () => app.setTelemetryOn(!app.telemetryOn),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.数据备份与换机'),
+                title: '数据备份与换机',
+                subtitle: '导出或导入 JSON 学习数据包，换机 / 重装不丢进度',
+                trailing: Icon(Icons.chevron_right, size: 22, color: k.t3),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          const AlgorithmScreen(scrollToBackup: true)),
+                ),
               ),
               _Row(
                 key: const ValueKey('settings.row.记忆算法'),

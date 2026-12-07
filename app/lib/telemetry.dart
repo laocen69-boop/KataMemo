@@ -69,7 +69,7 @@ class TelemetryService {
       await ping(
         db,
         event: 'study_active',
-        todayCount: today['total'] ?? 0,
+        todayCount: (today['new'] ?? 0) + (today['review'] ?? 0),
         streak: streak,
         learned: learned,
       );

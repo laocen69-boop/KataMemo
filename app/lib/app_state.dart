@@ -84,6 +84,12 @@ class AppState extends ChangeNotifier {
   bool _showIntervals = true;
   bool get showIntervals => _showIntervals;
 
+  bool _simpleRating = false;
+  bool get simpleRating => _simpleRating;
+
+  bool _studyFocusMode = false;
+  bool get studyFocusMode => _studyFocusMode;
+
   bool _reminderOn = true;
   bool get reminderOn => _reminderOn;
 
@@ -280,6 +286,7 @@ class AppState extends ChangeNotifier {
   static const _kThemeMode = 'theme_mode';
   static const _kStudyMode = 'study_mode';
   static const _kIntervals = 'show_intervals';
+  static const _kSimpleRating = 'simple_rating';
   static const _kLibSort = 'library_sort';
   static const _kOnboard = 'onboard_seen';
   static const _kNotice = 'first_notice_seen_v3';
@@ -347,6 +354,8 @@ class AppState extends ChangeNotifier {
     if (sm == 'id2zh' || sm == 'zh2id') _studyMode = sm!;
     final si = await db.metaGet(_kIntervals);
     if (si != null) _showIntervals = si == '1';
+    final sr = await db.metaGet(_kSimpleRating);
+    if (sr != null) _simpleRating = sr == '1';
     final ls = await db.metaGet(_kLibSort);
     if (ls != null && AppDb.kSortModes.contains(ls)) _librarySort = ls;
     final rm = await db.metaGet(_kReminder);
@@ -797,6 +806,19 @@ class AppState extends ChangeNotifier {
   Future<void> setShowIntervals(bool v) async {
     _showIntervals = v;
     await db.metaSet(_kIntervals, v ? '1' : '0');
+    notifyListeners();
+  }
+
+  Future<void> setSimpleRating(bool v) async {
+    if (v == _simpleRating) return;
+    _simpleRating = v;
+    await db.metaSet(_kSimpleRating, v ? '1' : '0');
+    notifyListeners();
+  }
+
+  void setStudyFocusMode(bool v) {
+    if (v == _studyFocusMode) return;
+    _studyFocusMode = v;
     notifyListeners();
   }
 

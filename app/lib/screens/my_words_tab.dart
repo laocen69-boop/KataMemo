@@ -137,8 +137,9 @@ class _MyWordsTabState extends State<MyWordsTab> {
         content: Text(was ? '「${w.word}」已移出记忆' : '「${w.word}」已加入记忆，会占今日卡量')));
   }
 
-  Future<void> _openForm({WordCard? existing}) async {
-    await openUserWordForm(context, existing: existing);
+  Future<void> _openForm({WordCard? existing, String? initialWord}) async {
+    await openUserWordForm(context,
+        existing: existing, initialWord: initialWord);
     if (mounted) await _reload();
   }
 
@@ -466,7 +467,7 @@ class _MyWordsTabState extends State<MyWordsTab> {
                                           '建完加进记忆就能学。\n\n'
                                           '想背库里已经有的词？\n'
                                           '去「词库」页点搜索框右边的「筛选」\n'
-                                          '挑一批，存成词单（在上一个 Tab）。'
+                                          '挑一批，存成词单（在右边「词单」Tab）。'
                                       : '没有匹配「$_query」的自建词。\n\n'
                                           '换个关键词，或者\n'
                                           '直接建一个「$_query」。',
@@ -476,6 +477,15 @@ class _MyWordsTabState extends State<MyWordsTab> {
                                 ),
                               ),
                             ),
+                            if (_query.isNotEmpty)
+                              Center(
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _openForm(initialWord: _query),
+                                  icon: const Icon(Icons.add, size: 17),
+                                  label: Text('新建「$_query」'),
+                                ),
+                              ),
                           ])
                         : ListView.builder(
 
@@ -492,12 +502,15 @@ class _MyWordsTabState extends State<MyWordsTab> {
                                 selected: _selected.contains(w.id),
                                 onTap: _selecting
                                     ? () => _toggleSelect(w.id)
-                                    : () => Navigator.push(
+                                    : () async {
+                                        await Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                               builder: (_) => WordDetailScreen(
                                                   cardId: w.id)),
-                                        ),
+                                        );
+                                        if (mounted) await _reload();
+                                      },
 
                                 onEdit: () => _openForm(existing: w),
                                 onLongPress: () => _enterSelect(w.id),
@@ -522,7 +535,8 @@ class _MyWordsTabState extends State<MyWordsTab> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
           child: GestureDetector(
-            onTap: () => _openForm(),
+            onTap: () =>
+                _openForm(initialWord: _query.isNotEmpty ? _query : null),
             behavior: HitTestBehavior.opaque,
             child: Container(
               height: 46,

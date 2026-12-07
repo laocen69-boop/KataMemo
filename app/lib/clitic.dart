@@ -27,7 +27,6 @@ class CliticParse {
 
   String get host => kCliticHosts[clitic] ?? '';
 
-  /// 是否前附着代词（`ku-` / `kau-`）。
   bool get isProclitic => clitic.endsWith('-');
 
   @override
@@ -35,7 +34,6 @@ class CliticParse {
       isProclitic ? '$form = $clitic + $base' : '$form = $base + $clitic';
 }
 
-/// 拆前附着代词 `ku-` / `kau-`（如 `kubaca` → `ku- + baca`，`kaubaca` → `kau- + baca`）。
 List<CliticParse> procliticParses(String folded) {
   final out = <CliticParse>[];
   for (final clitic in const ['kau-', 'ku-']) {

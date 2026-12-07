@@ -449,7 +449,7 @@ class _AiFloatingBallState extends State<AiFloatingBall> {
   Widget build(BuildContext context) {
     if (!kAiChat) return const SizedBox.shrink();
     final show = context.select<AppState, bool>(
-        (a) => a.ready && a.aiFab && a.aiReady);
+        (a) => a.ready && a.aiFab && a.aiReady && !a.studyFocusMode);
     if (!show) return const SizedBox.shrink();
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return ValueListenableBuilder<int>(

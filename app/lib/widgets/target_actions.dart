@@ -169,29 +169,12 @@ Future<void> showTargetGuide(
                           key: Key('target.preset.${pItem.count}'),
                           label: Text(pItem.label),
                           selected: selectedBatch == pItem.count,
-                          selectedColor: k.tint,
-                          backgroundColor: k.surface,
-                          checkmarkColor: k.deep,
-                          side: BorderSide(
-                            color:
-                                selectedBatch == pItem.count ? k.brand : k.line,
-                          ),
-                          labelStyle: TextStyle(
-                            color:
-                                selectedBatch == pItem.count ? k.deep : k.text,
-                            fontWeight: selectedBatch == pItem.count
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
                           onSelected: (_) =>
                               setSheetState(() => selectedBatch = pItem.count),
                         ),
                       ActionChip(
                         key: const Key('target.customCount'),
-                        avatar: Icon(Icons.tune, size: 16, color: k.deep),
-                        backgroundColor: k.surface,
-                        side: BorderSide(color: k.line),
-                        labelStyle: TextStyle(color: k.text),
+                        avatar: const Icon(Icons.tune, size: 16),
                         label: Text(
                           seenCounts.contains(selectedBatch)
                               ? '自选数量'

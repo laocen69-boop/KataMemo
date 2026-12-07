@@ -1,6 +1,3 @@
-/// 断签温和顺延（Postpone）弹窗组件。
-///
-/// 设置页与学习页积压提示条共用，防止两端逻辑与文案分叉。
 library;
 
 import 'package:flutter/material.dart';
@@ -15,6 +12,7 @@ Future<int?> showPostponeSheet(
 }) async {
   var ratio = 0.5;
   var days = 7;
+  var submitting = false;
 
   return showModalBottomSheet<int>(
     context: context,
@@ -119,21 +117,30 @@ Future<int?> showPostponeSheet(
                       ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
+                if (overdueCount > 0) ...[
+                  Text(
+                    '今日剩余 ${overdueCount - targetCount} 张 · 未来 $days 天约 +${(targetCount / days).ceil()} 张/天',
+                    style: TextStyle(fontSize: 12, color: k.t2),
+                  ),
+                  const SizedBox(height: 8),
+                ] else
+                  const SizedBox(height: 4),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: k.brand,
-                      foregroundColor: Colors.white,
+                      foregroundColor: k.onbrand,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: overdueCount == 0
+                    onPressed: (overdueCount == 0 || submitting)
                         ? null
                         : () async {
+                            setModalState(() => submitting = true);
                             final moved = await app.postponeOverdue(
                                 days: days, ratio: ratio);
                             if (ctx.mounted) Navigator.pop(ctx, moved);

@@ -681103,6 +681103,110 @@
   "nf": 1
  },
  {
+  "id": "lutung",
+  "w": "lutung",
+  "t": "t6",
+  "en": 1,
+  "c": "n",
+  "zh": "黑叶猴；长尾乌叶猴",
+  "au": {
+   "a": "edge/ardi/id-lutung.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "mbok",
+  "w": "mbok",
+  "t": "t6",
+  "en": 1,
+  "c": "n",
+  "zh": "〈爪哇〉大娘；妈妈；对年长女性的称呼",
+  "tp": [
+   "家庭人际"
+  ],
+  "au": {
+   "a": "edge/ardi/id-mbok.ogg"
+  }
+ },
+ {
+  "id": "kasatmata",
+  "w": "kasatmata",
+  "t": "t6",
+  "en": 1,
+  "c": "a",
+  "zh": "肉眼可见的；实在的；具体的",
+  "au": {
+   "a": "edge/ardi/id-kasatmata.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "tertelungkup",
+  "w": "tertelungkup",
+  "t": "t6",
+  "en": 1,
+  "c": "v",
+  "zh": "俯卧；趴倒；倒扣",
+  "au": {
+   "a": "edge/ardi/id-tertelungkup.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "deburan",
+  "w": "deburan",
+  "t": "t6",
+  "en": 1,
+  "c": "n",
+  "zh": "浪涛拍击声；波涛澎湃声",
+  "au": {
+   "a": "edge/ardi/id-deburan.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "bertalu-talu",
+  "w": "bertalu-talu",
+  "t": "t6",
+  "en": 1,
+  "c": "v",
+  "zh": "接连不断地；连绵不绝地",
+  "au": {
+   "a": "edge/ardi/id-bertalu-talu.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "bersahut-sahutan",
+  "w": "bersahut-sahutan",
+  "t": "t6",
+  "en": 1,
+  "c": "v",
+  "zh": "此起彼伏地；互相呼应地",
+  "ex": [
+   {
+    "i": "bersahut-sahutan Suara tawa mereka bersahut-sahutan di ruang tamu.",
+    "z": "他们的笑声在客厅里此起彼伏。"
+   }
+  ],
+  "au": {
+   "a": "edge/ardi/id-bersahut-sahutan.ogg"
+  },
+  "nf": 1
+ },
+ {
+  "id": "menengadahkan",
+  "w": "menengadahkan",
+  "t": "t6",
+  "en": 1,
+  "c": "v",
+  "zh": "仰起（头）；向上举起",
+  "au": {
+   "a": "edge/ardi/id-menengadahkan.ogg"
+  },
+  "nf": 1
+ },
+ {
   "id": "abang-abangan",
   "w": "abang-abangan",
   "t": "derived",

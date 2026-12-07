@@ -96,6 +96,8 @@ class _WordSheetState extends State<WordSheet> {
   bool _loading = true;
   bool _copied = false;
   Timer? _copyTimer;
+  String? _memHint;
+  Timer? _memHintTimer;
 
   @override
   void initState() {
@@ -106,6 +108,7 @@ class _WordSheetState extends State<WordSheet> {
   @override
   void dispose() {
     _copyTimer?.cancel();
+    _memHintTimer?.cancel();
     super.dispose();
   }
 
@@ -135,6 +138,14 @@ class _WordSheetState extends State<WordSheet> {
 
   bool get _learned => (_srs?.reps ?? 0) > 0;
 
+  void _showMemHint(String msg) {
+    _memHintTimer?.cancel();
+    setState(() => _memHint = msg);
+    _memHintTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _memHint = null);
+    });
+  }
+
   Future<void> _remember() async {
     final card = _card;
     if (card == null) return;
@@ -143,13 +154,9 @@ class _WordSheetState extends State<WordSheet> {
     await app.remember([card.id], sourceBook: widget.contextBook);
     if (!mounted) return;
     setState(() => _enrolled = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(learned
-            ? '已加入记忆 · ${card.word} 已在复习计划里，到期会出现在复习队列'
-            : '已加入记忆 · ${card.word} 会排进下一组学习队列'),
-      ),
-    );
+    _showMemHint(learned
+        ? '已加入记忆 · 到期会出现在复习队列'
+        : '已加入记忆 · 会排进下一组学习队列');
   }
 
   Future<void> _forget() async {
@@ -160,10 +167,7 @@ class _WordSheetState extends State<WordSheet> {
     if (!mounted) return;
     setState(() => _enrolled = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        duration: const Duration(milliseconds: 1800),
-        content: Text('已移出记忆 · ${card.word} 不再进入学习队列'
-            '（学习进度保留，加回来接着学）')));
+    _showMemHint('已移出记忆 · 学习进度保留，加回来接着学');
   }
 
   String get _statusText {
@@ -246,6 +250,21 @@ class _WordSheetState extends State<WordSheet> {
     final note = TextStyle(fontSize: 12, color: context.k.g700, height: 1.45);
     const word = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
     final glue = TextStyle(fontSize: 14, color: context.k.nT2);
+    final String rhsText;
+    final String descText;
+    if (p.suffix == '重叠式') {
+      rhsText = '${p.root}（重叠式）';
+      descText = '这是「${p.root}」的重叠式；词库里显示的是词根卡。';
+    } else if (p.suffix.contains('...')) {
+      rhsText = '${p.suffix} + ${p.root}';
+      descText = '这是「${p.root}」带 ${p.suffix} 的派生形；词库里显示的是词根卡。';
+    } else if (p.suffix.endsWith('-')) {
+      rhsText = '${p.suffix} + ${p.root}';
+      descText = '这是「${p.root}」加前缀 ${p.suffix} 的派生形；词库里显示的是词根卡。';
+    } else {
+      rhsText = '${p.root} + -${p.suffix}';
+      descText = '这是「${p.root}」加 -${p.suffix} 的派生形；词库里显示的是词根卡。';
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.fromLTRB(11, 8, 11, 9),
@@ -261,15 +280,11 @@ class _WordSheetState extends State<WordSheet> {
             children: [
               Text(p.clicked, style: word),
               Text(' = ', style: glue),
-              Text(p.root, style: word),
-              Text(' + -${p.suffix}', style: glue),
+              Text(rhsText, style: word),
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            '这是「${p.root}」加 -${p.suffix} 的派生形；词库里显示的是词根卡。',
-            style: note,
-          ),
+          Text(descText, style: note),
         ],
       ),
     );
@@ -635,11 +650,14 @@ class _WordSheetState extends State<WordSheet> {
 
           const SizedBox(height: 16),
           _MemoryBar(
-            status: card.enabled
-                ? _statusText
-                : 'KBBI 词条 · 供查阅（不进学习队列）',
+            status: card.canEnroll
+                ? ((card.enabled || _enrolled)
+                    ? _statusText
+                    : '查词条目 · 可手动加入记忆')
+                : '词缀参考卡 · 供查阅（不进学习队列）',
+            hint: _memHint,
             enrolled: _enrolled,
-            joinable: card.enabled,
+            joinable: card.canEnroll,
             onRemember: _remember,
             onForget: _forget,
           ),
@@ -740,6 +758,7 @@ class _WordSheetState extends State<WordSheet> {
 
 class _MemoryBar extends StatelessWidget {
   final String status;
+  final String? hint;
   final bool enrolled;
 
   final bool joinable;
@@ -749,6 +768,7 @@ class _MemoryBar extends StatelessWidget {
 
   const _MemoryBar({
     required this.status,
+    this.hint,
     required this.enrolled,
     required this.joinable,
     required this.onRemember,
@@ -763,45 +783,61 @@ class _MemoryBar extends StatelessWidget {
         color: kSpeakGreen.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.track_changes, size: 16, color: kSpeakGreen),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(status,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-          ),
-          if (!joinable) ...[
-            Icon(Icons.menu_book_outlined, size: 16, color: context.k.nT2),
-            const SizedBox(width: 4),
-            Text('仅查阅',
-                style: TextStyle(fontSize: 12.5, color: context.k.nT2)),
-          ] else if (enrolled) ...[
-            TextButton(
-              onPressed: onForget,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: context.k.nT2,
+          Row(
+            children: [
+              Icon(Icons.track_changes, size: 16, color: kSpeakGreen),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(status,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w500)),
               ),
+              if (!joinable) ...[
+                Icon(Icons.menu_book_outlined, size: 16, color: context.k.nT2),
+                const SizedBox(width: 4),
+                Text('仅查阅',
+                    style: TextStyle(fontSize: 12.5, color: context.k.nT2)),
+              ] else if (enrolled) ...[
+                TextButton(
+                  onPressed: onForget,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: context.k.nT2,
+                  ),
 
-              child: const Text('移出记忆', style: TextStyle(fontSize: 12.5)),
+                  child: const Text('移出记忆', style: TextStyle(fontSize: 12.5)),
+                ),
+                Icon(Icons.check_circle, size: 18, color: kSpeakGreen),
+                const SizedBox(width: 4),
+                Text('已加入记忆',
+                    style: TextStyle(fontSize: 12.5, color: kSpeakGreen)),
+              ] else
+                FilledButton.icon(
+                  onPressed: onRemember,
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('加入记忆', style: TextStyle(fontSize: 13)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: kSpeakGreen,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                ),
+            ],
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              hint!,
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: kSpeakGreen),
             ),
-            Icon(Icons.check_circle, size: 18, color: kSpeakGreen),
-            const SizedBox(width: 4),
-            Text('已加入记忆',
-                style: TextStyle(fontSize: 12.5, color: kSpeakGreen)),
-          ] else
-            FilledButton.icon(
-              onPressed: onRemember,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('加入记忆', style: TextStyle(fontSize: 13)),
-              style: FilledButton.styleFrom(
-                backgroundColor: kSpeakGreen,
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-            ),
+          ],
         ],
       ),
     );

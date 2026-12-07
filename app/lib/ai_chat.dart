@@ -494,14 +494,51 @@ AiChatContext aiReadingContext({
   List<(String, String)> vocabGlosses = const [],
   int? coveragePct,
   bool paragraphMode = false,
+  String? articleTitle,
+  String? chapterTitle,
+  String? articleRegion,
+  List<String> characters = const [],
+  String? culturalNote,
+  String? historicalNote,
+  String? moral,
+  List<String> keyExpressions = const [],
+  String? languageTip,
 }) {
   final b = StringBuffer(
       '$_kPersona\n$_kRules\n\n$kIndoTutorSkill\n\n【阅读精讲专项纪律】\n'
       '1. 用平实自然的中文教学口吻回答，禁止像写技术文档或代码注释一样堆砌术语。\n'
       '2. 解释词义、词缀或词根时必须严谨；遇到不确定时优先调用 search_words、indonesian_reference 或 search_grammar 工具核实，严禁把原生词硬拆词根或编造不存在的 meN- 变体。\n'
       '3. 精讲生词时只讲下面【尚未掌握的生词】列表里的词，不要浪费篇幅讲 saya/di/dan/yang 等基础虚词。\n'
-      '4. 下方若提供了【词库参考释义】，解释词义时以该词表结合上下文为准，不要凭记忆臆测冷门词。\n\n'
-      '【学生正在阅读的印尼语${paragraphMode ? '段落' : '文章'}】\n${_cut(text, 2800)}');
+      '4. 下方若提供了【词库参考释义】与【文章背景/文化资料】，回答时优先结合这些资料作答。\n\n');
+  if (articleTitle != null && articleTitle.trim().isNotEmpty) {
+    b.write('【篇目】$articleTitle');
+    if (articleRegion != null && articleRegion.trim().isNotEmpty) {
+      b.write('（$articleRegion）');
+    }
+    if (chapterTitle != null && chapterTitle.trim().isNotEmpty) {
+      b.write(' · $chapterTitle');
+    }
+    b.writeln('\n');
+  }
+  if (characters.isNotEmpty) {
+    b.writeln('【主要人物】\n${characters.join('；')}\n');
+  }
+  if (culturalNote != null && culturalNote.trim().isNotEmpty) {
+    b.writeln('【文化背景与典故】\n${culturalNote.trim()}\n');
+  }
+  if (historicalNote != null && historicalNote.trim().isNotEmpty) {
+    b.writeln('【历史与地理考据】\n${historicalNote.trim()}\n');
+  }
+  if (moral != null && moral.trim().isNotEmpty) {
+    b.writeln('【故事寓意】\n${moral.trim()}\n');
+  }
+  if (keyExpressions.isNotEmpty) {
+    b.writeln('【本篇核心表达】\n${keyExpressions.join('；')}\n');
+  }
+  if (languageTip != null && languageTip.trim().isNotEmpty) {
+    b.writeln('【语言亮点提示】\n${languageTip.trim()}\n');
+  }
+  b.write('【学生正在阅读的印尼语${paragraphMode ? '段落' : '文章'}】\n${_cut(text, 6000)}');
   if (unknownWords.isNotEmpty) {
     b.writeln('\n\n【尚未掌握的生词（最多列 30 个）】');
     b.write(unknownWords.take(30).join('、'));
@@ -512,14 +549,19 @@ AiChatContext aiReadingContext({
       b.writeln('- $w：${_cut(zh, 48)}');
     }
   }
+  final quick = [
+    ...kAiReadingQuick,
+    if (culturalNote != null && culturalNote.trim().isNotEmpty)
+      ('讲文化典故', '结合这篇故事的印尼地域背景与文化典故，用通俗有趣的方式给我讲讲它在当地人心中的地位，以及故事里的地道表达。'),
+  ];
   return AiChatContext(
     key: paragraphMode ? 'reading_para' : 'reading',
     title: paragraphMode ? '段落精讲' : '文章阅读',
     subtitle: coveragePct != null
         ? '掌握率 $coveragePct% · ${unknownWords.length} 个生词'
-        : (paragraphMode ? '当前段落' : '当前文章'),
+        : (articleTitle ?? (paragraphMode ? '当前段落' : '当前文章')),
     system: b.toString().trimRight(),
-    quick: kAiReadingQuick,
+    quick: quick,
   );
 }
 
@@ -582,7 +624,7 @@ const Map<String, String> kAiQuickHints = {
   '教我用 App': '三句话讲清最重要的用法',
   '帮我翻译': '中译印，并解释用词',
   '批改句子': '发一句印尼语，指出错在哪',
-  '情景对话': '12 个 BIPA 分级场景 + 任务词打卡',
+  '情景对话': '18 个分级与职场场景 + 任务词打卡',
   '词缀小课': 'me- 和 ber- 的区别',
 };
 

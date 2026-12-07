@@ -5,11 +5,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../activity_log.dart' show grammarWrongSince;
 import '../../app_state.dart';
 import '../../grammar/grammar_edit.dart';
 import '../../grammar/grammar_models.dart';
 import '../../grammar/grammar_repo.dart';
 import '../../theme/k_colors.dart';
+import 'drill_runner_screen.dart';
 import 'grammar_edits_screen.dart';
 import 'grammar_page_screen.dart';
 import 'grammar_search_screen.dart';
@@ -26,6 +28,7 @@ class GrammarHubScreen extends StatefulWidget {
 class _GrammarHubScreenState extends State<GrammarHubScreen> {
   String? _last;
   Set<String> _seen = {};
+  List<GQuiz> _wrongDrills = const [];
   bool _scheduled = false;
 
   GrammarRepo get _repo {
@@ -53,10 +56,44 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
     final last = widget.writing ? null : await db.grammarLastCard();
     if (!mounted) return;
     final seen = await loadSeenPages(context);
+    var wrongDrills = const <GQuiz>[];
+    if (!widget.writing && _repo.ready) {
+      final rawWrong = await grammarWrongSince(
+        db,
+        DateTime.now().subtract(const Duration(days: 30)),
+      );
+      final dedup = <String>{};
+      final items = <GQuiz>[];
+      for (final r in rawWrong) {
+        final page = (r['page'] as String? ?? '').trim();
+        final q = (r['q'] as String? ?? '').trim();
+        final optsRaw = r['opts'];
+        final ans = (r['ans'] as num?)?.toInt();
+        if (page.isEmpty ||
+            q.isEmpty ||
+            optsRaw is! List ||
+            ans == null ||
+            !_repo.pageById.containsKey(page)) {
+          continue;
+        }
+        final key = '$page\u0000$q';
+        if (!dedup.add(key)) continue;
+        items.add(GQuiz(
+          id: (r['id'] as String? ?? key),
+          page: page,
+          q: q,
+          opts: [for (final o in optsRaw) o.toString()],
+          ans: ans,
+          why: (r['why'] as String? ?? ''),
+        ));
+      }
+      wrongDrills = items;
+    }
     if (!mounted) return;
     setState(() {
       _last = last;
       _seen = seen;
+      _wrongDrills = wrongDrills;
     });
   }
 
@@ -120,6 +157,10 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
         if (last != null) ...[
           const SizedBox(height: 12),
           _continueCard(context, last),
+        ],
+        if (_wrongDrills.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _wrongBankCard(context),
         ],
         if (hot.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -217,6 +258,54 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
           ),
         ),
       );
+
+  Widget _wrongBankCard(BuildContext context) {
+    final k = context.k;
+    return InkWell(
+      key: const ValueKey('gram-wrong-bank'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _push(
+        DrillRunnerScreen(
+          drills: _wrongDrills,
+          title: '语法错题重练（${_wrongDrills.length} 题）',
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: k.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: k.brand.withValues(alpha: 0.45), width: 0.8),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.history_edu_rounded, size: 20, color: k.deep),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '语法错题重练（${_wrongDrills.length} 题）',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: k.text,
+                    ),
+                  ),
+                  Text(
+                    '近 30 天做错的语法练习 · 点此集中巩固',
+                    style: TextStyle(fontSize: 11.5, color: k.t3),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 20, color: k.deep),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _continueCard(BuildContext context, GPage p) => InkWell(
         key: const ValueKey('gram-continue'),

@@ -29,6 +29,7 @@ import '../question_zh.dart';
 import '../ratings.dart';
 import '../telemetry.dart';
 import '../widgets/kata_coach_tour.dart';
+import '../widgets/k_polish.dart';
 import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat, kKbbiLocal, kOpenStudyLayout;
 import '../kbbi_link.dart';
@@ -322,6 +323,7 @@ class _StudyScreenState extends State<StudyScreen>
   final _editMnCtl = TextEditingController();
 
   bool? _typeCorrect;
+  bool _typeGaveUp = false;
   final _typeCtl = TextEditingController();
   final _typeFocus = FocusNode();
 
@@ -395,7 +397,6 @@ class _StudyScreenState extends State<StudyScreen>
     _seenRevision = _app!.queueRevision;
     _app!.addListener(_onAppChanged);
     widget.focusTick?.addListener(_onFocus);
-    unawaited(AudioService.instance.warmUp());
     _load();
 
     _app!.db.metaGet('seen_ex_hint').then((v) {
@@ -530,15 +531,6 @@ class _StudyScreenState extends State<StudyScreen>
       if (resetFlip) _flipped = false;
       _resetCardUi();
     });
-    unawaited(AudioService.instance.prefetchCard(
-        audio: _audioOf(card), parts: card.audioParts, word: card.word));
-    final nextCard = _cardAt(_index + 1);
-    if (nextCard != null) {
-      unawaited(AudioService.instance.prefetchCard(
-          audio: _audioOf(nextCard),
-          parts: nextCard.audioParts,
-          word: nextCard.word));
-    }
   }
 
   Widget _planBar() {
@@ -673,7 +665,7 @@ class _StudyScreenState extends State<StudyScreen>
     if (_busy || _index >= _queue.length) return;
 
     _busy = true;
-    // 等前一张卡的异步写库链落完，避免队尾或快速连点时读到未落库的旧状态。
+
     try {
       await _writeChain;
     } catch (_) {}
@@ -817,25 +809,40 @@ class _StudyScreenState extends State<StudyScreen>
       return false;
     }
     if (_flipped) {
-      if (key == LogicalKeyboardKey.digit1 ||
-          key == LogicalKeyboardKey.numpad1) {
-        unawaited(_rate(Fsrs.ratingForget));
-        return true;
-      }
-      if (key == LogicalKeyboardKey.digit2 ||
-          key == LogicalKeyboardKey.numpad2) {
-        unawaited(_rate(Fsrs.ratingFuzzy));
-        return true;
-      }
-      if (key == LogicalKeyboardKey.digit3 ||
-          key == LogicalKeyboardKey.numpad3) {
-        unawaited(_rate(Fsrs.ratingKnow));
-        return true;
-      }
-      if (key == LogicalKeyboardKey.digit4 ||
-          key == LogicalKeyboardKey.numpad4) {
-        unawaited(_rate(Fsrs.ratingEasy));
-        return true;
+      if (app.simpleRating) {
+        if (key == LogicalKeyboardKey.digit1 ||
+            key == LogicalKeyboardKey.numpad1) {
+          unawaited(_rate(Fsrs.ratingForget));
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit2 ||
+            key == LogicalKeyboardKey.numpad2 ||
+            key == LogicalKeyboardKey.digit3 ||
+            key == LogicalKeyboardKey.numpad3) {
+          unawaited(_rate(Fsrs.ratingKnow));
+          return true;
+        }
+      } else {
+        if (key == LogicalKeyboardKey.digit1 ||
+            key == LogicalKeyboardKey.numpad1) {
+          unawaited(_rate(Fsrs.ratingForget));
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit2 ||
+            key == LogicalKeyboardKey.numpad2) {
+          unawaited(_rate(Fsrs.ratingFuzzy));
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit3 ||
+            key == LogicalKeyboardKey.numpad3) {
+          unawaited(_rate(Fsrs.ratingKnow));
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit4 ||
+            key == LogicalKeyboardKey.numpad4) {
+          unawaited(_rate(Fsrs.ratingEasy));
+          return true;
+        }
       }
     }
     if (key == LogicalKeyboardKey.keyR) {
@@ -954,6 +961,7 @@ class _StudyScreenState extends State<StudyScreen>
       _renewBackKey();
 
       _typeCorrect = null;
+      _typeGaveUp = false;
       if (_typeCtl.text.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _typeCtl.clear();
@@ -1051,11 +1059,14 @@ class _StudyScreenState extends State<StudyScreen>
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  '快捷键：Space 翻面 · 1-4 评分 · R 重听 · Z 撤销',
+                  app.simpleRating
+                      ? '快捷键：Space 翻面 · 1 忘了 / 2 记得 · R 重听 · Z 撤销'
+                      : '快捷键：Space 翻面 · 1-4 评分 · R 重听 · Z 撤销',
                   style: TextStyle(fontSize: 11, color: context.k.t3),
                 ),
               ),
             if (!_previewMode)
+
               CoachAnchor(
                 id: 'study.ratings',
                 child: _controls(app, card,

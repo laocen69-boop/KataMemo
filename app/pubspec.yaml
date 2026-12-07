@@ -1,7 +1,7 @@
 name: katamemo
 description: KataMemo - 印尼语单词记忆（FSRS-6 间隔重复）
 publish_to: 'none'
-version: 1.0.5+15
+version: 1.0.6+16
 
 environment:
   sdk: ^3.5.0

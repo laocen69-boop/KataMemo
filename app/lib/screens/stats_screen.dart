@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../theme/k_colors.dart';
+import '../ai_tools.dart' show AiHomeTabs;
 import '../app_state.dart';
 import '../db.dart';
 import '../fsrs.dart';
 import '../models.dart' show MemoryBands, kEmptyBands;
 import '../ratings.dart';
 import '../widgets/day_stats_sheet.dart';
+import '../widgets/k_polish.dart';
 import '../widgets/kata_coach_tour.dart';
 import '../widgets/memory_ring.dart'
     show kMemorySegmentsOf, MemorySegmentBar, memoryBandCounts;
@@ -140,6 +142,7 @@ class _StatsScreenState extends State<StatsScreen>
 
   List<({String topic, int total, int started, MemoryBands bands})> _topics =
       [];
+  List<({DateTime day, int count})> _upcoming = const [];
 
   bool _loading = true;
 
@@ -177,6 +180,7 @@ class _StatsScreenState extends State<StatsScreen>
     final seconds = await app.db.dailyStudySeconds(days: 90);
     final progress = await app.db.bookProgress(null);
     final topics = await app.db.topicProgress(top: 8);
+    final upcoming = await app.db.upcomingDueByDay(days: 14);
     if (!mounted) return;
     setState(() {
       _today = today;
@@ -190,6 +194,7 @@ class _StatsScreenState extends State<StatsScreen>
       _bands = progress.bands;
       _memTotal = progress.total;
       _topics = topics;
+      _upcoming = upcoming;
       _loading = false;
     });
   }
@@ -242,10 +247,11 @@ class _StatsScreenState extends State<StatsScreen>
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const KSkeletonPage(key: Key('stats.skeleton'))
           : TabBarView(
               controller: _tab,
               children: [
+
                 _page([
                   CoachAnchor(id: 'stats.hero', child: _summaryHeader()),
                   const SizedBox(height: 14),
@@ -257,12 +263,15 @@ class _StatsScreenState extends State<StatsScreen>
                   const SizedBox(height: 20),
                   _sourceFooter(context),
                 ]),
+
                 _page([
                   _topicMapCard(),
                   const SizedBox(height: 20),
                   _sourceFooter(context),
                 ]),
+
                 _trendPage(context),
+
                 _page([
                   _memoryCurveCard(),
                   const SizedBox(height: 12),
@@ -310,6 +319,8 @@ class _StatsScreenState extends State<StatsScreen>
             child: Column(
               children: [
                 SizedBox(height: h, child: _trendCard()),
+                const SizedBox(height: 14),
+                _upcomingForecastCard(),
                 const SizedBox(height: 20),
                 _sourceFooter(context),
               ],
@@ -317,6 +328,150 @@ class _StatsScreenState extends State<StatsScreen>
           ),
         );
       },
+    );
+  }
+
+  Widget _upcomingForecastCard() {
+    final k = context.k;
+    final items = _upcoming;
+    final total = items.fold<int>(0, (a, b) => a + b.count);
+    final peak = items.fold<int>(0, (m, e) => math.max(m, e.count));
+    final step = statIntStep(peak);
+    final axisMax = statAxisMax(peak, step);
+    return Container(
+      key: const ValueKey('stats.upcomingForecast'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: k.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: k.line.withValues(alpha: 0.75), width: 0.7),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('未来 14 天到期预报',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: k.text)),
+              ),
+              const SizedBox(width: 8),
+              Text('共 $total 张 · 峰值 $peak',
+                  style: TextStyle(fontSize: 11.5, color: k.t3)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('含今日待复习与逾期积压，方便评估是否控制新词量',
+              style: TextStyle(fontSize: 11.5, color: k.t3)),
+          const SizedBox(height: 14),
+          if (items.isEmpty || total == 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Text('未来 14 天暂无到期复习计划',
+                    style: TextStyle(fontSize: 12.5, color: k.t3)),
+              ),
+            )
+          else
+            SizedBox(
+              height: 165,
+              child: BarChart(
+                BarChartData(
+                  maxY: axisMax,
+                  minY: 0,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: step,
+                    getDrawingHorizontalLine: (_) => FlLine(
+                      color: k.line,
+                      strokeWidth: 0.6,
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 32,
+                        interval: step,
+                        getTitlesWidget: (v, _) => Text(
+                          v.toInt().toString(),
+                          style: TextStyle(fontSize: 10, color: k.t3),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        getTitlesWidget: (v, _) {
+                          final i = v.toInt();
+                          if (i < 0 || i >= items.length) {
+                            return const SizedBox.shrink();
+                          }
+                          if (i != 0 && i % 3 != 0 && i != items.length - 1) {
+                            return const SizedBox.shrink();
+                          }
+                          final label =
+                              i == 0 ? '今' : statDayLabel(items[i].day);
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(label,
+                                style: TextStyle(fontSize: 10, color: k.t3)),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => k.text.withValues(alpha: 0.88),
+                      getTooltipItem: (group, _, rod, __) {
+                        final i = group.x;
+                        final d = items[i].day;
+                        final lbl = i == 0 ? '今天（含逾期）' : statDayLabel(d);
+                        return BarTooltipItem(
+                          '$lbl：${rod.toY.round()} 张',
+                          TextStyle(
+                            color: k.surface,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  barGroups: [
+                    for (var i = 0; i < items.length; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          BarChartRodData(
+                            toY: items[i].count.toDouble(),
+                            width: 10,
+                            color: i == 0 ? k.deep : k.brand,
+                            borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4)),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -392,6 +547,29 @@ class _StatsScreenState extends State<StatsScreen>
                         fontWeight: FontWeight.w600,
                         height: 1.35)),
               ),
+              if (newW + revW == 0 && AiHomeTabs.select != null) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => AiHomeTabs.select!(0),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: context.k.tint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '去学习 ›',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: context.k.deep,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -429,6 +607,7 @@ class _StatsScreenState extends State<StatsScreen>
             ],
           ),
           const SizedBox(height: 14),
+
           Divider(height: 1, thickness: 0.5, color: context.k.line),
           const SizedBox(height: 10),
           Row(
@@ -495,6 +674,7 @@ class _StatsScreenState extends State<StatsScreen>
             children: [
               const Text('记忆分布', style: kStatTitle),
               const Spacer(),
+
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

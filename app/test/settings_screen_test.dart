@@ -86,11 +86,11 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('开关全是自绘 KSwitch：锁着时 3 个，且没有 Material Switch', (tester) async {
+  testWidgets('开关全是自绘 KSwitch：锁着时 4 个，且没有 Material Switch', (tester) async {
     await pumpSettings(tester);
     expect(find.byType(Switch), findsNothing);
 
-    expect(find.byType(KSwitch), findsNWidgets(5));
+    expect(find.byType(KSwitch), findsNWidgets(6));
   });
 
   testWidgets('点整行即可切换（不止点开关本身），再点翻回', (tester) async {

@@ -257,6 +257,7 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
   final ValueNotifier<int> _activeSection = ValueNotifier<int>(0);
   List<GlobalKey> _indexedKeys = const [];
   bool _jumping = false;
+  bool _editMode = false;
 
   GEffectivePage? _eff;
   bool _hasEdits = false;
@@ -674,12 +675,14 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
         Stack(
           children: [
             GBlockView(block: h),
-            Positioned(
-                top: 8,
-                right: 0,
-                child: _penBtn(i, pairedBodyIndex: i + 1)),
-            Positioned(top: 8, right: 24, child: _moreBtn(i, count: 2)),
-            if (edited) Positioned(top: 7, right: 48, child: _badge()),
+            if (_editMode) ...[
+              Positioned(
+                  top: 8,
+                  right: 0,
+                  child: _penBtn(i, pairedBodyIndex: i + 1)),
+              Positioned(top: 8, right: 24, child: _moreBtn(i, count: 2)),
+            ],
+            if (edited) Positioned(top: 7, right: _editMode ? 48 : 0, child: _badge()),
           ],
         ),
         const SizedBox(height: 6),
@@ -693,6 +696,13 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
     final key = eff?.keys[i];
     final edited = key != null && (eff?.editedKeys.contains(key) ?? false);
     final view = GBlockView(block: b);
+    if (!_editMode) {
+      if (!edited) return view;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [_badge()]),
+        view,
+      ]);
+    }
 
     if (b is GTextBlock) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -792,6 +802,16 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 14, color: context.k.t2)),
         actions: [
+          IconButton(
+            key: const ValueKey('grammar-edit-toggle'),
+            tooltip: _editMode ? '完成编辑' : '编辑正文块',
+            icon: Icon(
+              _editMode ? Icons.done_rounded : Icons.edit_outlined,
+              size: 20,
+              color: _editMode ? context.k.brand : null,
+            ),
+            onPressed: () => setState(() => _editMode = !_editMode),
+          ),
           if (_hasEdits)
             IconButton(
               key: const ValueKey('grammar.resetPage'),
@@ -901,13 +921,83 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Row(children: [
-                      Expanded(
-                          child: _dashBtn('添加块', () => unawaited(_addBlock()))),
-                      const SizedBox(width: 10),
+                      if (_editMode) ...[
+                        Expanded(
+                            child:
+                                _dashBtn('添加块', () => unawaited(_addBlock()))),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                           child: _dashBtn('添加笔记', () => unawaited(_addNote()))),
                     ]),
                   ),
+                  if (section != null) ...[
+                    () {
+                      final seq = [
+                        for (final g in section.groups)
+                          for (final pid in g.pages)
+                            if (widget.repo.pageById[pid] != null)
+                              widget.repo.pageById[pid]!,
+                      ];
+                      final curIdx = seq.indexWhere((x) => x.id == p.id);
+                      final prevPage =
+                          curIdx > 0 ? seq[curIdx - 1] : null;
+                      final nextPage =
+                          curIdx >= 0 && curIdx + 1 < seq.length
+                              ? seq[curIdx + 1]
+                              : null;
+                      if (prevPage == null && nextPage == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: Row(
+                          children: [
+                            if (prevPage != null)
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushReplacement(MaterialPageRoute(
+                                    builder: (_) => GrammarPageScreen(
+                                      repo: widget.repo,
+                                      page: prevPage,
+                                    ),
+                                  )),
+                                  icon: const Icon(Icons.chevron_left, size: 18),
+                                  label: Text(
+                                    prevPage.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            if (prevPage != null && nextPage != null)
+                              const SizedBox(width: 10),
+                            if (nextPage != null)
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushReplacement(MaterialPageRoute(
+                                    builder: (_) => GrammarPageScreen(
+                                      repo: widget.repo,
+                                      page: nextPage,
+                                    ),
+                                  )),
+                                  icon:
+                                      const Icon(Icons.chevron_right, size: 18),
+                                  iconAlignment: IconAlignment.end,
+                                  label: Text(
+                                    nextPage.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }(),
+                  ],
                   if (see.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text('相关知识点',

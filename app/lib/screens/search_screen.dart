@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import '../theme/k_colors.dart';
 import '../app_state.dart';
 import '../activity_log.dart' show writeSearchHistoryWithLog;
+import '../db.dart' show AppDb;
+import '../dict_import/dict_store.dart';
 import '../version.dart' show kAiChat;
 import '../widgets/ai_widgets.dart' show AiAskChip, openGeneralAi;
 import '../widgets/copy_text.dart';
@@ -20,6 +22,7 @@ import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show SpeakButton, kSpeakGreen;
 import '../widgets/word_search.dart';
 import '../perf_log.dart';
+import 'my_words_screen.dart' show openUserWordForm;
 import '../widgets/word_tile.dart';
 import 'scan_screen.dart';
 import 'select_screen.dart';
@@ -54,6 +57,7 @@ class _SearchScreenState extends State<SearchScreen> {
   String _sort = 'relevance';
 
   List<WordCard> _results = const [];
+  List<DictHit> _localDictHits = const [];
   List<BookNode> _bookHits = const [];
   List<BookNode> _books = const [];
 
@@ -63,6 +67,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   SrsLevelMap _levels = const {};
   Set<String> _planned = const {};
+  final Set<String> _dropped = {};
 
   final Set<String> _sel = {};
 
@@ -182,13 +187,56 @@ class _SearchScreenState extends State<SearchScreen> {
     final planned = await app.db.plannedIds([for (final c in cards) c.id]);
     if (!mounted) return;
     setState(() {
-      _levels = lv;
-      _planned = planned;
+      _levels = {..._levels, ...lv};
+      _planned = {..._planned, ...planned};
+      _dropped.removeAll(planned);
     });
   }
 
-  bool _enrolledOf(WordCard w) =>
-      wordEnrolled(w.id, w.enabled, planned: _planned, levels: _levels);
+  Future<void> _refreshMeta() async {
+    if (!mounted) return;
+    final app = context.read<AppState>();
+    final allCards = <WordCard>[
+      ..._results,
+      ..._histCards.values,
+    ];
+    if (allCards.isEmpty) return;
+    final ids = [for (final c in allCards) c.id];
+    final freshById = {
+      for (final c in await app.db.wordsByIds(ids)) c.id: c,
+    };
+    final refreshedResults = [
+      for (final c in _results) freshById[c.id] ?? c,
+    ];
+    final refreshedHist = <String, WordCard>{
+      for (final e in _histCards.entries)
+        e.key: freshById[e.value.id] ?? e.value,
+    };
+    final mergedCards = <WordCard>[
+      ...refreshedResults,
+      ...refreshedHist.values,
+    ];
+    final lv = await loadLevels(app.db, mergedCards);
+    final planned =
+        await app.db.plannedIds([for (final c in mergedCards) c.id]);
+    if (!mounted) return;
+    setState(() {
+      _results = refreshedResults;
+      _histCards = refreshedHist;
+      _levels = lv;
+      _planned = planned;
+      _dropped.removeAll(planned);
+      _sel.removeWhere((id) {
+        final c = freshById[id];
+        return c != null &&
+            wordEnrolled(c.id, c.enabled,
+                dropped: _dropped, planned: _planned, levels: _levels);
+      });
+    });
+  }
+
+  bool _enrolledOf(WordCard w) => wordEnrolled(w.id, w.enabled,
+      dropped: _dropped, planned: _planned, levels: _levels);
 
   Future<void> _togglePlan(WordCard w) async {
     final app = context.read<AppState>();
@@ -202,9 +250,12 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _planned = {..._planned};
       if (was) {
+        _dropped.add(w.id);
         _planned.remove(w.id);
       } else {
+        _dropped.remove(w.id);
         _planned.add(w.id);
+        _sel.remove(w.id);
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -226,11 +277,31 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _clearHistory() async {
+    final prev = List<String>.from(_history);
+    final prevCards = Map<String, WordCard>.from(_histCards);
     setState(() {
       _history = const [];
       _histCards = const {};
     });
     await _writeHistory(const []);
+    if (!mounted || prev.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('已清空搜索历史'),
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(
+          label: '撤销',
+          onPressed: () async {
+            if (!mounted) return;
+            setState(() {
+              _history = prev;
+              _histCards = prevCards;
+            });
+            await _writeHistory(prev);
+          },
+        ),
+      ),
+    );
   }
 
   void _reset() {
@@ -241,6 +312,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _query = '';
       _results = const [];
+      _localDictHits = const [];
       _bookHits = const [];
       _searching = false;
       _sel.clear();
@@ -270,15 +342,26 @@ class _SearchScreenState extends State<SearchScreen> {
       final sw = Stopwatch()..start();
       final r = await app.db.searchAll(q, limit: kSearchLimit);
       final tQuery = sw.elapsedMilliseconds;
-      final lv = await loadLevels(app.db, r);
-      final planned = await app.db.plannedIds([for (final e in r) e.id]);
+      final results = await Future.wait([
+        loadLevels(app.db, r),
+        app.db.plannedIds([for (final e in r) e.id]),
+        app.db
+            .dictLookup(AppDb.fold(q))
+            .then((l) => l.take(5).toList())
+            .catchError((_) => <DictHit>[]),
+      ]);
+      final lv = results[0] as SrsLevelMap;
+      final planned = results[1] as Set<String>;
+      final localHits = results[2] as List<DictHit>;
       perfLog('search', sw, 'q=$q n=${r.length} query=${tQuery}ms');
       if (!mounted || seq != _seq) return;
       final ids = {for (final e in r) e.id};
       setState(() {
         _results = r;
-        _levels = lv;
-        _planned = planned;
+        _localDictHits = localHits;
+        _levels = {..._levels, ...lv};
+        _planned = {..._planned, ...planned};
+        _dropped.removeAll(planned);
         _searching = false;
 
         _sel.removeWhere((id) => !ids.contains(id));
@@ -312,7 +395,7 @@ class _SearchScreenState extends State<SearchScreen> {
       return 2;
     }
 
-    return _books.where((b) => b.name.toLowerCase().contains(k)).toList()
+    return _books.where((b) => b.matchesBookQuery(k)).toList()
       ..sort((a, b) {
         final r = rankOf(a).compareTo(rankOf(b));
         return r != 0 ? r : b.count.compareTo(a.count);
@@ -329,7 +412,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ? BookChildrenScreen(parent: b, children: kids)
             : WordListScreen(book: b),
       ),
-    );
+    ).then((_) => _refreshMeta());
   }
 
   @override
@@ -397,26 +480,30 @@ class _SearchScreenState extends State<SearchScreen> {
                       valueListenable: _ctl,
                       builder: (_, v, __) => v.text.isEmpty
                           ? const SizedBox.shrink()
-                          : Tooltip(
-                              message: '复制搜索词',
-                              child: InkWell(
-                                onTap: () =>
-                                    copyText(context, v.text, label: '已复制搜索词'),
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 4),
-                                  child: Icon(Icons.copy,
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Tooltip(
+                                  message: '复制搜索词',
+                                  child: InkWell(
+                                    onTap: () => copyText(context, v.text,
+                                        label: '已复制搜索词'),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4),
+                                      child: Icon(Icons.copy,
+                                          size: 18, color: context.k.g400),
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: _reset,
+                                  child: Icon(Icons.cancel,
                                       size: 18, color: context.k.g400),
                                 ),
-                              ),
+                              ],
                             ),
                     ),
-                    if (_query.isNotEmpty)
-                      InkWell(
-                        onTap: _reset,
-                        child:
-                            Icon(Icons.cancel, size: 18, color: context.k.g400),
-                      ),
                   ],
                 ),
               ),
@@ -429,9 +516,8 @@ class _SearchScreenState extends State<SearchScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const TextReaderScreen()),
-              ),
+              ).then((_) => _refreshMeta()),
             ),
-
             IconButton(
               icon: Icon(
                   kIsWeb
@@ -443,7 +529,7 @@ class _SearchScreenState extends State<SearchScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ScanScreen()),
-              ),
+              ).then((_) => _refreshMeta()),
             ),
           ],
         ),
@@ -714,6 +800,98 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  Widget _localDictSection() {
+    if (_localDictHits.isEmpty) return const SizedBox.shrink();
+    final k = context.k;
+    return Container(
+      key: const Key('search.localDictSection'),
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: k.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: k.border, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.library_books_outlined, size: 15, color: k.deep),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '本地导入词典命中 · 仅来自你导入的本地文件',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: k.deep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _localDictHits.length; i++) ...[
+            if (i > 0) Divider(height: 14, color: k.line),
+            _localDictTile(_localDictHits[i], k),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _localDictTile(DictHit hit, KColors k) {
+    final firstSense =
+        hit.entry.senses.isNotEmpty ? hit.entry.senses.first : null;
+    final pos = firstSense?.pos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                hit.entry.lemma,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: k.text,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: k.tint,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                hit.sourceName,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.deep,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (firstSense != null) ...[
+          const SizedBox(height: 3),
+          Text(
+            pos != null && pos.isNotEmpty
+                ? '$pos · ${firstSense.definition}'
+                : firstSense.definition,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, height: 1.4, color: k.t2),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _wordResults() {
 
     if (_searching && _results.isEmpty) {
@@ -721,16 +899,36 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     if (_results.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_localDictHits.isNotEmpty) ...[
+                _localDictSection(),
+                const SizedBox(height: 6),
+              ],
               Text(
                 '没找到「$_query」。\n可以试试：只输词根（搜 makanan 试 makan）、'
                 '或改用中文（搜「吃」）。',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: context.k.nT2),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                key: const ValueKey('search.createCard'),
+                onPressed: () async {
+                  final hasCjk = RegExp(r'[\u4e00-\u9fff]').hasMatch(_query);
+                  await openUserWordForm(
+                    context,
+                    initialWord: hasCjk ? null : _query,
+                    initialZh: hasCjk ? _query : null,
+                  );
+                  if (mounted) unawaited(_run(_query));
+                },
+                icon: const Icon(Icons.add, size: 17),
+                label: Text(
+                    '自建「${_query.length > 12 ? '${_query.substring(0, 12)}…' : _query}」'),
               ),
 
               if (kAiChat) ...[
@@ -824,8 +1022,11 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 )
               : ListView.builder(
-                  itemCount: visible.length,
+                  itemCount: visible.length + (_localDictHits.isNotEmpty ? 1 : 0),
                   itemBuilder: (ctx, i) {
+                    if (i >= visible.length) {
+                      return _localDictSection();
+                    }
                     final w = visible[i];
                     final enrolled = _enrolledOf(w);
                     return WordTile(
@@ -850,7 +1051,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           context,
                           MaterialPageRoute(
                               builder: (_) => WordDetailScreen(cardId: w.id)),
-                        );
+                        ).then((_) => _refreshMeta());
                       },
                       onLongPress: () => _togglePlan(w),
                     );
@@ -935,6 +1136,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (!mounted) return;
     setState(() {
       _planned = {..._planned, ...ids};
+      _dropped.removeAll(ids);
       _sel.clear();
     });
     final scope = app.book;

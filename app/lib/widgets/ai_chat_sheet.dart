@@ -2,12 +2,15 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import '../platform/io_shim.dart';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../ai_asr.dart';
 import '../ai_chat.dart';
 import '../ai_history.dart';
 import '../ai_quiz.dart';
@@ -15,6 +18,7 @@ import '../ai_roleplay.dart';
 import '../ai_tools.dart';
 import '../ai_tts.dart';
 import '../app_state.dart';
+import '../audio_picker.dart';
 import '../models.dart';
 import '../screens/ai_history_screen.dart';
 import '../screens/ai_settings_screen.dart';
@@ -188,7 +192,16 @@ class _AiChatSheetState extends State<AiChatSheet> {
   final Map<AiMessage, Widget> _bubbleCache = {};
   Object? _bubbleSig;
   final AiTtsPlayer _tts = AiTtsPlayer();
+  bool _asrBusy = false;
   List<String> _roleplayTargets = const [];
+
+  String _effectiveSpeechKey(AppState app, String endpoint) {
+    if (endpoint.contains('deepseek.com')) {
+      final dsKey = app.aiConfigFor('deepseek').apiKey.trim();
+      if (dsKey.isNotEmpty) return dsKey;
+    }
+    return app.aiConfig.apiKey.trim();
+  }
 
   void _onTtsChanged() {
     if (mounted) setState(() {});
@@ -378,6 +391,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
   }
 
   String _systemFor({bool tools = true, String extra = ''}) {
+
     final b = StringBuffer('${_ctx.system}\n\n${aiLevelRule(_app.aiLevel)}');
     if (tools && !_toolsOff) {
       b.write('\n\n$kAiAgentRules');
@@ -1118,6 +1132,46 @@ class _AiChatSheetState extends State<AiChatSheet> {
     _toBottom();
   }
 
+  Future<void> _pickAndTranscribeAudio() async {
+    if (_asrBusy || kIsWeb) return;
+    final app = context.read<AppState>();
+    final cfg = app.aiAsrConfig;
+    setState(() => _asrBusy = true);
+    try {
+      final path = await pickAudioFile();
+      if (path == null || !mounted) return;
+      final bytes = await File(path).readAsBytes();
+      final name = path.split(RegExp(r'[/\\]')).last;
+      final res = await transcribeAudioBytes(
+        bytes: bytes,
+        filename: name,
+        config: cfg,
+        fallbackApiKey: _effectiveSpeechKey(app, cfg.endpoint),
+      );
+      if (!mounted) return;
+      if (res.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.error!)),
+        );
+        return;
+      }
+      final txt = res.text ?? '';
+      if (txt.isNotEmpty) {
+        final prev = _input.text.trim();
+        _input.text = prev.isEmpty ? txt : '$prev $txt';
+        _input.selection = TextSelection.collapsed(offset: _input.text.length);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('导入音频失败：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _asrBusy = false);
+    }
+  }
+
   Future<void> _pickImage() async {
     final src = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -1340,6 +1394,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     ),
                   ),
                 ),
+
                 TextButton.icon(
                   key: const ValueKey('ai.history'),
                   onPressed: _busy ? null : _openHistory,
@@ -2088,11 +2143,13 @@ class _AiChatSheetState extends State<AiChatSheet> {
             ttsActive ? Icons.stop_circle_outlined : Icons.volume_up_outlined,
             ttsActive ? (_tts.loading ? '合成中…' : '停止') : '朗读',
             () async {
-              final cfg = context.read<AppState>().aiTtsConfig;
+              final app = context.read<AppState>();
+              final cfg = app.aiTtsConfig;
               final err = await _tts.toggleSpeak(
                 key: 'last',
                 rawText: text,
                 config: cfg,
+                fallbackApiKey: _effectiveSpeechKey(app, cfg.endpoint),
               );
               if (err != null && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -2284,6 +2341,20 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     icon: Icon(Icons.add_photo_alternate_outlined, color: k.t2),
                     onPressed: _busy ? null : _pickImage,
                   ),
+                  if (!kIsWeb && context.watch<AppState>().aiAsrConfigured)
+                    IconButton(
+                      key: const ValueKey('ai.asr'),
+                      tooltip: _asrBusy ? '语音识别中…' : '导入语音转文字（ASR）',
+                      icon: Icon(
+                        _asrBusy
+                            ? Icons.hourglass_top_rounded
+                            : Icons.mic_none_rounded,
+                        color: _asrBusy ? k.brand : k.t2,
+                      ),
+                      onPressed: (_busy || _asrBusy)
+                          ? null
+                          : _pickAndTranscribeAudio,
+                    ),
                   Expanded(
                     child: TextField(
                       key: const ValueKey('ai.input'),
