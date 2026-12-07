@@ -67,13 +67,12 @@ void main() {
 
     await tester.tap(find.text('自由粘贴'));
     await tester.pumpAndSettle();
-    expect(find.text('印尼语新闻精读来源'), findsOneWidget);
-    expect(find.text('Kompas.com'), findsOneWidget);
+    expect(find.text('开始高亮阅读'), findsOneWidget);
 
     await tester.tap(find.text('精读库'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('实用场景 12'));
+    await tester.tap(find.text('实用场景 14'));
     await tester.pumpAndSettle();
     expect(find.text('Pagi di Pasar Tradisional'), findsOneWidget);
 

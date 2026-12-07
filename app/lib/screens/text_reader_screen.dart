@@ -50,59 +50,6 @@ enum _HighlightMode { all, unknownOnly, clean }
 
 enum _PaperTint { normal, sage, cream }
 
-class _NewsSource {
-  final String name;
-  final String category;
-  final String note;
-  final String url;
-
-  const _NewsSource({
-    required this.name,
-    required this.category,
-    required this.note,
-    required this.url,
-  });
-}
-
-const List<_NewsSource> _kNewsSources = [
-  _NewsSource(
-    name: 'Kompas.com',
-    category: '综合日报',
-    note: '标准书面语',
-    url: 'https://www.kompas.com',
-  ),
-  _NewsSource(
-    name: 'BBC Indonesia',
-    category: '国际/东盟',
-    note: '句式规范',
-    url: 'https://www.bbc.com/indonesia',
-  ),
-  _NewsSource(
-    name: 'Tempo.co',
-    category: '时政评论',
-    note: '进阶精读',
-    url: 'https://www.tempo.co',
-  ),
-  _NewsSource(
-    name: 'CNN Indonesia',
-    category: '科技财经',
-    note: '现代高频词',
-    url: 'https://www.cnnindonesia.com',
-  ),
-  _NewsSource(
-    name: 'VOA Indonesia',
-    category: '清晰慢速',
-    note: '中级过渡',
-    url: 'https://www.voaindonesia.com',
-  ),
-  _NewsSource(
-    name: 'Detik.com',
-    category: '国民快讯',
-    note: '贴近日常',
-    url: 'https://www.detik.com',
-  ),
-];
-
 class _ReaderHistoryItem {
   final String id;
   final String title;
@@ -493,15 +440,6 @@ Saya mau berangkat ke kantor naik kereta api.''';
         ? article.chapters[_activeChapterIdx].paragraphs.join('\n\n')
         : article.fullText;
     await _analyze();
-  }
-
-  Future<void> _openNewsPortal(_NewsSource src) async {
-    final ok = await openExternalUrl(src.url);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('无法打开 ${src.name}')),
-      );
-    }
   }
 
   Future<void> _analyze() async {
@@ -1806,8 +1744,6 @@ Saya mau berangkat ke kantor naik kereta api.''';
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        _buildNewsPortalsSection(k),
       ],
     );
   }
@@ -1853,113 +1789,6 @@ Saya mau berangkat ke kantor naik kereta api.''';
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
       children: [
         _buildHistorySection(k),
-      ],
-    );
-  }
-
-  Widget _buildNewsPortalsSection(KColors k) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            children: [
-              Text(
-                '印尼语新闻精读来源',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: k.text,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '新标签页打开 · 复制回本页精读',
-                style: TextStyle(fontSize: 11.5, color: k.t3),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final twoCols = constraints.maxWidth >= 320;
-            final cardW = twoCols
-                ? (constraints.maxWidth - 10) / 2
-                : constraints.maxWidth;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final src in _kNewsSources)
-                  SizedBox(
-                    width: cardW,
-                    child: Material(
-                      color: k.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        key: ValueKey('news-${src.name}'),
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _openNewsPortal(src),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: k.line.withValues(alpha: 0.7),
-                              width: 0.6,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      src.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: k.text,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${src.category} · ${src.note}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          TextStyle(fontSize: 11, color: k.t2),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(Icons.open_in_new_rounded,
-                                  size: 15, color: k.deep),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 6),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(
-            '以上为第三方媒体官网外链，打开复制段落后回本页点「粘贴剪贴板」即可；本站不抓取或存储其内容。',
-            style: TextStyle(fontSize: 11, color: k.t3),
-          ),
-        ),
       ],
     );
   }

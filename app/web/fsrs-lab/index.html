@@ -670,11 +670,9 @@ if (!E) {
   throw new Error('KataFsrsEngine missing');
 }
 
-/* ---------- 1. 加载 Three.js（多 CDN 兜底，file:// 可直接运行） ---------- */
+/* ---------- 1. 加载 Three.js（本地自托管，零外网 CDN 依赖） ---------- */
 const THREE_CDNS = [
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://esm.sh/three@0.160.0',
+  './three.module.js',
 ];
 let THREE = null;
 const cdnErrors = [];

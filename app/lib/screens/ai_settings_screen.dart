@@ -1,5 +1,6 @@
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -522,13 +523,23 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
 
   Widget _grid(BuildContext context, AppState app) {
     final k = context.k;
+    const overseasOnly = {'openai', 'claude', 'gemini'};
+    final providers = kIsWeb
+        ? [
+            for (final p in kAiProviders)
+              if (!overseasOnly.contains(p.id) ||
+                  p.id == _editing ||
+                  p.id == app.aiConfig.provider.id)
+                p
+          ]
+        : kAiProviders;
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth - 10) / 2;
       return Wrap(
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final p in kAiProviders)
+          for (final p in providers)
             GestureDetector(
               key: ValueKey('ai.provider.${p.id}'),
               onTap: () => setState(() {
