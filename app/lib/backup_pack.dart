@@ -11,6 +11,7 @@ const List<String> kPackSettingKeys = [
   'show_intervals', 'library_sort', 'study_ui_style', 'lib_ui_style',
   'reminder_on', 'current_book',
   'fsrs_w', 'fsrs_w_ts',
+  'translation_progress_v1',
 ];
 
 class PackImportReport {

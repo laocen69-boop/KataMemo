@@ -301,8 +301,8 @@ class _ToolsScreenState extends State<ToolsScreen> {
                   _ToolListRow(
                     key: const ValueKey('tools-sentence-lab'),
                     icon: Icons.rate_review_outlined,
-                    title: '今日词造句批改',
-                    subtitle: '行内红绿 Diff 逐词批改 · 地道例句一键入卡',
+                    title: '造句与翻译工坊',
+                    subtitle: '今日词造句 · 汉译印 / 印译汉双向精练（离线 Diff + AI 精批）',
                     onTap: () => _push(const SentenceLabScreen()),
                   ),
                   Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
