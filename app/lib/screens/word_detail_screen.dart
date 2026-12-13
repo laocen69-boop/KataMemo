@@ -15,6 +15,7 @@ import '../widgets/ai_chat_sheet.dart';
 import '../widgets/ai_widgets.dart'
     show AiAppBarButton, AiAskChip, AiContextHub;
 import '../widgets/clitic_section.dart';
+import '../widgets/confusable_section.dart';
 import '../widgets/copy_text.dart';
 import '../widgets/derivation_section.dart';
 import '../widgets/grammar_note_section.dart';
@@ -849,6 +850,14 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                         clitics: card.clitics,
                         onOpenDetail: detailOpener(context)),
                   ),
+                ConfusableSection(
+                  card: card,
+                  onTapWord: (id) => showWordSheet(
+                    context,
+                    id,
+                    onOpenDetail: detailOpener(context),
+                  ),
+                ),
 
                 if (card.nonStandardForms.isNotEmpty)
                   _Section(

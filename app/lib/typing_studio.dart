@@ -55,6 +55,8 @@ class TypingSession {
   DateTime? startedAt;
   bool finished = false;
   final List<WordCard> weakCards = [];
+  final Map<String, int> charMistakes = {};
+  final Map<String, int> charConfusions = {};
 
   void _markWeak(WordCard? card) {
     if (card == null) return;
@@ -93,6 +95,20 @@ class TypingSession {
       errorChars++;
       combo = 0;
       _markWeak(current);
+      final exp = _foldAccent(w[cursor]);
+      final got = _foldAccent(charOne);
+      if (exp.length == 1 &&
+          exp.codeUnitAt(0) >= 0x61 &&
+          exp.codeUnitAt(0) <= 0x7a) {
+        charMistakes[exp] = (charMistakes[exp] ?? 0) + 1;
+        if (got.length == 1 &&
+            got.codeUnitAt(0) >= 0x61 &&
+            got.codeUnitAt(0) <= 0x7a &&
+            exp != got) {
+          final key = '$exp->$got';
+          charConfusions[key] = (charConfusions[key] ?? 0) + 1;
+        }
+      }
       return TypingKeyResult.wrong;
     }
   }
@@ -126,5 +142,33 @@ class TypingSession {
     final total = correctChars + errorChars;
     if (total == 0) return 100.0;
     return correctChars * 100.0 / total;
+  }
+
+  List<({String expected, String typed, int count})> topConfusions({
+    int minCount = 2,
+    int limit = 4,
+  }) {
+    final items = <({String expected, String typed, int count})>[];
+    charConfusions.forEach((k, v) {
+      if (v < minCount) return;
+      final parts = k.split('->');
+      if (parts.length == 2) {
+        items.add((expected: parts[0], typed: parts[1], count: v));
+      }
+    });
+    items.sort((a, b) => b.count.compareTo(a.count));
+    return items.take(limit).toList();
+  }
+
+  List<({String char, int count})> topMissedChars({
+    int minCount = 2,
+    int limit = 5,
+  }) {
+    final items = <({String char, int count})>[
+      for (final e in charMistakes.entries)
+        if (e.value >= minCount) (char: e.key, count: e.value),
+    ];
+    items.sort((a, b) => b.count.compareTo(a.count));
+    return items.take(limit).toList();
   }
 }

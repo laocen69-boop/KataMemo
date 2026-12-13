@@ -483,6 +483,32 @@ extension AppDbStats on AppDb {
     return Sqflite.firstIntValue(r) ?? 0;
   }
 
+  /// 所有已学词（`srs` 表）的 `card_id` 集合，用于翻译工坊真实 `i+1` 可理解度计算。
+  Future<Set<String>> learnedWordIds() async {
+    final d = await db;
+    final rows = await d.rawQuery('SELECT card_id FROM srs');
+    return {
+      for (final r in rows)
+        if (r['card_id'] != null) (r['card_id'] as String).toLowerCase(),
+    };
+  }
+
+  /// 带双语例句的已学词卡（按最近复习 / 复习次数降序），用于「已学词 i+1」翻译训练。
+  Future<List<WordCard>> learnedCardsWithExamples({int limit = 60}) async {
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT w.* FROM words w
+      JOIN srs s ON s.card_id = w.id
+      WHERE w.enabled = 1
+        AND w.ex IS NOT NULL
+        AND w.ex != ''
+        AND w.ex != '[]'
+      ORDER BY IFNULL(s.last_review, 0) DESC, s.reps DESC
+      LIMIT ?
+    ''', [limit]);
+    return rows.map(WordCard.fromDb).toList();
+  }
+
   Future<List<ForgetBin>> forgetRateByInterval() async {
     final d = await db;
     final rows = await d.rawQuery('''

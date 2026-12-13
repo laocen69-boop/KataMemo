@@ -18,6 +18,7 @@ import '../widgets/k_polish.dart';
 import '../widgets/kata_coach_tour.dart';
 import '../widgets/memory_ring.dart'
     show kMemorySegmentsOf, MemorySegmentBar, memoryBandCounts;
+import '../widgets/review_heatmap.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/study_report_sheet.dart';
@@ -258,6 +259,8 @@ class _StatsScreenState extends State<StatsScreen>
                   _sectionLabel('掌握情况'),
                   const SizedBox(height: 8),
                   _masteryCard(),
+                  const SizedBox(height: 14),
+                  ReviewHeatmapCard(daily: _daily),
                   const SizedBox(height: 14),
                   CoachAnchor(id: 'stats.report', child: _reportActionCard()),
                   const SizedBox(height: 20),

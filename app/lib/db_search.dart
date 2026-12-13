@@ -436,4 +436,19 @@ extension AppDbSearch on AppDb {
     ''', [folded, folded, folded, limit]);
     return rows.map(WordCard.fromDb).toList();
   }
+
+  /// 核心 T1–T4 单字词 ID（仅含无空格无连字符、长度 ≥4 的词），用于易混形近词索引。
+  Future<List<String>> coreConfusableVocabIds() async {
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT id FROM words
+      WHERE tier IN ('t1','t2','t3','t4')
+        AND enabled = 1
+        AND instr(word, ' ') = 0
+        AND instr(word, '-') = 0
+        AND length(id) >= 4
+      ORDER BY (rank IS NULL), rank ASC
+    ''');
+    return [for (final r in rows) r['id'] as String];
+  }
 }

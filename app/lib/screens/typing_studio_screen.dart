@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../audio.dart';
+import '../learner_memory.dart';
 import '../models.dart';
 import '../ratings.dart';
 import '../theme/k_colors.dart';
@@ -53,6 +54,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
   bool _wrongFlash = false;
   bool _peekedZh = false;
   bool _justCompleted = false;
+  bool _memorySyncedForSession = false;
   String? _emptyHint;
 
   final _inputCtl = TextEditingController();
@@ -192,6 +194,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       _wrongFlash = false;
       _peekedZh = false;
       _justCompleted = false;
+      _memorySyncedForSession = false;
     });
     _inputCtl.clear();
     _refocusInput();
@@ -213,6 +216,30 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     if (refocus) _refocusInput();
   }
 
+  void _maybeSyncConfusions(TypingSession session) {
+    if (_memorySyncedForSession) return;
+    _memorySyncedForSession = true;
+    final top = session.topConfusions(minCount: 3, limit: 2);
+    if (top.isEmpty) return;
+    final db = context.read<AppState>().db;
+    unawaited(() async {
+      try {
+        final raw = await db.metaGet(kLearnerMemoryMetaKey);
+        var mem = LearnerMemory.fromJsonString(raw);
+        for (final c in top) {
+          mem = mem.recordFact(
+            id: 'typing_${c.expected}_${c.typed}',
+            category: 'spelling',
+            summary: '听音盲打易把字母 ${c.expected} 误打为 ${c.typed}',
+          );
+        }
+        await db.metaSet(kLearnerMemoryMetaKey, mem.toJsonString());
+      } catch (_) {
+        // 静默忽略，不影响盲打结算流程
+      }
+    }());
+  }
+
   void _advanceAfterWord() {
     final session = _session;
     if (!mounted || session == null || !_justCompleted) return;
@@ -223,6 +250,9 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       _peekedZh = false;
       _justCompleted = false;
     });
+    if (session.finished) {
+      _maybeSyncConfusions(session);
+    }
     _refocusInput();
     if (_autoPlay && !session.finished) {
       _playCurrentCard(refocus: false);
@@ -292,6 +322,9 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       _peekedZh = false;
       _justCompleted = false;
     });
+    if (session.finished) {
+      _maybeSyncConfusions(session);
+    }
     _inputCtl.clear();
     _refocusInput();
     if (_autoPlay && !session.finished) {
@@ -690,6 +723,83 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                   _HudStat(label: '准确率', value: '$acc%', color: k.text),
                 ],
               ),
+              Builder(builder: (context) {
+                final confs = session.topConfusions(minCount: 2, limit: 4);
+                final missed = confs.isEmpty
+                    ? session.topMissedChars(minCount: 2, limit: 5)
+                    : const <({String char, int count})>[];
+                if (confs.isEmpty && missed.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  key: const ValueKey('typing-confusion-chips'),
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: k.bg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: k.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '本轮易错拼写',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: k.t2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (confs.isNotEmpty)
+                              for (final c in confs)
+                                Chip(
+                                  label: Text(
+                                    '${c.expected} → ${c.typed} ×${c.count}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: k.text,
+                                    ),
+                                  ),
+                                  backgroundColor:
+                                      kRatingForget.withValues(alpha: 0.10),
+                                  side: BorderSide(
+                                      color: kRatingForget.withValues(alpha: 0.3)),
+                                  visualDensity: VisualDensity.compact,
+                                )
+                            else
+                              for (final m in missed)
+                                Chip(
+                                  label: Text(
+                                    '字母 ${m.char} ×${m.count}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: k.text,
+                                    ),
+                                  ),
+                                  backgroundColor:
+                                      kRatingForget.withValues(alpha: 0.10),
+                                  side: BorderSide(
+                                      color: kRatingForget.withValues(alpha: 0.3)),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
               if (session.weakCards.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Container(
