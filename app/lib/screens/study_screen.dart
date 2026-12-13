@@ -463,9 +463,11 @@ class _StudyScreenState extends State<StudyScreen>
         dailyQuota: app.dailyQuota, filter: app.bookFilter);
 
     final newIds = await app.db.todayNewIds();
+    final dueOrdered = disperseSimilarCardIds(s.due, minGap: 4);
+    final freshOrdered = disperseSimilarCardIds(s.fresh, minGap: 4);
     final queue = <({String id, bool isNew})>[
-      for (final id in s.due) (id: id, isNew: newIds.contains(id)),
-      for (final id in s.fresh) (id: id, isNew: true),
+      for (final id in dueOrdered) (id: id, isNew: newIds.contains(id)),
+      for (final id in freshOrdered) (id: id, isNew: true),
     ];
 
     if (!mounted) return;

@@ -22,6 +22,7 @@ import '../widgets/segmented_pill_bar.dart';
 import '../widgets/speak_button.dart' show SpeakButton, kSpeakGreen;
 import '../widgets/word_search.dart';
 import '../perf_log.dart';
+import '../spell_suggest.dart';
 import 'my_words_screen.dart' show openUserWordForm;
 import '../widgets/word_tile.dart';
 import 'scan_screen.dart';
@@ -58,6 +59,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<WordCard> _results = const [];
   List<DictHit> _localDictHits = const [];
+  List<String> _spellSuggestions = const [];
+  static SymSpellIndex? _spellIndex;
   List<BookNode> _bookHits = const [];
   List<BookNode> _books = const [];
 
@@ -353,12 +356,28 @@ class _SearchScreenState extends State<SearchScreen> {
       final lv = results[0] as SrsLevelMap;
       final planned = results[1] as Set<String>;
       final localHits = results[2] as List<DictHit>;
+      var suggestions = const <String>[];
+      if (r.isEmpty && RegExp(r'^[a-zA-Z]{3,24}$').hasMatch(q)) {
+        try {
+          var idx = _spellIndex;
+          if (idx == null) {
+            final d = await app.db.db;
+            final rows = await d.rawQuery(
+              "SELECT id FROM words WHERE tier IN ('t1','t2','t3','t4','t5') AND enabled=1 ORDER BY rank LIMIT 6000",
+            );
+            idx = SymSpellIndex([for (final row in rows) row['id'] as String]);
+            _spellIndex = idx;
+          }
+          suggestions = idx.suggest(q, maxResults: 5);
+        } catch (_) {}
+      }
       perfLog('search', sw, 'q=$q n=${r.length} query=${tQuery}ms');
       if (!mounted || seq != _seq) return;
       final ids = {for (final e in r) e.id};
       setState(() {
         _results = r;
         _localDictHits = localHits;
+        _spellSuggestions = suggestions;
         _levels = {..._levels, ...lv};
         _planned = {..._planned, ...planned};
         _dropped.removeAll(planned);
@@ -907,6 +926,32 @@ class _SearchScreenState extends State<SearchScreen> {
               if (_localDictHits.isNotEmpty) ...[
                 _localDictSection(),
                 const SizedBox(height: 6),
+              ],
+              if (_spellSuggestions.isNotEmpty) ...[
+                Text(
+                  '猜你想查：',
+                  style: TextStyle(fontSize: 12.5, color: context.k.nT2),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  key: const ValueKey('search-spell-suggest'),
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final s in _spellSuggestions)
+                      ActionChip(
+                        label: Text(s),
+                        onPressed: () {
+                          _ctl.text = s;
+                          _ctl.selection =
+                              TextSelection.collapsed(offset: s.length);
+                          unawaited(_run(s));
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
               ],
               Text(
                 '没找到「$_query」。\n可以试试：只输词根（搜 makanan 试 makan）、'

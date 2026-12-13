@@ -69,3 +69,62 @@ List<({String cardId, int newDueMs})> planPostpone(
   }
   return out;
 }
+
+/// 抽取印尼语词卡的近似词根桶（用于组内同根/形近词防干扰打散）。
+String cardStemBucket(String cardId) {
+  final tokens = cardId
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9\s-]'), ' ')
+      .split(RegExp(r'[\s-]+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return cardId.toLowerCase();
+  tokens.sort((a, b) => b.length.compareTo(a.length));
+  var stem = tokens.first;
+  if (stem.length >= 6) {
+    final p = RegExp(
+      r'^(?:meng|meny|mem|men|me|peng|peny|pem|pen|pe|ber|ter|per|di|ke|se)',
+    ).firstMatch(stem);
+    if (p != null && stem.length - p.end >= 3) {
+      stem = stem.substring(p.end);
+    }
+  }
+  if (stem.length >= 5) {
+    final s = RegExp(r'(?:kannya|kan|nya|ku|mu|an|i)$').firstMatch(stem);
+    if (s != null && s.start >= 3) {
+      stem = stem.substring(0, s.start);
+    }
+  }
+  return stem;
+}
+
+/// 组内同根/形近词防干扰打散（保持原桶边界，仅在局部窗口内把相邻同根词至少隔开 [minGap] 张）。
+List<String> disperseSimilarCardIds(
+  List<String> ids, {
+  int minGap = 4,
+  int lookahead = 12,
+}) {
+  if (ids.length <= 2 || minGap <= 0) return List<String>.from(ids);
+  final remaining = List<String>.from(ids);
+  final out = <String>[];
+  final recentStems = <String>[];
+
+  while (remaining.isNotEmpty) {
+    var pickIdx = 0;
+    final limit = math.min(remaining.length, lookahead + 1);
+    for (var i = 0; i < limit; i++) {
+      final stem = cardStemBucket(remaining[i]);
+      if (!recentStems.contains(stem)) {
+        pickIdx = i;
+        break;
+      }
+    }
+    final chosen = remaining.removeAt(pickIdx);
+    out.add(chosen);
+    recentStems.add(cardStemBucket(chosen));
+    if (recentStems.length > minGap) {
+      recentStems.removeAt(0);
+    }
+  }
+  return out;
+}

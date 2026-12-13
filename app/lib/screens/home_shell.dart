@@ -248,31 +248,34 @@ class _HomeShellState extends State<HomeShell> {
           ),
           bottomNavigationBar: hideNav
               ? null
-              : _FlatNavBar(
-            index: _tab,
-            taskBadge: _badge,
-            items: const [
-              (icon: Icons.school_outlined, active: Icons.school, label: '学习'),
-              (
-                icon: Icons.menu_book_outlined,
-                active: Icons.menu_book,
-                label: '词库'
-              ),
-
-              (
-                icon: Icons.widgets_outlined,
-                active: Icons.widgets,
-                label: '工具'
-              ),
-              (
-                icon: Icons.insights_outlined,
-                active: Icons.insights,
-                label: '统计'
-              ),
-              (icon: Icons.person_outline, active: Icons.person, label: '我的'),
-            ],
-            onTap: _selectTab,
-          ),
+              : Container(
+                  color: context.k.surface,
+                  padding: const EdgeInsets.only(bottom: kIsWeb ? 20 : 0),
+                  child: _FlatNavBar(
+                    index: _tab,
+                    taskBadge: _badge,
+                    items: const [
+                      (icon: Icons.school_outlined, active: Icons.school, label: '学习'),
+                      (
+                        icon: Icons.menu_book_outlined,
+                        active: Icons.menu_book,
+                        label: '词库'
+                      ),
+                      (
+                        icon: Icons.widgets_outlined,
+                        active: Icons.widgets,
+                        label: '工具'
+                      ),
+                      (
+                        icon: Icons.insights_outlined,
+                        active: Icons.insights,
+                        label: '统计'
+                      ),
+                      (icon: Icons.person_outline, active: Icons.person, label: '我的'),
+                    ],
+                    onTap: _selectTab,
+                  ),
+                ),
         ),
       ),
     );

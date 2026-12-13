@@ -26,6 +26,10 @@ import 'favorites_screen.dart';
 import 'grammar/grammar_edits_screen.dart';
 import 'grammar/grammar_hub_screen.dart';
 import 'grammar/grammar_page_screen.dart' show GrammarPageScreen;
+import 'listening_lab_screen.dart';
+import 'micro_story_screen.dart';
+import 'speaking_lab_screen.dart';
+import 'writing_lab_screen.dart';
 import 'scan_screen.dart';
 import 'search_screen.dart';
 import 'sentence_lab_screen.dart';
@@ -304,6 +308,38 @@ class _ToolsScreenState extends State<ToolsScreen> {
                     title: '造句与翻译工坊',
                     subtitle: '今日词造句 · 汉译印 / 印译汉双向精练（离线 Diff + AI 精批）',
                     onTap: () => _push(const SentenceLabScreen()),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                  _ToolListRow(
+                    key: const ValueKey('tools-listening-lab'),
+                    icon: Icons.headphones_outlined,
+                    title: '分级听力与听写工坊',
+                    subtitle: 'BIPA 1–6 真人精听 90 题 · 盲听/填空/全句听写 + AI 实时自由练',
+                    onTap: () => _push(const ListeningLabScreen()),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                  _ToolListRow(
+                    key: const ValueKey('tools-speaking-lab'),
+                    icon: Icons.record_voice_over_outlined,
+                    title: '分级口语陪练工坊',
+                    subtitle: 'BIPA 1–7 情景跟读 35 句 · AI 语音陪练 + DeepSeek TTS/ASR 一键接',
+                    onTap: () => _push(const SpeakingLabScreen()),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                  _ToolListRow(
+                    key: const ValueKey('tools-writing-lab'),
+                    icon: Icons.edit_note_outlined,
+                    title: '应用文写作与评估工坊',
+                    subtitle: 'BIPA 1–7 五维练习评分 28 题 · Badan Bahasa / EYD V 规范诊断',
+                    onTap: () => _push(const WritingLabScreen()),
+                  ),
+                  Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
+                  _ToolListRow(
+                    key: const ValueKey('tool-micro-story'),
+                    icon: Icons.auto_stories_outlined,
+                    title: '难词微情景串烧',
+                    subtitle: '把 FSRS 顽固词与薄弱语法串成短文 · 免费朗读 + 完形巩固',
+                    onTap: () => _push(const MicroStoryScreen()),
                   ),
                   Divider(height: 1, thickness: 0.5, indent: 56, color: k.line),
                 ],

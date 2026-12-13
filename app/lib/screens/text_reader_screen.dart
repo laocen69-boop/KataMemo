@@ -1,6 +1,6 @@
 library;
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, StreamSubscription, unawaited;
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -11,9 +11,12 @@ import 'package:provider/provider.dart';
 import '../ai_chat.dart'
     show
         AiChatContext,
+        AiMessage,
+        aiChatStream,
         aiReadingContext,
         kAiReadingExplainParagraphPrompt,
         kAiReadingTranslateParagraphPrompt;
+import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
 import '../db.dart' show AppDb;
 import '../dict_import/dict_store.dart';
@@ -158,6 +161,7 @@ class TextReaderScreen extends StatefulWidget {
 
 class _TextReaderScreenState extends State<TextReaderScreen> {
   final _ctl = TextEditingController();
+  final _readerScrollCtl = ScrollController();
   bool _analyzing = false;
   TextReaderResult? _result;
   SrsLevelMap _levels = const {};
@@ -184,10 +188,14 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   bool _showTranslation = false;
   final Map<int, String> _inlineZh = {};
   final Set<int> _translatingIdx = {};
+  final AiTtsPlayer _aiTts = AiTtsPlayer();
+  StreamSubscription<String>? _iPlusOneSub;
+  bool _iPlusOneDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
+    _aiTts.addListener(_onTtsChanged);
     if (kAiChat) AiContextHub.push(this, _aiContext);
     unawaited(_loadPrefs());
     final init = widget.initialText?.trim();
@@ -203,10 +211,195 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     }
   }
 
+  void _onTtsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleReadAloud() async {
+    final text = _ctl.text.trim();
+    if (text.isEmpty) return;
+    final app = context.read<AppState>();
+    if (!app.aiTtsConfigured &&
+        (kDefaultTtsEndpoint.isEmpty ||
+            kDefaultTtsEndpoint.toLowerCase() == 'off')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请先在 AI 设置里配置语音接口')),
+      );
+      return;
+    }
+    final err = await _aiTts.toggleSpeak(
+      key: 'reader-article',
+      rawText: text,
+      config: app.aiTtsConfig,
+      fallbackApiKey: app.aiConfig.apiKey,
+    );
+    if (err != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    }
+  }
+
+  Future<void> _runIPlusOneSimplify() async {
+    final res = _result;
+    final article = _ctl.text.trim();
+    if (res == null || article.isEmpty) return;
+    final app = context.read<AppState>();
+    if (!app.aiReady) {
+      await openAiSettings(context);
+      return;
+    }
+    final unknownWords = [
+      for (final c in res.uniqueCards)
+        if (res.statusById[c.id] == ReaderWordStatus.unknown &&
+            !_ignoredWords.contains(c.id))
+          c.word,
+    ];
+    final prompt = buildReaderIPlusOnePrompt(
+      articleText: article,
+      unknownWords: unknownWords,
+    );
+
+    if (!mounted) return;
+    _iPlusOneDialogOpen = true;
+    unawaited(showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Expanded(child: Text('正在按你的个人生词表生成 i+1 降维版…')),
+          ],
+        ),
+      ),
+    ).whenComplete(() => _iPlusOneDialogOpen = false));
+
+    final buf = StringBuffer();
+    final completer = Completer<void>();
+    unawaited(_iPlusOneSub?.cancel());
+    final sub = aiChatStream(
+      config: app.aiConfig,
+      system: '你是严谨的印尼语分级阅读编辑，严格遵守 EYD V 与 KBBI VI，只输出合法 JSON。',
+      history: [AiMessage('user', prompt)],
+    ).listen(
+      buf.write,
+      onError: (Object e) {
+        if (!completer.isCompleted) completer.completeError(e);
+      },
+      onDone: () {
+        if (!completer.isCompleted) completer.complete();
+      },
+      cancelOnError: true,
+    );
+    _iPlusOneSub = sub;
+
+    try {
+      await completer.future.timeout(const Duration(seconds: 45));
+      if (!mounted) return;
+      if (_iPlusOneDialogOpen) {
+        _iPlusOneDialogOpen = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      final parsed = parseReaderIPlusOneJson(buf.toString());
+      if (parsed == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('i+1 改写返回格式异常，请重试')),
+        );
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'i+1 个人词库降维版',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: context.k.text,
+                    ),
+                  ),
+                  if (parsed.summaryZh.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      parsed.summaryZh,
+                      style: TextStyle(fontSize: 12.5, color: context.k.t2),
+                    ),
+                  ],
+                  if (parsed.keptTargets.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final w in parsed.keptTargets)
+                          Chip(
+                            label: Text(w, style: const TextStyle(fontSize: 12)),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  SelectableText(
+                    parsed.simplifiedId,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.6,
+                      color: context.k.text,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _ctl.text = parsed.simplifiedId;
+                            _analyze();
+                          },
+                          icon: const Icon(Icons.analytics_outlined, size: 18),
+                          label: const Text('载入阅读器重算生词率'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      await sub.cancel();
+      if (!mounted) return;
+      if (_iPlusOneDialogOpen) {
+        _iPlusOneDialogOpen = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('i+1 改写失败：$e')),
+      );
+    }
+  }
+
   @override
   void dispose() {
     if (kAiChat) AiContextHub.pop(this);
+    unawaited(_iPlusOneSub?.cancel());
+    _iPlusOneSub = null;
+    _aiTts.removeListener(_onTtsChanged);
+    _aiTts.dispose();
     _ctl.dispose();
+    _readerScrollCtl.dispose();
     super.dispose();
   }
 
@@ -453,7 +646,11 @@ Saya mau berangkat ke kantor naik kereta api.''';
       _translatingIdx.clear();
     });
     try {
-      final res = await analyzeReadingText(db, text);
+      final res = await analyzeReadingText(
+        db,
+        text,
+        ignoredIds: _ignoredWords,
+      );
       final ids = res.uniqueCards.map((c) => c.id).toList();
       final levels = await loadLevels(db, res.uniqueCards);
       final planned = await db.plannedIds(ids);
@@ -464,6 +661,9 @@ Saya mau berangkat ke kantor naik kereta api.''';
         _planned = planned;
         _analyzing = false;
       });
+      if (_readerScrollCtl.hasClients) {
+        _readerScrollCtl.jumpTo(0);
+      }
       await _recordHistory(text, res);
     } catch (e) {
       if (!mounted) return;
@@ -485,6 +685,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
     final statusById = <String, ReaderWordStatus>{
       for (final id in ids) id: readerStatusOf(id, levels, planned),
     };
+    var totalWords = 0;
     var known = 0;
     var learning = 0;
     var unknown = 0;
@@ -493,18 +694,26 @@ Saya mau berangkat ke kantor naik kereta api.''';
       final nextP = <ReaderToken>[];
       for (final tok in p) {
         if (tok.card == null) {
+          if (RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]').hasMatch(tok.raw) &&
+              tok.raw.trim().length >= 2) {
+            totalWords++;
+            unknown++;
+          }
           nextP.add(tok);
         } else {
           final st = statusById[tok.card!.id] ?? ReaderWordStatus.unknown;
-          switch (st) {
-            case ReaderWordStatus.known:
-              known++;
-            case ReaderWordStatus.learning:
-              learning++;
-            case ReaderWordStatus.unknown:
-              unknown++;
-            case ReaderWordStatus.plain:
-              break;
+          if (!_ignoredWords.contains(tok.card!.id)) {
+            totalWords++;
+            switch (st) {
+              case ReaderWordStatus.known:
+                known++;
+              case ReaderWordStatus.learning:
+                learning++;
+              case ReaderWordStatus.unknown:
+                unknown++;
+              case ReaderWordStatus.plain:
+                break;
+            }
           }
           nextP.add(ReaderToken(tok.raw, card: tok.card, status: st));
         }
@@ -521,7 +730,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
       paragraphs: paras,
       uniqueCards: sortedCards,
       statusById: statusById,
-      totalWords: res.totalWords,
+      totalWords: totalWords,
       knownCount: known,
       learningCount: learning,
       unknownCount: unknown,
@@ -584,11 +793,13 @@ Saya mau berangkat ke kantor naik kereta api.''';
         .read<AppState>()
         .db
         .metaSet(_kReaderIgnoredKey, jsonEncode(next.toList()..sort()));
+    await _refreshStatus();
   }
 
   Future<void> _clearAllIgnored() async {
     setState(() => _ignoredWords = {});
     await context.read<AppState>().db.metaSet(_kReaderIgnoredKey, '[]');
+    await _refreshStatus();
   }
 
   Future<void> _showTokenActions(
@@ -1222,6 +1433,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
 
   void _exitReadingView() {
     if (_analyzing) return;
+    unawaited(_aiTts.stop());
     setState(() {
       _result = null;
       _sel.clear();
@@ -1250,6 +1462,25 @@ Saya mau berangkat ke kantor naik kereta api.''';
               : null,
           title: Text(_result == null ? '生词高亮阅读' : '文章精读'),
           actions: [
+            if (_result != null)
+              IconButton(
+                key: const ValueKey('reader-iplus1-btn'),
+                tooltip: 'i+1 降维改写',
+                icon: const Icon(Icons.auto_fix_high_rounded, size: 20),
+                onPressed: _runIPlusOneSimplify,
+              ),
+            if (_result != null)
+              IconButton(
+                key: const ValueKey('reader-tts-btn'),
+                tooltip: _aiTts.isActive('reader-article') ? '停止朗读' : '朗读文章',
+                icon: Icon(
+                  _aiTts.isActive('reader-article')
+                      ? Icons.stop_circle_outlined
+                      : Icons.volume_up_rounded,
+                  size: 20,
+                ),
+                onPressed: _toggleReadAloud,
+              ),
             if (_result != null)
               IconButton(
                 tooltip: '翻译全文',
@@ -1436,7 +1667,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
     final levelColor = switch (article.level) {
       ReadingLevel.beginner => k.brand,
       ReadingLevel.intermediate => k.deep,
-      ReadingLevel.advanced => const Color(0xFFB35300),
+      ReadingLevel.advanced => k.mFair,
     };
     final wordEst = article.totalWordEst;
     final minEst = math.max(1, (wordEst / 110).ceil());
@@ -2153,9 +2384,13 @@ Saya mau berangkat ke kantor naik kereta api.''';
           ),
         ),
         Expanded(
-          child: _viewTab == 0
-              ? _buildParagraphList(k, res)
-              : _buildCardList(k, listCards, unknownCards.length),
+          child: IndexedStack(
+            index: _viewTab,
+            children: [
+              _buildParagraphList(k, res),
+              _buildCardList(k, listCards, unknownCards.length),
+            ],
+          ),
         ),
       ],
     );
@@ -2179,6 +2414,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
     final isSub = res.isSubtitleMode;
 
     return ListView(
+      controller: _readerScrollCtl,
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 28),
       children: [
         Container(

@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
@@ -18,6 +20,8 @@ import 'widgets/speak_button.dart' show kSpeakGreen;
 /// 全局主字体：Plus Jakarta Sans（印尼官方数字视觉常用字体，SIL OFL 1.1），
 /// 音标（IPA）与中文依次回退至 Noto Sans 与系统字体。
 const String kAppFontFamily = 'PlusJakartaSans';
+const bool _kBetaBanner =
+    bool.fromEnvironment('KM_BETA_BANNER', defaultValue: false);
 const List<String> kAppFontFallback = [
   'NotoSans',
   'Noto Sans SC',
@@ -69,6 +73,13 @@ class _AppBody extends StatelessWidget {
     final ready = context.select<AppState, bool>((a) => a.ready);
     final app = context.read<AppState>();
     return MaterialApp(
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.trackpad,
+        },
+      ),
 
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
@@ -133,7 +144,31 @@ class _AppBody extends StatelessWidget {
             statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
             statusBarBrightness: dark ? Brightness.dark : Brightness.light,
           ),
-          child: scaled,
+          child: _kBetaBanner
+              ? Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      color: const Color(0xFFD97706),
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: const SafeArea(
+                        bottom: false,
+                        child: Text(
+                          '测试版 Beta · 仅用于验收',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: scaled),
+                  ],
+                )
+              : scaled,
         );
       },
       title: kAppName,
