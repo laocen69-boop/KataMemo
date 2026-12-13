@@ -20,6 +20,7 @@ export 'db.dart'
 import 'activity_log.dart' show primeActivityLogs;
 import 'ai_chat.dart';
 import 'ai_search.dart';
+import 'learner_memory.dart';
 import 'data_repo.dart';
 import 'grammar/grammar_repo.dart';
 import 'fsrs.dart';
@@ -224,6 +225,35 @@ class AppState extends ChangeNotifier {
     if (c == _aiLearningMemory) return;
     _aiLearningMemory = c;
     await _metaPut('ai_learning_memory', c);
+    notifyListeners();
+  }
+
+  LearnerMemory _learnerMemory = const LearnerMemory();
+  LearnerMemory get learnerMemory => _learnerMemory;
+
+  Future<void> recordLearnerSignals(
+    Iterable<String> issues, {
+    required String source,
+  }) async {
+    if (!_aiMemoryEnabled) return;
+    final next = _learnerMemory.recordFromIssues(issues, source: source);
+    if (next.toJsonString() == _learnerMemory.toJsonString()) return;
+    _learnerMemory = next;
+    await db.metaSet(kLearnerMemoryMetaKey, next.toJsonString());
+    notifyListeners();
+  }
+
+  Future<void> removeLearnerMemoryFact(String id) async {
+    final next = _learnerMemory.removeFact(id);
+    _learnerMemory = next;
+    await db.metaSet(kLearnerMemoryMetaKey, next.toJsonString());
+    notifyListeners();
+  }
+
+  Future<void> clearLearnerMemory() async {
+    if (_learnerMemory.isEmpty) return;
+    _learnerMemory = const LearnerMemory();
+    await db.metaSet(kLearnerMemoryMetaKey, '');
     notifyListeners();
   }
 
@@ -594,6 +624,7 @@ class AppState extends ChangeNotifier {
     _aiCtx = aiCtxTierFromName(m['ai_ctx']);
     _aiMemoryEnabled = m['ai_memory_enabled'] != '0';
     _aiLearningMemory = aiClipMemory(m['ai_learning_memory'] ?? '');
+    _learnerMemory = LearnerMemory.fromJsonString(m[kLearnerMemoryMetaKey]);
     final customOut = int.tryParse(m['ai_custom_max_output'] ?? '');
     _aiCustomMaxOutput = customOut != null && customOut >= 1024 ? customOut : null;
     _aiAsr = AiSpeechConfig(

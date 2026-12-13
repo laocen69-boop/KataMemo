@@ -1469,6 +1469,50 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                   ),
               ],
             ),
+            const Divider(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '薄弱点认知档案（来自听说读写译自动沉淀）',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: k.text,
+                    ),
+                  ),
+                ),
+                if (app.learnerMemory.isNotEmpty)
+                  TextButton(
+                    key: const ValueKey('ai.learner.clear'),
+                    onPressed: app.clearLearnerMemory,
+                    child: const Text('清空档案', style: TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (app.learnerMemory.isEmpty)
+              Text(
+                '暂无沉淀记录；在口语、写作或翻译工坊完成练习后会自动提炼你的高频薄弱点。',
+                style: TextStyle(fontSize: 12, color: k.t3),
+              )
+            else
+              Wrap(
+                key: const ValueKey('ai.learner.mem'),
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final f in app.learnerMemory.facts)
+                    InputChip(
+                      label: Text(
+                        '${f.summary} ×${f.count}',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      onDeleted: () => app.removeLearnerMemoryFact(f.id),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
           ],
         ),
       ),

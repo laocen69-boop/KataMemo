@@ -398,8 +398,12 @@ class _AiChatSheetState extends State<AiChatSheet> {
       if (_app.aiSearchReady) b.write('\n\n$kAiSearchRules');
     }
     final mem = _app.aiMemoryEnabled ? _app.aiLearningMemory.trim() : '';
-    if (mem.isNotEmpty) {
-      b.write('\n\n【学生长期学习记忆】\n$mem');
+    final learnerMem =
+        _app.aiMemoryEnabled ? _app.learnerMemory.toPromptBlock() : '';
+    if (mem.isNotEmpty || learnerMem.isNotEmpty) {
+      b.write('\n\n【学生长期学习记忆】');
+      if (mem.isNotEmpty) b.write('\n$mem');
+      if (learnerMem.isNotEmpty) b.write('\n薄弱点认知档案：\n$learnerMem');
     }
     if (extra.isNotEmpty) b.write('\n\n$extra');
     if (_plan.isNotEmpty) b.write('\n\n【任务清单】\n${aiPlanText(_plan)}');

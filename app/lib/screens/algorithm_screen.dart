@@ -14,6 +14,7 @@ import '../platform/io_shim.dart';
 import '../theme/k_colors.dart';
 import '../app_state.dart';
 import '../backup_pack.dart';
+import '../cloud_sync.dart';
 import '../db.dart';
 import '../fsrs.dart';
 import '../fsrs_ffi.dart';
@@ -68,6 +69,8 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
 
   bool? _canUndo;
   bool _working = false;
+  String? _syncCode;
+  int? _syncTs;
 
   @override
   void initState() {
@@ -89,12 +92,18 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
     final rows = await app.db.allReviewRows();
     final st = await compute(_statusTask, rows);
     final canUndo = await app.fsrsHasUndo();
+    final syncCode = await app.db.metaGet(kCloudSyncCodeMetaKey);
+    final syncTsRaw = await app.db.metaGet(kCloudSyncTsMetaKey);
     if (!mounted) return;
     setState(() {
       _usable = st['n'];
       _forgets = st['forgets'];
       _rowCount = st['rows'];
       _canUndo = canUndo;
+      _syncCode = (syncCode != null && syncCode.trim().isNotEmpty)
+          ? syncCode.trim()
+          : null;
+      _syncTs = int.tryParse(syncTsRaw ?? '');
     });
   }
 
@@ -423,6 +432,207 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
         .showSnackBar(const SnackBar(content: Text('已恢复官方默认参数')));
   }
 
+  String _formatSyncTime(int? tsMs) {
+    if (tsMs == null || tsMs <= 0) return '尚未同步';
+    final d = DateTime.fromMillisecondsSinceEpoch(tsMs).toLocal();
+    return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}';
+  }
+
+  Future<String?> _editSyncCode() async {
+    final ctl = TextEditingController(text: _syncCode ?? '');
+    String? err;
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: const Text('设置同步码'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '同步码同时用于生成云端存储桶与本地加密密钥。更换浏览器或手机后输入同一同步码即可恢复全部进度。',
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('sync-code-input'),
+                controller: ctl,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: 'KM-XXXX-XXXX-XXXX',
+                  errorText: err,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const ValueKey('sync-code-gen'),
+                onPressed: () {
+                  ctl.text = generateSyncCode();
+                  setDlg(() => err = null);
+                },
+                icon: const Icon(Icons.casino_outlined, size: 16),
+                label: const Text('随机生成新同步码'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              key: const ValueKey('sync-code-save'),
+              onPressed: () {
+                try {
+                  final formatted = formatSyncCode(ctl.text);
+                  if (isLowEntropySyncCode(formatted)) {
+                    setDlg(() => err = '同步码过于简单，请至少包含 5 个不同字符或点「随机生成」');
+                    return;
+                  }
+                  Navigator.pop(ctx, formatted);
+                } on CloudSyncException catch (e) {
+                  setDlg(() => err = e.message);
+                }
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctl.dispose();
+    if (res != null && mounted) {
+      await context.read<AppState>().db.metaSet(kCloudSyncCodeMetaKey, res);
+      if (mounted) setState(() => _syncCode = res);
+    }
+    return res;
+  }
+
+  Future<void> _cloudSyncBothWays() => _guard(() async {
+        final app = context.read<AppState>();
+        var code = _syncCode;
+        if (code == null || code.isEmpty) {
+          code = generateSyncCode();
+          await app.db.metaSet(kCloudSyncCodeMetaKey, code);
+          if (mounted) setState(() => _syncCode = code);
+        }
+        try {
+          final res = await CloudSyncService.syncBothWays(
+            app.db,
+            code: code,
+            schemaVersion: kSchemaVersion,
+            dataVersion: kDataVersion,
+            appVersion: '$kAppVersion+$kBuildNumber',
+          );
+          if (res.pullReport != null) {
+            await app.reloadAfterRestore();
+            await _refreshStatus();
+          }
+          if (!mounted) return;
+          setState(() {
+            _syncCode = code;
+            _syncTs = res.pushResult.updatedAtMs;
+          });
+          final kb = (res.pushResult.sizeBytes / 1024).toStringAsFixed(1);
+          final rep = res.pullReport;
+          final mergeLine = rep == null
+              ? '首次上传：已建立云端加密备份（$kb KB）。'
+              : '已先合并云端进度（进度 ${rep.srsNew + rep.srsUpdated + rep.srsKept} 条、'
+                  '复习记录 +${rep.logAdded}、笔记 +${rep.editApplied}），'
+                  '并上传最新加密备份（$kb KB）。';
+          await _info(
+            '双向同步完成',
+            '$mergeLine\n\n同步码：$code\n换设备或清缓存后凭此码即可恢复。',
+          );
+        } on CloudSyncException catch (e) {
+          if (!mounted) return;
+          await _info('双向同步失败', e.message);
+        } catch (e) {
+          if (!mounted) return;
+          await _info('双向同步失败', '$e');
+        }
+      });
+
+  Future<void> _cloudPush() => _guard(() async {
+        final app = context.read<AppState>();
+        var code = _syncCode;
+        if (code == null || code.isEmpty) {
+          code = generateSyncCode();
+          await app.db.metaSet(kCloudSyncCodeMetaKey, code);
+          if (mounted) setState(() => _syncCode = code);
+        }
+        try {
+          final res = await CloudSyncService.push(
+            app.db,
+            code: code,
+            schemaVersion: kSchemaVersion,
+            dataVersion: kDataVersion,
+            appVersion: '$kAppVersion+$kBuildNumber',
+            expectedUpdatedAtMs: _syncTs ?? 0,
+          );
+          if (!mounted) return;
+          setState(() {
+            _syncCode = code;
+            _syncTs = res.updatedAtMs;
+          });
+          final kb = (res.sizeBytes / 1024).toStringAsFixed(1);
+          await _info(
+            '云端上传成功',
+            '已用同步码 $code 在本地端到端加密后上传（$kb KB）。\n\n'
+                '请妥善保存同步码，换设备或清缓存后凭此码即可恢复全部学习进度。',
+          );
+        } on CloudSyncException catch (e) {
+          if (!mounted) return;
+          await _info('云端上传失败', e.message);
+        } catch (e) {
+          if (!mounted) return;
+          await _info('云端上传失败', '$e');
+        }
+      });
+
+  Future<void> _cloudPull() => _guard(() async {
+        final app = context.read<AppState>();
+        var code = _syncCode;
+        if (code == null || code.isEmpty) {
+          code = await _editSyncCode();
+          if (code == null || !mounted) return;
+        }
+        if (!await _confirm(
+          '从云端拉取并合并',
+          '将使用同步码 $code 拉取云端加密备份并与本地数据智能合并（较新记录胜出）。继续吗？',
+          ok: '拉取合并',
+        )) {
+          return;
+        }
+        try {
+          final res = await CloudSyncService.pullAndMerge(
+            app.db,
+            code: code,
+            localSchemaVersion: kSchemaVersion,
+          );
+          await app.reloadAfterRestore();
+          await _refreshStatus();
+          if (!mounted) return;
+          final rep = res.report;
+          final ok = rep.srsNew + rep.srsUpdated + rep.srsKept;
+          await _info(
+            '云端合并完成',
+            '成功合并 $ok 条学习进度（跳过版本不匹配 ${rep.unmatched} 条）。\n\n'
+                '新增复习记录 ${rep.logAdded} 条，自建词 ${rep.customAdded} 个，'
+                '词单 ${rep.listAdded} 个，笔记 ${rep.editApplied} 条。',
+          );
+        } on CloudSyncException catch (e) {
+          if (!mounted) return;
+          await _info('云端拉取失败', e.message);
+        } catch (e) {
+          if (!mounted) return;
+          await _info('云端拉取失败', '$e');
+        }
+      });
+
   Future<void> _exportPack() => _guard(() async {
         final app = context.read<AppState>();
         final d = await app.db.db;
@@ -721,6 +931,70 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
                 ],
               ),
             ),
+            if (CloudSyncService.enabled)
+              _Section(
+                title: '云端加密同步（免账号）',
+                child: Column(
+                  children: [
+                    ListTile(
+                      key: const ValueKey('sync-code-btn'),
+                      title: Text(_syncCode == null ? '同步码：未设置' : '同步码：$_syncCode'),
+                      subtitle: Text('最近同步：${_formatSyncTime(_syncTs)}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_syncCode != null)
+                            IconButton(
+                              tooltip: '复制同步码',
+                              icon: const Icon(Icons.copy, size: 18),
+                              onPressed: () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                await Clipboard.setData(ClipboardData(text: _syncCode!));
+                                if (!mounted) return;
+                                messenger.showSnackBar(
+                                  const SnackBar(content: Text('同步码已复制')),
+                                );
+                              },
+                            ),
+                          const Icon(Icons.edit_outlined, size: 18),
+                        ],
+                      ),
+                      onTap: _editSyncCode,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('sync-both'),
+                      title: const Text('一键双向同步（推荐）'),
+                      subtitle: const Text('先拉取合并云端进度，再本地加密上传，防误覆盖'),
+                      trailing: const Icon(Icons.sync_rounded),
+                      onTap: _cloudSyncBothWays,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('sync-push'),
+                      title: const Text('仅上传到云端'),
+                      subtitle: const Text('本地端到端加密后上传；若云端有更新版本会拦截提示'),
+                      trailing: const Icon(Icons.cloud_upload_outlined),
+                      onTap: _cloudPush,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('sync-pull'),
+                      title: const Text('仅从云端拉取并合并'),
+                      subtitle: const Text('输入同一同步码即可在 Web 与安卓间恢复并合并'),
+                      trailing: const Icon(Icons.cloud_download_outlined),
+                      onTap: _cloudPull,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+                      child: Text(
+                        '本地端到端加密后上传，服务器仅保存密文、无需注册账号；清浏览器缓存或换设备后凭同步码一键恢复。',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             _Section(
               key: _backupKey,
               title: '备份与换机',

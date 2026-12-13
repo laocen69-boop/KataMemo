@@ -2,13 +2,20 @@
 /// 严禁接入系统 TTS 兜底，与 `pubspec.yaml` 纪律一致）。
 library;
 
+import 'dart:async';
 import 'dart:convert';
-import 'platform/io_shim.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 import 'ai_chat.dart' show AiSpeechConfig, redactKey;
+import 'platform/io_shim.dart';
+
+/// 内置免费印尼语 TTS 接口地址（Piper + 磁盘缓存；传入 `--dart-define=KM_TTS_URL=off` 可禁用）。
+const String kDefaultTtsEndpoint = String.fromEnvironment(
+  'KM_TTS_URL',
+  defaultValue: 'https://katamemo.com/api/tts',
+);
 
 final RegExp _reFencedCode = RegExp(r'```[\s\S]*?```');
 final RegExp _reQuizBlock = RegExp(r'^:::quiz\b[\s\S]*?^:::\s*$', multiLine: true);
@@ -83,6 +90,50 @@ String extractIndonesianForTts(String raw, {int maxChars = 1200}) {
   return (lastSpace > maxChars ~/ 2 ? cut.substring(0, lastSpace) : cut).trim();
 }
 
+/// 按句界（其次词界）把长文本拆成不超过 [maxChunkChars] 的片段，避免后端 350 字截断。
+List<String> splitTtsChunks(String text, {int maxChunkChars = 300}) {
+  final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (clean.isEmpty) return const [];
+  if (clean.length <= maxChunkChars) return [clean];
+
+  final chunks = <String>[];
+  final sentences = clean.split(RegExp(r'(?<=[.!?])\s+'));
+  var buf = '';
+
+  void flushBuf() {
+    final s = buf.trim();
+    if (s.isNotEmpty) chunks.add(s);
+    buf = '';
+  }
+
+  for (final sentRaw in sentences) {
+    final sent = sentRaw.trim();
+    if (sent.isEmpty) continue;
+    if (sent.length > maxChunkChars) {
+      flushBuf();
+      var rem = sent;
+      while (rem.length > maxChunkChars) {
+        final slice = rem.substring(0, maxChunkChars);
+        final sp = slice.lastIndexOf(' ');
+        final cutAt = sp > maxChunkChars ~/ 3 ? sp : maxChunkChars;
+        chunks.add(rem.substring(0, cutAt).trim());
+        rem = rem.substring(cutAt).trim();
+      }
+      if (rem.isNotEmpty) buf = rem;
+      continue;
+    }
+    final cand = buf.isEmpty ? sent : '$buf $sent';
+    if (cand.length <= maxChunkChars) {
+      buf = cand;
+    } else {
+      flushBuf();
+      buf = sent;
+    }
+  }
+  flushBuf();
+  return chunks;
+}
+
 /// 校验并补全 `/audio/speech` 接口地址。仅允许 HTTPS（或本地 localhost/127.0.0.1）。
 Uri? resolveAiTtsUri(String endpoint) {
   final raw = endpoint.trim();
@@ -100,15 +151,45 @@ Uri? resolveAiTtsUri(String endpoint) {
   return uri.replace(path: '$path/audio/speech');
 }
 
+/// 判断是否为 DeepSeek 官方 TTS 接口（`/v1/tools/tts`）。
 bool isDeepSeekTtsUri(Uri uri) =>
     uri.host.contains('deepseek.com') || uri.path.endsWith('/tools/tts');
 
+/// 判断是否为内置免费 Piper TTS 接口（`/api/tts`）。
+bool isBuiltInPiperTtsUri(Uri uri) => uri.path.endsWith('/api/tts');
+
+/// 根据音频文件头魔数识别 MIME 类型，兼容 MP3 / WAV / Ogg-Opus。
+String detectAudioMime(Uint8List bytes, {required bool defaultWav}) {
+  if (bytes.length >= 4) {
+    if (bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46) {
+      return 'audio/wav';
+    }
+    if (bytes[0] == 0x4F &&
+        bytes[1] == 0x67 &&
+        bytes[2] == 0x67 &&
+        bytes[3] == 0x53) {
+      return 'audio/ogg';
+    }
+  }
+  return defaultWav ? 'audio/wav' : 'audio/mpeg';
+}
+
+/// 构造语音合成请求体：内置 Piper `/api/tts`、DeepSeek `/v1/tools/tts` 与 OpenAI `/audio/speech` 三协议兼容。
 Map<String, Object?> buildAiTtsPayload(
   AiSpeechConfig cfg,
   String text, {
   double speed = 1.0,
   Uri? uri,
 }) {
+  if (uri != null && isBuiltInPiperTtsUri(uri)) {
+    return {
+      'text': text,
+      'speed': double.parse(speed.clamp(0.7, 1.4).toStringAsFixed(2)),
+    };
+  }
   final raw = cfg.model.trim();
   if (uri != null && isDeepSeekTtsUri(uri)) {
     final lower = raw.toLowerCase();
@@ -146,16 +227,27 @@ Map<String, Object?> buildAiTtsPayload(
   };
 }
 
-/// AI 回复印尼语朗读播放器（支持 1.0× / 0.75× 语速、单活停止与内存音频缓存）。
+/// AI 回复印尼语朗读播放器（支持 1.0× / 0.75× 语速、长文分段预取连播、单活停止与内存缓存）。
 class AiTtsPlayer extends ChangeNotifier {
-  static const int _maxCacheEntries = 12;
+  static const int _maxCacheEntries = 24;
 
   AudioPlayer? _player;
+  StreamSubscription<void>? _completeSub;
+  bool _disposed = false;
   bool _loading = false;
   bool _playing = false;
   String? _activeKey;
   double _speed = 1.0;
   final Map<String, Uint8List> _audioCache = {};
+
+  int _playEpoch = 0;
+  List<String> _queue = const [];
+  int _queueIdx = 0;
+  Uri? _activeUri;
+  AiSpeechConfig? _activeConfig;
+  String? _activeFallbackKey;
+  bool _activeIsPiper = false;
+  bool _activeIsDs = false;
 
   bool get loading => _loading;
   bool get playing => _playing;
@@ -164,33 +256,179 @@ class AiTtsPlayer extends ChangeNotifier {
 
   bool isActive(String key) => _activeKey == key && (_loading || _playing);
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
   void toggleSpeed() {
     _speed = (_speed - 0.75).abs() < 0.05 ? 1.0 : 0.75;
-    notifyListeners();
+    if (_player != null && _playing) {
+      unawaited(_player!.setPlaybackRate(_speed).catchError((_) {}));
+    }
+    _notify();
   }
 
   AudioPlayer _ensurePlayer() {
     if (_player != null) return _player!;
     final p = AudioPlayer();
-    p.onPlayerComplete.listen((_) {
+    _completeSub = p.onPlayerComplete.listen((_) {
+      if (_disposed) return;
+      if (_activeKey != null && _queueIdx + 1 < _queue.length) {
+        _queueIdx++;
+        unawaited(_playQueueIndex(_playEpoch));
+        return;
+      }
       _playing = false;
       _activeKey = null;
-      notifyListeners();
+      _queue = const [];
+      _queueIdx = 0;
+      _notify();
     });
     _player = p;
     return p;
   }
 
   Future<void> stop() async {
+    _playEpoch++;
     _loading = false;
     _playing = false;
     _activeKey = null;
+    _queue = const [];
+    _queueIdx = 0;
+    _activeUri = null;
+    _activeConfig = null;
+    _activeFallbackKey = null;
     try {
       await _player?.stop();
     } catch (_) {}
-    notifyListeners();
+    _notify();
   }
 
+  String _chunkCacheKey(Uri uri, AiSpeechConfig cfg, bool isPiper, String chunk) =>
+      '${uri.toString()}|${isPiper ? 'piper' : cfg.model.trim()}|1.0|$chunk';
+
+  Future<({Uint8List? bytes, String? error})> _fetchChunkBytes({
+    required Uri uri,
+    required AiSpeechConfig config,
+    required String? fallbackApiKey,
+    required bool isPiper,
+    required String chunk,
+  }) async {
+    final cacheKey = _chunkCacheKey(uri, config, isPiper, chunk);
+    final cached = _audioCache.remove(cacheKey);
+    if (cached != null) {
+      _audioCache[cacheKey] = cached;
+      return (bytes: cached, error: null);
+    }
+
+    final apiKey = isPiper
+        ? ''
+        : (config.apiKey.trim().isNotEmpty
+            ? config.apiKey.trim()
+            : (fallbackApiKey ?? '').trim());
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.postUrl(uri);
+      req.followRedirects = false;
+      req.headers.contentType = ContentType.json;
+      if (apiKey.isNotEmpty) {
+        req.headers.set('Authorization', 'Bearer $apiKey');
+      }
+      // 始终按 1.0× 合成并缓存，语速切换由播放器 setPlaybackRate 控制，避免双重减速
+      req.write(jsonEncode(
+          buildAiTtsPayload(config, chunk, speed: 1.0, uri: uri)));
+      final resp = await req.close().timeout(const Duration(seconds: 25));
+      final bytes = await resp
+          .fold<List<int>>(<int>[], (a, b) => a..addAll(b))
+          .timeout(const Duration(seconds: 25));
+      if (resp.statusCode != 200) {
+        final msg = redactKey(utf8.decode(bytes, allowMalformed: true), apiKey);
+        return (
+          bytes: null,
+          error:
+              '语音合成失败（HTTP ${resp.statusCode}）${msg.isEmpty ? '' : '：${msg.length > 80 ? msg.substring(0, 80) : msg}'}',
+        );
+      }
+      if (bytes.isEmpty) {
+        return (bytes: null, error: '语音接口返回了空音频');
+      }
+      final data = Uint8List.fromList(bytes);
+      _audioCache[cacheKey] = data;
+      while (_audioCache.length > _maxCacheEntries) {
+        _audioCache.remove(_audioCache.keys.first);
+      }
+      return (bytes: data, error: null);
+    } catch (e) {
+      final clean = redactKey('$e', apiKey);
+      return (bytes: null, error: '朗读出错：$clean');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _prefetchNext(int epoch) {
+    final nextIdx = _queueIdx + 1;
+    final uri = _activeUri;
+    final cfg = _activeConfig;
+    if (epoch != _playEpoch || uri == null || cfg == null || nextIdx >= _queue.length) {
+      return;
+    }
+    unawaited(_fetchChunkBytes(
+      uri: uri,
+      config: cfg,
+      fallbackApiKey: _activeFallbackKey,
+      isPiper: _activeIsPiper,
+      chunk: _queue[nextIdx],
+    ));
+  }
+
+  Future<String?> _playQueueIndex(int epoch) async {
+    final uri = _activeUri;
+    final cfg = _activeConfig;
+    if (epoch != _playEpoch || uri == null || cfg == null || _queueIdx >= _queue.length) {
+      return null;
+    }
+    final chunk = _queue[_queueIdx];
+    final cacheKey = _chunkCacheKey(uri, cfg, _activeIsPiper, chunk);
+    if (!_audioCache.containsKey(cacheKey)) {
+      _loading = true;
+      _playing = false;
+      _notify();
+    }
+
+    final res = await _fetchChunkBytes(
+      uri: uri,
+      config: cfg,
+      fallbackApiKey: _activeFallbackKey,
+      isPiper: _activeIsPiper,
+      chunk: chunk,
+    );
+    if (epoch != _playEpoch || _disposed) return null;
+    if (res.bytes == null) {
+      await stop();
+      return res.error ?? '音频加载失败';
+    }
+
+    _loading = false;
+    _playing = true;
+    _notify();
+
+    try {
+      final player = _ensurePlayer();
+      await player.play(
+        BytesSource(res.bytes!, mimeType: detectAudioMime(res.bytes!, defaultWav: _activeIsDs)),
+      );
+      await player.setPlaybackRate(_speed).catchError((_) {});
+      _prefetchNext(epoch);
+      return null;
+    } catch (e) {
+      await stop();
+      return '音频播放失败：$e';
+    }
+  }
+
+  /// 播放或停止指定气泡的印尼语正文；返回错误提示（成功为 null）。
   Future<String?> toggleSpeak({
     required String key,
     required String rawText,
@@ -204,94 +442,45 @@ class AiTtsPlayer extends ChangeNotifier {
       return null;
     }
 
-    final text = extractIndonesianForTts(rawText);
-    if (text.isEmpty) {
-      return '这条回复里没有可朗读的印尼语内容';
+    Uri? uri = resolveAiTtsUri(config.endpoint);
+    if (uri == null) {
+      final def = kDefaultTtsEndpoint.trim();
+      if (def.isNotEmpty && def.toLowerCase() != 'off') {
+        uri = Uri.tryParse(def);
+      }
     }
-    final uri = resolveAiTtsUri(config.endpoint);
     if (uri == null) {
       return '请先在 AI 设置里填写有效的 HTTPS 语音接口地址';
     }
 
-    final isDs = isDeepSeekTtsUri(uri);
-    final cacheKey =
-        '${uri.toString()}|${config.model.trim()}|${isDs ? '1.0' : targetSpeed.toStringAsFixed(2)}|$text';
-    final cached = _audioCache.remove(cacheKey);
-    if (cached != null) {
-      _audioCache[cacheKey] = cached;
-      await stop();
-      _activeKey = key;
-      _playing = true;
-      _speed = targetSpeed;
-      notifyListeners();
-      final player = _ensurePlayer();
-      await player.play(
-        BytesSource(cached, mimeType: isDs ? 'audio/wav' : 'audio/mpeg'),
-      );
-      return null;
+    final isPiper = isBuiltInPiperTtsUri(uri);
+    final isDs = !isPiper && isDeepSeekTtsUri(uri);
+    final text = extractIndonesianForTts(rawText, maxChars: 4000);
+    final chunks = splitTtsChunks(text, maxChunkChars: isPiper ? 300 : 1000);
+    if (chunks.isEmpty) {
+      return '这条回复里没有可朗读的印尼语内容';
     }
 
     await stop();
+    final epoch = ++_playEpoch;
     _activeKey = key;
-    _loading = true;
     _speed = targetSpeed;
-    notifyListeners();
+    _queue = chunks;
+    _queueIdx = 0;
+    _activeUri = uri;
+    _activeConfig = config;
+    _activeFallbackKey = fallbackApiKey;
+    _activeIsPiper = isPiper;
+    _activeIsDs = isDs;
 
-    final apiKey = config.apiKey.trim().isNotEmpty
-        ? config.apiKey.trim()
-        : (fallbackApiKey ?? '').trim();
-
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-    try {
-      final req = await client.postUrl(uri);
-      req.followRedirects = false;
-      req.headers.contentType = ContentType.json;
-      if (apiKey.isNotEmpty) {
-        req.headers.set('Authorization', 'Bearer $apiKey');
-      }
-      req.write(jsonEncode(
-          buildAiTtsPayload(config, text, speed: targetSpeed, uri: uri)));
-      final resp = await req.close();
-      final bytes = await resp.fold<List<int>>(<int>[], (a, b) => a..addAll(b));
-
-      if (_activeKey != key) return null; // 用户已取消或切到另一条
-
-      if (resp.statusCode != 200) {
-        final msg = redactKey(utf8.decode(bytes, allowMalformed: true), apiKey);
-        await stop();
-        return '语音合成失败（HTTP ${resp.statusCode}）${msg.isEmpty ? '' : '：${msg.length > 80 ? msg.substring(0, 80) : msg}'}';
-      }
-      if (bytes.isEmpty) {
-        await stop();
-        return '语音接口返回了空音频';
-      }
-
-      final data = Uint8List.fromList(bytes);
-      _audioCache[cacheKey] = data;
-      if (_audioCache.length > _maxCacheEntries) {
-        _audioCache.remove(_audioCache.keys.first);
-      }
-
-      _loading = false;
-      _playing = true;
-      notifyListeners();
-
-      final player = _ensurePlayer();
-      await player.play(
-        BytesSource(data, mimeType: isDs ? 'audio/wav' : 'audio/mpeg'),
-      );
-      return null;
-    } catch (e) {
-      final clean = redactKey('$e', apiKey);
-      await stop();
-      return '朗读出错：$clean';
-    } finally {
-      client.close(force: true);
-    }
+    return _playQueueIndex(epoch);
   }
 
   @override
   void dispose() {
+    _disposed = true;
+    unawaited(_completeSub?.cancel());
+    _completeSub = null;
     _player?.dispose();
     _player = null;
     super.dispose();

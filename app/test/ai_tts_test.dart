@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katamemo/ai_chat.dart' show AiSpeechConfig;
 import 'package:katamemo/ai_tts.dart';
@@ -96,6 +98,48 @@ Terima kasih banyak!
       );
       expect(p2['model'], 'gpt-4o-mini-tts');
       expect(p2['speed'], 2.0);
+    });
+
+    test('内置 Piper TTS 识别、请求体构造与 MIME 嗅探', () {
+      final piperUri = Uri.parse('https://katamemo.com/api/tts');
+      final oaiUri = Uri.parse('https://api.openai.com/v1/audio/speech');
+      expect(isBuiltInPiperTtsUri(piperUri), isTrue);
+      expect(isBuiltInPiperTtsUri(oaiUri), isFalse);
+
+      final payload = buildAiTtsPayload(
+        const AiSpeechConfig(),
+        'Selamat pagi',
+        speed: 0.5,
+        uri: piperUri,
+      );
+      expect(payload, {'text': 'Selamat pagi', 'speed': 0.7});
+
+      expect(
+        detectAudioMime(Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 0]), defaultWav: false),
+        'audio/wav',
+      );
+      expect(
+        detectAudioMime(Uint8List.fromList([0x4F, 0x67, 0x67, 0x53, 0]), defaultWav: false),
+        'audio/ogg',
+      );
+      expect(
+        detectAudioMime(Uint8List.fromList([0xFF, 0xFB, 0x90, 0x00]), defaultWav: false),
+        'audio/mpeg',
+      );
+    });
+
+    test('splitTtsChunks 按句界拆分长文且不丢失内容', () {
+      final longEssay = List.generate(
+        18,
+        (i) => 'Kalimat nomor ${i + 1} sangat penting untuk dipelajari setiap hari.',
+      ).join(' ');
+      final chunks = splitTtsChunks(longEssay, maxChunkChars: 300);
+      expect(chunks.length, greaterThan(3));
+      for (final c in chunks) {
+        expect(c.length, lessThanOrEqualTo(300));
+        expect(c, isNotEmpty);
+      }
+      expect(chunks.join(' '), longEssay);
     });
   });
 }

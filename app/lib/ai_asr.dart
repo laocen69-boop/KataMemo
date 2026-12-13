@@ -1,13 +1,16 @@
+/// AI 语音识别（ASR · 语音转文字）模块（纯 Dart，支持 DeepSeek `/v1/tools/asr` 与 OpenAI 兼容接口）。
 library;
 
 import 'dart:convert';
-import 'platform/io_shim.dart';
 import 'dart:typed_data';
 
 import 'ai_chat.dart' show AiSpeechConfig, redactKey;
+import 'platform/io_shim.dart';
 
+/// DeepSeek 官方 ASR 单文件大小上限（8 MiB）。
 const int kMaxAsrBytes = 8 * 1024 * 1024;
 
+/// 校验并补全 ASR 接口地址（HTTPS 或 localhost）。
 Uri? resolveAiAsrUri(String endpoint) {
   final raw = endpoint.trim();
   if (raw.isEmpty) return null;
@@ -24,9 +27,11 @@ Uri? resolveAiAsrUri(String endpoint) {
   return uri.replace(path: '$path/audio/transcriptions');
 }
 
+/// 判断是否为 DeepSeek 官方 ASR 接口（`/v1/tools/asr`）。
 bool isDeepSeekAsrUri(Uri uri) =>
     uri.host.contains('deepseek.com') || uri.path.endsWith('/tools/asr');
 
+/// 上传音频字节到 ASR 接口并返回识别文字。
 Future<({String? text, String? error})> transcribeAudioBytes({
   required Uint8List bytes,
   required String filename,

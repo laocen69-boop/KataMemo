@@ -12,6 +12,15 @@ const List<String> kPackSettingKeys = [
   'reminder_on', 'current_book',
   'fsrs_w', 'fsrs_w_ts',
   'translation_progress_v1',
+  'listening_progress_v1',
+  'speaking_progress_v1',
+  'writing_progress_v1',
+  'reader_font_size_v1',
+  'reader_paper_tint_v1',
+  'reader_ignored_words_v1',
+  'learner_memory_v1',
+  'ai_learning_memory',
+  'ai_memory_enabled',
 ];
 
 class PackImportReport {
@@ -68,7 +77,7 @@ class BackupPack {
 
       'wordFlags': await db.rawQuery(
           'SELECT id, favorite, enabled FROM words WHERE COALESCE(user_word,0)=0 '
-          'AND (COALESCE(favorite,0)=1 OR COALESCE(enabled,1)=0)'),
+          "AND (COALESCE(favorite,0)=1 OR (COALESCE(enabled,1)=0 AND COALESCE(tier,'') NOT IN ('lookup','derived','redup')))"),
       'meta': [
         for (final m in meta)
           if (kPackSettingKeys.contains(m['k']) ||
