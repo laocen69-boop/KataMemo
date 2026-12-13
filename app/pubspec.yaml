@@ -44,6 +44,7 @@ flutter:
     - assets/data/
 
     - assets/audio_pack/
+    - assets/audio_listen/
 
   fonts:
     - family: PlusJakartaSans

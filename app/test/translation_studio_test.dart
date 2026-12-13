@@ -2,204 +2,283 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katamemo/app_state.dart';
 import 'package:katamemo/db.dart';
-import 'package:katamemo/models.dart';
 import 'package:katamemo/screens/sentence_lab_screen.dart';
 import 'package:katamemo/theme/k_colors.dart';
 import 'package:katamemo/translation_studio.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-WordCard _word(String id, String word, String zh, List<(String, String)> ex) =>
-    WordCard.fromDb({
-      'id': id,
-      'word': word,
-      'tier': 't1',
-      'rank': 1,
-      'frequency': 100,
-      'word_class': 'v',
-      'zh': zh,
-      'enabled': 1,
-      'favorite': 0,
-      'senses': '[]',
-      'examples': '[${ex.map((e) => '{"i":"${e.$1}","z":"${e.$2}"}').join(',')}]',
+void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  group('Curated 240-item translation bank & EYD V compliance', () {
+    test('has 240 items (70 beginner / 70 intermediate / 70 advanced / 30 passage)',
+        () {
+      expect(kCuratedTranslations.length, 240);
+      expect(
+          kCuratedTranslations
+              .where((e) => e.level == TranslateLevel.beginner)
+              .length,
+          70);
+      expect(
+          kCuratedTranslations
+              .where((e) => e.level == TranslateLevel.intermediate)
+              .length,
+          70);
+      expect(
+          kCuratedTranslations
+              .where((e) => e.level == TranslateLevel.advanced)
+              .length,
+          70);
+      expect(
+          kCuratedTranslations
+              .where((e) => e.level == TranslateLevel.passage)
+              .length,
+          30);
+
+      final ids = <String>{};
+      for (final item in kCuratedTranslations) {
+        expect(ids.add(item.id), isTrue, reason: 'Duplicate id ${item.id}');
+        expect(item.zh.trim().isNotEmpty, isTrue);
+        expect(item.idFormal.trim().isNotEmpty, isTrue);
+        expect(item.keyTokensId.isNotEmpty, isTrue,
+            reason: '${item.id} missing keyTokensId');
+        expect(item.keyTokensZh.isNotEmpty, isTrue,
+            reason: '${item.id} missing keyTokensZh');
+        final eyd = runEydVDiagnostics(item.idFormal);
+        expect(eyd, isEmpty,
+            reason: '${item.id} failed EYD V check: ${eyd.map((x) => x.matched)}');
+
+        // 100% self-consistency: canonical zh & idFormal MUST hit all own keywords
+        final selfId2Zh = evaluateOfflineTranslation(
+            item, item.zh, TranslateDirection.id2zh);
+        expect(selfId2Zh.missedTokens, isEmpty,
+            reason: '${item.id} self id2zh missed ${selfId2Zh.missedTokens}');
+        final selfZh2Id = evaluateOfflineTranslation(
+            item, item.idFormal, TranslateDirection.zh2id);
+        expect(selfZh2Id.missedTokens, isEmpty,
+            reason: '${item.id} self zh2id missed ${selfZh2Id.missedTokens}');
+
+        // 100% shuffled chunks: never leave chunks in exact answer order
+        if (item.chunks.length >= 2) {
+          final shuffled = shuffledChunksFor(item);
+          expect(shuffled.length, item.chunks.length);
+          expect(shuffled, isNot(equals(item.chunks)),
+              reason: '${item.id} chunks were not shuffled');
+        }
+      }
+
+      // SKL BIPA 1-6 coverage equals 240
+      expect(kBipaStages.length, 6);
+      final stageSum = [
+        for (final st in kBipaStages) itemsInBipaStage(st.number).length,
+      ].reduce((a, b) => a + b);
+      expect(stageSum, 240);
+    });
+  });
+
+  group('EYD V diagnostics & stem/voice hints', () {
+    test('detects detached clitics, di/ke errors, tidak baku, and L1 traps', () {
+      final issues = runEydVDiagnostics(
+          'Rumah nya disini, antrian sangat panjang, meskipun hujan tetapi saya *mentulis.');
+      final rules = issues.map((e) => e.rule).toSet();
+      expect(rules.contains('附着词连写'), isTrue);
+      expect(rules.contains('介词 di/ke 分写'), isTrue);
+      expect(rules.contains('KBBI / EYD V 规范词形'), isTrue);
+      expect(rules.contains('让步连词冗余'), isTrue);
+
+      final passiveIssues = runEydVDiagnostics('Buku ini sudah di baca.');
+      expect(passiveIssues.any((e) => e.rule == '被动前缀 di- 连写'), isTrue);
     });
 
-void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+    test('does not mis-stem lexicalized words like dingin and kepala', () {
+      final hints = detectStemVoiceHints(
+          'Air dingin di kepala saya.', 'Udara sejuk di kantor.');
+      expect(hints, isEmpty);
+    });
   });
 
-  test('30 道分级精编题库结构完整且符合 EYD V 硬规则', () {
-    expect(kCuratedTranslations.length, 30);
-    expect(
-        kCuratedTranslations
-            .where((e) => e.level == TranslateLevel.beginner)
-            .length,
-        10);
-    expect(
-        kCuratedTranslations
-            .where((e) => e.level == TranslateLevel.intermediate)
-            .length,
-        10);
-    expect(
-        kCuratedTranslations
-            .where((e) => e.level == TranslateLevel.advanced)
-            .length,
-        10);
+  group('Offline chrF++, synonym tolerance, and id2zh keywords', () {
+    test('id2zh matches Chinese keyTokensZh accurately', () {
+      final report = evaluateOfflineTranslation(
+        kCuratedTranslations.first,
+        '请问这盘炒饭多少钱？我要一份不放辣的。',
+        TranslateDirection.id2zh,
+      );
+      expect(report.chrfScore, greaterThan(90.0));
+      expect(report.hitTokens, containsAll(['炒饭', '多少钱', '辣']));
+      expect(report.missedTokens, isEmpty);
+    });
 
-    final ids = <String>{};
-    final detachedClitic = RegExp(r'\s+(?:nya|ku|mu|lah|kah|tah)\b');
-    final badSpell = RegExp(
-        r'\b(?:Sumatera|lembab|handal|cendrawasih|kerjasama|sekedar|aktifitas|resiko|praktek|kwalitas|antrian)\b');
-
-    for (final item in kCuratedTranslations) {
-      expect(ids.add(item.id), isTrue, reason: 'Duplicate id: ${item.id}');
-      expect(item.zh.trim(), isNotEmpty);
-      expect(item.idFormal.trim(), isNotEmpty);
-      expect(item.idCasual.trim(), isNotEmpty);
-      expect(item.hints, isNotEmpty);
-      expect(item.grammarPoint.trim(), isNotEmpty);
-      expect(detachedClitic.hasMatch(item.idFormal), isFalse,
-          reason: 'Detached clitic in ${item.id}: ${item.idFormal}');
-      expect(badSpell.hasMatch(item.idFormal), isFalse,
-          reason: 'Non-EYD spelling in ${item.id}: ${item.idFormal}');
-    }
+    test('zh2id synonym equivalence boosts valid paraphrases', () {
+      final report = evaluateOfflineTranslation(
+        kCuratedTranslations.first,
+        'Permisi, berapa harga nasi goreng ini? Saya mau satu yang nggak pedas.',
+        TranslateDirection.zh2id,
+      );
+      expect(report.chrfScore, greaterThan(65.0));
+    });
   });
 
-  test('chrF++ 支持印尼语黏着词与中文，分数单调合理', () {
-    const refId = 'Saya pergi ke pasar setiap pagi.';
-    expect(chrfPlusPlus(refId, refId), 100.0);
-    final partial = chrfPlusPlus('Saya pergi pasar pagi.', refId);
-    final unrelated = chrfPlusPlus('Mereka makan nasi goreng.', refId);
-    expect(partial, greaterThan(40.0));
-    expect(partial, greaterThan(unrelated));
+  group('TranslationProgress direction separation & spaced mistakes', () {
+    test('keeps zh2id and id2zh progress separate and migrates legacy JSON', () {
+      final p0 = TranslationProgress.fromJsonString(
+          '{"done":["tr-beg-01"],"wrong":["tr-beg-02"],"stats":{"zh2id":1,"id2zh":0}}');
+      expect(p0.doneFor(TranslateDirection.zh2id), contains('tr-beg-01'));
+      expect(p0.doneFor(TranslateDirection.id2zh), isEmpty);
 
-    const refZh = '今天下午可能会下大雨。';
-    expect(chrfPlusPlus(refZh, refZh), 100.0);
-    expect(chrfPlusPlus('今天下午可能下大雨', refZh), greaterThan(55.0));
-    expect(chrfPlusPlus('我明天坐火车去雅加达', refZh), lessThan(25.0));
+      final p1 = p0.recordResult(
+        TranslateDirection.id2zh,
+        'tr-beg-03',
+        mastered: true,
+        userText: '请问',
+        score: 92,
+        nowMs: 100000,
+      );
+      expect(p1.doneFor(TranslateDirection.id2zh), contains('tr-beg-03'));
+      expect(p1.doneFor(TranslateDirection.zh2id).contains('tr-beg-03'), isFalse);
+
+      final p2 = p1.recordResult(
+        TranslateDirection.zh2id,
+        'tr-beg-04',
+        mastered: false,
+        userText: 'Saya ke Jakarta',
+        score: 45,
+        nowMs: 100000,
+      );
+      expect(p2.isDueWrong(TranslateDirection.zh2id, 'tr-beg-04', 100000 + 86400001),
+          isTrue);
+      expect(p2.attemptsFor(TranslateDirection.zh2id, 'tr-beg-04').length, 1);
+
+      final roundTrip = TranslationProgress.fromJsonString(p2.toJsonString());
+      expect(roundTrip.doneFor(TranslateDirection.id2zh), contains('tr-beg-03'));
+      expect(roundTrip.wrongFor(TranslateDirection.zh2id), contains('tr-beg-04'));
+      expect(roundTrip.attemptsFor(TranslateDirection.zh2id, 'tr-beg-04').first.score,
+          45);
+
+      // FSRS-style spaced review for mastered items: 3d -> 7d
+      expect(
+          p1.isDueReview(TranslateDirection.id2zh, 'tr-beg-03', 100000 + 86400000),
+          isFalse);
+      expect(
+          p1.isDueReview(
+              TranslateDirection.id2zh, 'tr-beg-03', 100000 + 3 * 86400000 + 1),
+          isTrue);
+      final p3 = p1.recordResult(
+        TranslateDirection.id2zh,
+        'tr-beg-03',
+        mastered: true,
+        nowMs: 100000 + 3 * 86400000 + 1,
+      );
+      expect(
+          p3.isDueReview(
+              TranslateDirection.id2zh, 'tr-beg-03', 100000 + 8 * 86400000),
+          isFalse);
+      expect(
+          p3.isDueReview(
+              TranslateDirection.id2zh, 'tr-beg-03', 100000 + 10 * 86400000 + 10),
+          isTrue);
+    });
   });
 
-  test('wordLevelLcsDiff 正确标注增删保留片段（印/中双语）', () {
-    final idDiff = wordLevelLcsDiff(
-      'Saya menulis surat kemarin',
-      'Saya ditulis surat itu kemarin',
-    );
-    expect(idDiff.any((d) => d.type == 'del' && d.text == 'menulis'), isTrue);
-    expect(idDiff.any((d) => d.type == 'add' && d.text.contains('ditulis')),
-        isTrue);
-    expect(idDiff.any((d) => d.type == 'keep' && d.text.contains('saya')),
-        isTrue);
+  group('Translation Studio Widget E2E', () {
+    testWidgets('navigates, inserts chunk scaffold, runs EYD & keyword check',
+        (tester) async {
+      final app = (await tester.runAsync(() async {
+        await databaseFactory.deleteDatabase(inMemoryDatabasePath);
+        final db = AppDb(dbPath: inMemoryDatabasePath);
+        await db.db;
+        return AppState(db);
+      }))!;
 
-    final zhDiff = wordLevelLcsDiff('我去市场买水果', '我去菜市场买新鲜水果', isChinese: true);
-    expect(zhDiff.any((d) => d.type == 'add' && d.text.contains('菜')), isTrue);
-    expect(zhDiff.any((d) => d.type == 'keep' && d.text.contains('水果')), isTrue);
-  });
-
-  test('detectStemVoiceHints 识别词根命中但词缀/语态不同', () {
-    final hints = detectStemVoiceHints(
-      'Laporan ini sudah saya menulis',
-      'Laporan ini sudah saya tulis',
-    );
-    expect(hints, isNotEmpty);
-    expect(hints.first, contains('tulis'));
-  });
-
-  test('buildLearnedTranslationItems 按 i+1 已知词比例排序', () {
-    final pool = [
-      _word('w1', 'pasar', '市场',
-          [('Saya pergi ke pasar setiap pagi.', '我每天早上去市场。')]),
-      _word('w2', 'ekosistem', '生态系统',
-          [('Keanekaragaman ekosistem terumbu karang sangat kompleks.', '珊瑚礁生态系统极其复杂。')]),
-    ];
-    final known = {'saya', 'pergi', 'pasar', 'setiap', 'pagi'};
-    final items = buildLearnedTranslationItems(pool, known);
-    expect(items.length, 2);
-    expect(items.first.sourceWordId, 'w1');
-  });
-
-  test('parseTranslationEvalJson 与 TranslationProgress 编解码', () {
-    final parsed = parseTranslationEvalJson('''```json
-    {
-      "score": 88,
-      "dims": {"accuracy": 90, "grammar": 85, "register": 88, "naturalness": 89},
-      "corrected": "Saya pergi ke pasar.",
-      "casual_alt": "Saya ke pasar.",
-      "diffs": [{"type": "keep", "text": "Saya"}, {"type": "add", "text": "pergi"}],
-      "notes": ["补充动词 pergi"],
-      "native_tip": "很自然"
-    }
-    ```''');
-    expect(parsed, isNotNull);
-    expect(parsed!.score, 88);
-    expect(parsed.accuracy, 90);
-    expect(parsed.casualAlt, 'Saya ke pasar.');
-    expect(parseTranslationEvalJson('not json'), isNull);
-
-    const prog = TranslationProgress(
-        done: {'tr-beg-01'}, wrong: {'tr-mid-02'}, zh2idCount: 3, id2zhCount: 2);
-    final restored = TranslationProgress.fromJsonString(prog.toJsonString());
-    expect(restored.done, {'tr-beg-01'});
-    expect(restored.wrong, {'tr-mid-02'});
-    expect(restored.zh2idCount, 3);
-    expect(restored.id2zhCount, 2);
-  });
-
-  testWidgets('造句与翻译工坊 3 Tab：无 AI Key 时可完整离线核对参考译文', (tester) async {
-    final app = (await tester.runAsync(() async {
-      await databaseFactory.deleteDatabase(inMemoryDatabasePath);
-      final db = AppDb(dbPath: inMemoryDatabasePath);
-      await db.upsertWords([
-        {
-          'id': 'pasar',
-          'word': 'pasar',
-          'tier': 't1',
-          'rank': 1,
-          'frequency': 100,
-          'word_class': 'n',
-          'zh': '市场',
-          'enabled': 1,
-          'favorite': 0,
-          'senses': '[]',
-          'examples': '[]',
-        },
-      ]);
-      return AppState(db);
-    }))!;
-
-    await tester.runAsync(() async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: app,
           child: MaterialApp(
-            theme: ThemeData().copyWith(extensions: [KColors.light]),
+            theme: ThemeData.light().copyWith(extensions: const [KColors.light]),
             home: const SentenceLabScreen(initialTab: 1),
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+        if (find.byKey(const ValueKey('tr-mastered-count')).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+
+      // Exact per-direction progress count 0/240
+      expect(find.text('已掌握 0/240'), findsOneWidget);
+      expect(find.text('1/240'), findsOneWidget);
+
+      // Prev / Next navigation
+      await tester.tap(find.byKey(const ValueKey('tr-next')));
+      await tester.pump();
+      expect(find.text('2/240'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('tr-prev')));
+      await tester.pump();
+      expect(find.text('1/240'), findsOneWidget);
+
+      // Chunk scaffold insertion
+      await tester.tap(find.byKey(const ValueKey('tr-toggle-chunks')));
+      await tester.pump();
+      await tester.tap(find.text('Permisi,'));
+      await tester.pump();
+
+      // Type text with EYD V error and check offline
+      await tester.enterText(
+          find.byKey(const ValueKey('tr-input')), 'Harga nya disini berapa?');
+      await tester.drag(find.byType(ListView), const Offset(0, -180));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('tr-check-offline')));
+      await tester.pump();
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('tr-offline-report')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tr-eyd-issues')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tr-keyword-chips')), findsOneWidget);
+
+      await tester.runAsync(() => app.db.close());
     });
-    await tester.pump();
 
-    expect(find.text('造句与翻译工坊'), findsOneWidget);
-    expect(find.text('自由造句'), findsOneWidget);
-    expect(find.text('汉译印'), findsOneWidget);
-    expect(find.text('印译汉'), findsOneWidget);
-    expect(find.textContaining('炒饭'), findsOneWidget);
+    test('5. Negation compound stripping, passiveOrder temporal fix & source-copy guard',
+        () {
+      // tr-beg-22: '十分感谢…' vs '非常感谢…' must not false-trigger '非'
+      final beg22 = kCuratedTranslations.firstWhere((e) => e.id == 'tr-beg-22');
+      final r22 = evaluateOfflineTranslation(
+        beg22,
+        '非常感谢您的热情款待。',
+        TranslateDirection.id2zh,
+      );
+      expect(r22.polarityMismatch, isFalse);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('tr-input')),
-      'Permisi, berapa harga nasi goreng ini?',
-    );
-    await tester.tap(find.byKey(const ValueKey('tr-check-offline')));
-    await tester.pump();
+      // Temporal phrase + active verb must not trigger 人称被动语序
+      final eyd = runEydVDiagnostics('Sore ini saya akan belajar bahasa Indonesia.');
+      expect(
+        eyd.map((e) => e.rule),
+        isNot(contains('人称被动语序')),
+      );
 
-    expect(find.byKey(const ValueKey('tr-offline-report')), findsOneWidget);
-    expect(find.textContaining('离线对比结果（chrF++）'), findsOneWidget);
-    expect(find.textContaining('标准书面参考'), findsOneWidget);
-    expect(find.textContaining('日常口语参考'), findsOneWidget);
-    expect(find.textContaining('考点：'), findsOneWidget);
+      // recordResult(mastered: false) removes from done
+      var prog = const TranslationProgress();
+      prog = prog.recordResult(TranslateDirection.zh2id, 'tr-beg-01', mastered: true);
+      expect(prog.doneZh2Id, contains('tr-beg-01'));
+      prog = prog.recordResult(TranslateDirection.zh2id, 'tr-beg-01', mastered: false);
+      expect(prog.doneZh2Id, isNot(contains('tr-beg-01')));
+      expect(prog.wrongZh2Id, contains('tr-beg-01'));
+
+      // Source copy is capped <= 15
+      final copyR = evaluateOfflineTranslation(
+        beg22,
+        beg22.idFormal,
+        TranslateDirection.id2zh,
+      );
+      expect(copyR.chrfScore, lessThanOrEqualTo(15.0));
+    });
   });
 }

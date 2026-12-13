@@ -1,0 +1,1806 @@
+{
+  "version": 1,
+  "count": 90,
+  "items": [
+    {
+      "id": "ls-b1-01",
+      "stage": 1,
+      "idText": "Kamu harus pulang sekarang.",
+      "audioAsset": "audio_listen/ls-b1-01.mp3",
+      "durationSec": 1.8,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "你现在必须回家。",
+      "distractorsZh": [
+        "你现在可以回家了。",
+        "我们应该明天回家。",
+        "你现在必须去上班。"
+      ],
+      "clozeWord": "pulang",
+      "grammarNote": "harus 后直接接动词；pulang 指“回（自己的）家”。"
+    },
+    {
+      "id": "ls-b1-02",
+      "stage": 1,
+      "idText": "Pintu itu tetap tertutup.",
+      "audioAsset": "audio_listen/ls-b1-02.mp3",
+      "durationSec": 1.63,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "那扇门依然关着。",
+      "distractorsZh": [
+        "那扇门突然被打开了。",
+        "那扇窗户依然关着。",
+        "那扇门一直没有人上锁。"
+      ],
+      "clozeWord": "tertutup",
+      "grammarNote": "ter- 表示“已处于某状态”，tertutup＝已关闭的。"
+    },
+    {
+      "id": "ls-b1-03",
+      "stage": 1,
+      "idText": "Tom melihat seekor serigala.",
+      "audioAsset": "audio_listen/ls-b1-03.mp3",
+      "durationSec": 2.11,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "汤姆看见了一只狼。",
+      "distractorsZh": [
+        "汤姆听到了一只狼的叫声。",
+        "汤姆看见了一只狐狸。",
+        "汤姆养了一只狼。"
+      ],
+      "clozeWord": "serigala",
+      "grammarNote": "seekor＝se-（一）+ ekor（尾），是动物的量词。"
+    },
+    {
+      "id": "ls-b1-04",
+      "stage": 1,
+      "idText": "Tidak ada yang paham.",
+      "audioAsset": "audio_listen/ls-b1-04.mp3",
+      "durationSec": 1.75,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "没有人明白。",
+      "distractorsZh": [
+        "大家都明白了。",
+        "没有任何问题。",
+        "有人不太明白。"
+      ],
+      "clozeWord": "paham",
+      "grammarNote": "tidak ada yang … 表示“没有人/没有什么……”。"
+    },
+    {
+      "id": "ls-b1-05",
+      "stage": 1,
+      "idText": "Tidak ada yang mengerti.",
+      "audioAsset": "audio_listen/ls-b1-05.mp3",
+      "durationSec": 1.56,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "没有人听得懂。",
+      "distractorsZh": [
+        "每个人都听懂了。",
+        "没有人在这里。",
+        "有人听懂了一点。"
+      ],
+      "clozeWord": "mengerti",
+      "grammarNote": "mengerti 与 paham 近义；me- 是主动动词前缀，注意 ng 连读。"
+    },
+    {
+      "id": "ls-b1-06",
+      "stage": 1,
+      "idText": "Dia tahu yang sebenarnya.",
+      "audioAsset": "audio_listen/ls-b1-06.mp3",
+      "durationSec": 1.92,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "他（她）知道真相。",
+      "distractorsZh": [
+        "他（她）不知道真相。",
+        "他（她）说了谎。",
+        "他（她）想知道真相。"
+      ],
+      "clozeWord": "sebenarnya",
+      "grammarNote": "yang sebenarnya＝“事实、真相”，yang 把形容词名词化。"
+    },
+    {
+      "id": "ls-b1-07",
+      "stage": 1,
+      "idText": "Air ini aman diminum.",
+      "audioAsset": "audio_listen/ls-b1-07.mp3",
+      "durationSec": 2.3,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "这水可以安全饮用。",
+      "distractorsZh": [
+        "这水很烫，不能喝。",
+        "这水已经被喝完了。",
+        "这水不安全，不能饮用。"
+      ],
+      "clozeWord": "aman",
+      "grammarNote": "diminum 是被动态 di-minum，“被喝”，这里作 aman 的补语。"
+    },
+    {
+      "id": "ls-b1-08",
+      "stage": 1,
+      "idText": "Tom memiliki penggemar rahasia.",
+      "audioAsset": "audio_listen/ls-b1-08.mp3",
+      "durationSec": 2.23,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "汤姆有一位秘密崇拜者。",
+      "distractorsZh": [
+        "汤姆有一个秘密女友。",
+        "汤姆本人是一位秘密崇拜者。",
+        "汤姆失去了一位粉丝。"
+      ],
+      "clozeWord": "penggemar",
+      "grammarNote": "penggemar＝peng- + gemar，“爱好者、粉丝”；memiliki＝拥有。"
+    },
+    {
+      "id": "ls-b1-09",
+      "stage": 1,
+      "idText": "Mengapa kamu memegang tanganku?",
+      "audioAsset": "audio_listen/ls-b1-09.mp3",
+      "durationSec": 2.02,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "你为什么抓着我的手？",
+      "distractorsZh": [
+        "你为什么要松开我的手？",
+        "你为什么握着他的手？",
+        "你什么时候牵过我的手？"
+      ],
+      "clozeWord": "memegang",
+      "grammarNote": "-ku 是第一人称附着词，tanganku＝“我的手”，需连写。"
+    },
+    {
+      "id": "ls-b1-10",
+      "stage": 1,
+      "idText": "Badai salju itu berlanjut.",
+      "audioAsset": "audio_listen/ls-b1-10.mp3",
+      "durationSec": 1.85,
+      "speakerGender": "unknown",
+      "source": "Tatoeba",
+      "license": "CC-BY 2.0 FR",
+      "attribution": "Tatoeba (Nahyar, CC-BY 2.0 FR)",
+      "topic": "日常用语",
+      "zh": "那场暴风雪还在持续。",
+      "distractorsZh": [
+        "那场暴风雪已经停了。",
+        "那场暴雨持续了一周。",
+        "暴风雪刚刚开始。"
+      ],
+      "clozeWord": "berlanjut",
+      "grammarNote": "berlanjut＝ber- + lanjut，“继续、延续”。"
+    },
+    {
+      "id": "ls-b1-11",
+      "stage": 1,
+      "idText": "Tidak ada orang di dalam apartemen.",
+      "audioAsset": "audio_listen/ls-b1-11.mp3",
+      "durationSec": 1.51,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "日常生活",
+      "zh": "公寓里没有人。",
+      "distractorsZh": [
+        "公寓里有很多人。",
+        "公寓外面没有人。",
+        "公寓里只有一个人。"
+      ],
+      "clozeWord": "apartemen",
+      "grammarNote": "tidak ada orang＝没有人；di dalam＝在……里面，两词分写。"
+    },
+    {
+      "id": "ls-b1-12",
+      "stage": 1,
+      "idText": "Semua warga Kota Vatikan beragama Katolik Roma.",
+      "audioAsset": "audio_listen/ls-b1-12.mp3",
+      "durationSec": 1.85,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "宗教文化",
+      "zh": "梵蒂冈城的所有居民都信仰罗马天主教。",
+      "distractorsZh": [
+        "梵蒂冈城只有少数居民信仰罗马天主教。",
+        "梵蒂冈城的居民信仰多种不同的宗教。",
+        "梵蒂冈城的游客都信仰罗马天主教。"
+      ],
+      "clozeWord": "warga",
+      "grammarNote": "beragama＝ber- + agama，“信仰……宗教”；semua＝所有。"
+    },
+    {
+      "id": "ls-b1-13",
+      "stage": 1,
+      "idText": "Kebanyakan televisi dibuat untuk menyenangkan publik pada umumnya.",
+      "audioAsset": "audio_listen/ls-b1-13.mp3",
+      "durationSec": 1.94,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "社会生活",
+      "zh": "大多数电视节目都是为了取悦普通大众而制作的。",
+      "distractorsZh": [
+        "大多数电视节目都是为专业学者制作的。",
+        "少数电视节目是为了批评普通大众而制作的。",
+        "大多数电影都是为了取悦儿童而制作的。"
+      ],
+      "clozeWord": "publik",
+      "grammarNote": "dibuat untuk …＝“为……而制作”；pada umumnya＝一般而言、普遍的。"
+    },
+    {
+      "id": "ls-b1-14",
+      "stage": 1,
+      "idText": "Pilot tersebut diidentifikasi sebagai Pemimpin Skuadron Dilokrit Pattavee.",
+      "audioAsset": "audio_listen/ls-b1-14.mp3",
+      "durationSec": 1.85,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "该飞行员被确认是中队长迪洛克里特·帕塔维。",
+      "distractorsZh": [
+        "该飞行员否认自己是中队长迪洛克里特·帕塔维。",
+        "该乘客被确认是机长迪洛克里特·帕塔维。",
+        "该飞行员在报告中被列为失踪人员。"
+      ],
+      "clozeWord": "diidentifikasi",
+      "grammarNote": "diidentifikasi sebagai …＝“被确认为……”，di- 被动式。"
+    },
+    {
+      "id": "ls-b1-15",
+      "stage": 1,
+      "idText": "Piquet Jr. dipecat setelah Grand Prix Hongaria 2009.",
+      "audioAsset": "audio_listen/ls-b1-15.mp3",
+      "durationSec": 1.73,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "体育新闻",
+      "zh": "小皮奎特在2009年匈牙利大奖赛后被解雇。",
+      "distractorsZh": [
+        "小皮奎特在2009年匈牙利大奖赛前宣布退役。",
+        "小皮奎特在2009年匈牙利大奖赛中获得冠军。",
+        "老皮奎特在2009年匈牙利大奖赛后被解雇。"
+      ],
+      "clozeWord": "dipecat",
+      "grammarNote": "dipecat＝被解雇（di- + pecat）；setelah＝在……之后。"
+    },
+    {
+      "id": "ls-b2-01",
+      "stage": 2,
+      "idText": "Pendahulu mereka, Australopithecus tidak berjalan tegak seperti biasanya.",
+      "audioAsset": "audio_listen/ls-b2-01.mp3",
+      "durationSec": 6.79,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然科学",
+      "zh": "它们的祖先南方古猿并不像通常那样直立行走。",
+      "distractorsZh": [
+        "它们的祖先南方古猿总是像现代人一样直立行走。",
+        "它们的后代南方古猿只能用四肢爬行。",
+        "它们的祖先南方古猿比现代人跑得更快。"
+      ],
+      "clozeWord": "tegak",
+      "grammarNote": "berjalan tegak＝直立行走；pendahulu＝前辈、祖先。"
+    },
+    {
+      "id": "ls-b2-02",
+      "stage": 2,
+      "idText": "Baru-baru ini dia kalah melawan Raonic di Brisbane Terbuka.",
+      "audioAsset": "audio_listen/ls-b2-02.mp3",
+      "durationSec": 4.54,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "体育新闻",
+      "zh": "最近他在布里斯班公开赛上输给了拉奥尼奇。",
+      "distractorsZh": [
+        "最近他在布里斯班公开赛上击败了拉奥尼奇。",
+        "去年他在布里斯班公开赛上输给了费德勒。",
+        "最近他退出了布里斯班公开赛的决赛。"
+      ],
+      "clozeWord": "melawan",
+      "grammarNote": "Baru-baru ini＝最近；kalah melawan …＝输给……。"
+    },
+    {
+      "id": "ls-b2-03",
+      "stage": 2,
+      "idText": "PDB Tiongkok dapat melebihi Amerika Serikat dalam dua dekade.",
+      "audioAsset": "audio_listen/ls-b2-03.mp3",
+      "durationSec": 6.19,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "经济新闻",
+      "zh": "中国的国内生产总值可能在二十年内超过美国。",
+      "distractorsZh": [
+        "美国的国内生产总值将在二十年内超过中国。",
+        "中国的国内生产总值已经在两年前超过了美国。",
+        "中国的国内生产总值在二十年内不可能超过美国。"
+      ],
+      "clozeWord": "melebihi",
+      "grammarNote": "PDB＝Produk Domestik Bruto（GDP）；dua dekade＝两个十年（二十年）。"
+    },
+    {
+      "id": "ls-b2-04",
+      "stage": 2,
+      "idText": "Setiap amukan atau gerakan nomaden berlangsung sekitar 17 hari.",
+      "audioAsset": "audio_listen/ls-b2-04.mp3",
+      "durationSec": 6.84,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然科学",
+      "zh": "每次狂躁期或游牧迁移大约持续17天。",
+      "distractorsZh": [
+        "每次游牧迁移大约持续7天。",
+        "每次狂躁期至少持续70天。",
+        "每次迁移只在夜间进行，持续17小时。"
+      ],
+      "clozeWord": "berlangsung",
+      "grammarNote": "berlangsung sekitar …＝“持续大约……”；atau＝或。"
+    },
+    {
+      "id": "ls-b2-05",
+      "stage": 2,
+      "idText": "Undang-Undang pemilu Prancis secara cukup ketat mengatur proses tersebut.",
+      "audioAsset": "audio_listen/ls-b2-05.mp3",
+      "durationSec": 4.44,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "政治法律",
+      "zh": "法国选举法相当严格地规范了这一程序。",
+      "distractorsZh": [
+        "法国选举法完全没有规范这一程序。",
+        "德国选举法相当严格地规范了这一程序。",
+        "法国选举法放宽了对这一程序的限制。"
+      ],
+      "clozeWord": "mengatur",
+      "grammarNote": "secara cukup ketat＝相当严格地；Undang-Undang＝法律。"
+    },
+    {
+      "id": "ls-b2-06",
+      "stage": 2,
+      "idText": "Akan tetapi, pengemudi mengalami cedera serius di bagian kepala.",
+      "audioAsset": "audio_listen/ls-b2-06.mp3",
+      "durationSec": 6.5,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "然而，驾驶员头部受了重伤。",
+      "distractorsZh": [
+        "然而，驾驶员只是受了一点轻伤。",
+        "然而，乘客腿部受了重伤。",
+        "幸运的是，驾驶员在事故中毫发无损。"
+      ],
+      "clozeWord": "cedera",
+      "grammarNote": "Akan tetapi＝然而；mengalami cedera serius＝遭受重伤。"
+    },
+    {
+      "id": "ls-b2-07",
+      "stage": 2,
+      "idText": "Eksistensinya diketahui hanya karena efeknya terhadap perluasan alam semesta.",
+      "audioAsset": "audio_listen/ls-b2-07.mp3",
+      "durationSec": 7.27,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "天文科学",
+      "zh": "人们之所以知道它的存在，仅仅是因为它对宇宙膨胀的影响。",
+      "distractorsZh": [
+        "人们早就直接观测到了它的存在，与宇宙膨胀无关。",
+        "人们之所以知道它的存在，是因为它对地球自转的影响。",
+        "人们至今仍不确定它是否对宇宙膨胀有任何影响。"
+      ],
+      "clozeWord": "perluasan",
+      "grammarNote": "diketahui hanya karena …＝“仅因……而为人所知”；perluasan＝扩展、膨胀。"
+    },
+    {
+      "id": "ls-b2-08",
+      "stage": 2,
+      "idText": "Liggins mengikuti jejak ayahnya dan memasuki karier di bidang medis.",
+      "audioAsset": "audio_listen/ls-b2-08.mp3",
+      "durationSec": 4.63,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "人物传记",
+      "zh": "利金斯追随父亲的脚步，踏入了医学领域的职业生涯。",
+      "distractorsZh": [
+        "利金斯拒绝继承父亲的事业，转而投身法律领域。",
+        "利金斯追随母亲的脚步，踏入了工程领域的职业生涯。",
+        "利金斯在医学界工作多年后，改行从事新闻工作。"
+      ],
+      "clozeWord": "karier",
+      "grammarNote": "mengikuti jejak＝追随足迹；di bidang medis＝在医学领域。"
+    },
+    {
+      "id": "ls-b2-09",
+      "stage": 2,
+      "idText": "Orang Paris dikenal egosentris, kasar, dan sombong.",
+      "audioAsset": "audio_listen/ls-b2-09.mp3",
+      "durationSec": 4.2,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "社会文化",
+      "zh": "巴黎人以自我中心、粗鲁和傲慢著称。",
+      "distractorsZh": [
+        "巴黎人以热情、礼貌和谦虚著称。",
+        "伦敦人以自我中心、粗鲁和傲慢著称。",
+        "巴黎人被认为浪漫、时尚又幽默。"
+      ],
+      "clozeWord": "sombong",
+      "grammarNote": "dikenal＋形容词＝“以……著称”，di- 被动态。"
+    },
+    {
+      "id": "ls-b2-10",
+      "stage": 2,
+      "idText": "Internet mengombinasikan elemen komunikasi massa dan antarpribadi.",
+      "audioAsset": "audio_listen/ls-b2-10.mp3",
+      "durationSec": 8.14,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "科技传媒",
+      "zh": "互联网结合了大众传播和人际传播的要素。",
+      "distractorsZh": [
+        "互联网取代了大众传播和人际传播。",
+        "互联网只包含大众传播的要素。",
+        "电视结合了大众传播和人际传播的要素。"
+      ],
+      "clozeWord": "antarpribadi",
+      "grammarNote": "mengombinasikan＝me-…-kan，“使结合”；antar- 表示“之间”。"
+    },
+    {
+      "id": "ls-b2-11",
+      "stage": 2,
+      "idText": "Aerosmith meniadakan konser tur mereka yang tersisa.",
+      "audioAsset": "audio_listen/ls-b2-11.mp3",
+      "durationSec": 3.86,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "娱乐新闻",
+      "zh": "史密斯飞船乐队取消了他们剩余的巡演演唱会。",
+      "distractorsZh": [
+        "史密斯飞船乐队增加了更多巡演场次。",
+        "史密斯飞船乐队推迟了新专辑的发行。",
+        "史密斯飞船乐队宣布了他们最后一场演唱会。"
+      ],
+      "clozeWord": "meniadakan",
+      "grammarNote": "meniadakan＝me-+tiada+-kan，“使不存在→取消”；yang tersisa＝剩下的。"
+    },
+    {
+      "id": "ls-b2-12",
+      "stage": 2,
+      "idText": "Sebuah bom meledak di luar kantor gubernur.",
+      "audioAsset": "audio_listen/ls-b2-12.mp3",
+      "durationSec": 3.29,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "一枚炸弹在省长办公室外爆炸。",
+      "distractorsZh": [
+        "一枚炸弹在省长办公室里被拆除。",
+        "一场大火在省长办公室外烧了起来。",
+        "一辆汽车在市政府外发生了爆炸。"
+      ],
+      "clozeWord": "meledak",
+      "grammarNote": "Sebuah＝一个（物品量词）；di luar＝在……外面，两词分写。"
+    },
+    {
+      "id": "ls-b2-13",
+      "stage": 2,
+      "idText": "Segera setelah permusuhan pecah, Britania memulai blokade laut Jerman.",
+      "audioAsset": "audio_listen/ls-b2-13.mp3",
+      "durationSec": 5.74,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "历史新闻",
+      "zh": "敌对行动一爆发，英国就开始了对德国的海上封锁。",
+      "distractorsZh": [
+        "战争结束后，英国解除了对德国的封锁。",
+        "敌对行动爆发前，德国封锁了英国海岸。",
+        "战争爆发后，英国立即与德国签订了贸易协定。"
+      ],
+      "clozeWord": "blokade",
+      "grammarNote": "Segera setelah …＝“一……就……”，引导时间状语从句。"
+    },
+    {
+      "id": "ls-b2-14",
+      "stage": 2,
+      "idText": "Di kepulauan dan danau, Anda tidak perlu kapal pesiar.",
+      "audioAsset": "audio_listen/ls-b2-14.mp3",
+      "durationSec": 3.86,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行",
+      "zh": "在群岛和湖泊地区，你不需要游艇。",
+      "distractorsZh": [
+        "在群岛和湖泊地区，你必须租一艘游艇。",
+        "在海边和沙漠，你不需要游艇。",
+        "在群岛和湖泊地区，你需要一艘小渔船。"
+      ],
+      "clozeWord": "pesiar",
+      "grammarNote": "kapal pesiar＝游艇；tidak perlu＝不需要。"
+    },
+    {
+      "id": "ls-b2-15",
+      "stage": 2,
+      "idText": "Saat kemunculannya, pensil menjadi teman baik bagi banyak orang.",
+      "audioAsset": "audio_listen/ls-b2-15.mp3",
+      "durationSec": 4.56,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "生活常识",
+      "zh": "铅笔一问世，就成了许多人的好伙伴。",
+      "distractorsZh": [
+        "铅笔问世时，很少有人愿意使用。",
+        "钢笔一问世，就成了许多人的好伙伴。",
+        "铅笔问世后，很快就被圆珠笔取代了。"
+      ],
+      "clozeWord": "pensil",
+      "grammarNote": "kemunculannya＝ke-…-an 名词化＋-nya，“它的出现”。"
+    },
+    {
+      "id": "ls-b3-01",
+      "stage": 3,
+      "idText": "Populasi adalah kumpulan organisme dari spesies tertentu dalam area geografis tertentu.",
+      "audioAsset": "audio_listen/ls-b3-01.mp3",
+      "durationSec": 5.66,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然科学",
+      "zh": "种群是指在特定地理区域内属于特定物种的一群生物。",
+      "distractorsZh": [
+        "种群是指分布在全球各地的所有不同物种的统称。",
+        "种群是指同一地理区域内互不相关的多种生物。",
+        "种群是指生活在实验室里的单一生物个体。"
+      ],
+      "clozeWord": "spesies",
+      "grammarNote": "kumpulan＝集合；tertentu＝特定的；dalam area geografis＝在地理区域内。"
+    },
+    {
+      "id": "ls-b3-02",
+      "stage": 3,
+      "idText": "Tangan manusia lebih pendek daripada kakinya, dengan falanges yang lebih lurus.",
+      "audioAsset": "audio_listen/ls-b3-02.mp3",
+      "durationSec": 5.11,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "人体科学",
+      "zh": "人类的手比脚短，且指骨更直。",
+      "distractorsZh": [
+        "人类的脚比手短，且趾骨更直。",
+        "人类的手比脚长，且指骨更弯曲。",
+        "人类的手和脚长度相同，骨骼形状也完全一样。"
+      ],
+      "clozeWord": "pendek",
+      "grammarNote": "lebih … daripada …＝“比……更……”；-nya 指代人类（manusia）。"
+    },
+    {
+      "id": "ls-b3-03",
+      "stage": 3,
+      "idText": "Jika dikonfirmasi, temuan tersebut melengkapi pencarian delapan tahun Allen akan Musashi.",
+      "audioAsset": "audio_listen/ls-b3-03.mp3",
+      "durationSec": 11.95,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "历史考古",
+      "zh": "如果得到证实，这一发现将圆满结束艾伦对“武藏号”长达八年的搜寻。",
+      "distractorsZh": [
+        "如果得到证实，艾伦将再继续搜寻“武藏号”八年。",
+        "尽管已经证实，这一发现仍与艾伦的搜寻无关。",
+        "如果得到证实，这一发现将结束艾伦对“大和号”十年的搜寻。"
+      ],
+      "clozeWord": "pencarian",
+      "grammarNote": "Jika dikonfirmasi＝如果被证实（省略主语的被动条件句）；pencarian＝搜寻。"
+    },
+    {
+      "id": "ls-b3-04",
+      "stage": 3,
+      "idText": "Pihak berwajib tidak banyak memberi pernyataan resmi selain mengonfirmasi penahanan hari ini.",
+      "audioAsset": "audio_listen/ls-b3-04.mp3",
+      "durationSec": 9.24,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "除了确认今天的逮捕行动外，当局没有发表太多正式声明。",
+      "distractorsZh": [
+        "当局今天发表了长篇正式声明，并否认有任何逮捕行动。",
+        "除了宣布释放被捕人员外，当局没有发表其他声明。",
+        "当局将在明天公布完整的调查报告。"
+      ],
+      "clozeWord": "penahanan",
+      "grammarNote": "selain mengonfirmasi …＝“除了确认……之外”；pihak berwajib＝当局。"
+    },
+    {
+      "id": "ls-b3-05",
+      "stage": 3,
+      "idText": "Banyak binatang eksotis sulit ditemukan, dan beberapa taman mengatur pengambilan foto komersial.",
+      "audioAsset": "audio_listen/ls-b3-05.mp3",
+      "durationSec": 7.75,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然生态",
+      "zh": "许多珍稀动物很难找到，一些公园会对商业摄影作出规范管理。",
+      "distractorsZh": [
+        "许多常见动物随处可见，所有公园都鼓励商业摄影。",
+        "珍稀动物很容易找到，但公园完全禁止任何游客拍照。",
+        "一些公园关闭了观赏区，不再允许游客进入。"
+      ],
+      "clozeWord": "komersial",
+      "grammarNote": "sulit ditemukan＝难以被发现；mengatur＝规范、管理。"
+    },
+    {
+      "id": "ls-b3-06",
+      "stage": 3,
+      "idText": "Golf adalah permainan yaitu pemain menggunakan pemukul untuk memasukkan bola ke lubang.",
+      "audioAsset": "audio_listen/ls-b3-06.mp3",
+      "durationSec": 6.86,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "体育常识",
+      "zh": "高尔夫是一项球员使用球杆将球击入洞中的运动。",
+      "distractorsZh": [
+        "高尔夫是一项球员用手将球抛入篮筐的运动。",
+        "高尔夫是一项球员使用球拍将球击过球网的运动。",
+        "高尔夫是一项球员用脚将球踢进球门的运动。"
+      ],
+      "clozeWord": "pemukul",
+      "grammarNote": "yaitu＝即、也就是（引出解释性定语）；memasukkan … ke …＝把……打入……。"
+    },
+    {
+      "id": "ls-b3-07",
+      "stage": 3,
+      "idText": "Di kereta malam, kondektur akan mengumpulkan paspor agar tidur Anda tidak terganggu.",
+      "audioAsset": "audio_listen/ls-b3-07.mp3",
+      "durationSec": 8.11,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行交通",
+      "zh": "在夜班火车上，列车员会收走护照，以免您的睡眠受到打扰。",
+      "distractorsZh": [
+        "在夜班火车上，列车员会在深夜叫醒每位乘客查验护照。",
+        "在夜班火车上，乘客必须整夜自己保管护照，不能交给列车员。",
+        "在白天的火车上，列车员会收走车票并分发枕头。"
+      ],
+      "clozeWord": "kondektur",
+      "grammarNote": "agar … tidak terganggu＝“以免……被打扰”，agar 引导目的从句。"
+    },
+    {
+      "id": "ls-b3-08",
+      "stage": 3,
+      "idText": "Namun, ada banyak hal tentang burung yang masih terlihat seperti dinosaurus.",
+      "audioAsset": "audio_listen/ls-b3-08.mp3",
+      "durationSec": 7.39,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然科学",
+      "zh": "然而，鸟类身上仍有许多方面看起来像恐龙。",
+      "distractorsZh": [
+        "然而，鸟类身上已经没有任何恐龙的特征。",
+        "然而，恐龙身上有许多地方像鸟类的祖先。",
+        "因此，许多鸟类已经演化成了恐龙。"
+      ],
+      "clozeWord": "dinosaurus",
+      "grammarNote": "Namun＝然而，句首转折连词；terlihat seperti＝看起来像。"
+    },
+    {
+      "id": "ls-b3-09",
+      "stage": 3,
+      "idText": "Pasangan ini dapat memilih untuk membuat rencana adopsi bagi bayi mereka.",
+      "audioAsset": "audio_listen/ls-b3-09.mp3",
+      "durationSec": 8.04,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "社会生活",
+      "zh": "这对夫妇可以选择为他们的宝宝制定收养计划。",
+      "distractorsZh": [
+        "这对夫妇必须把宝宝送去收养。",
+        "这对夫妇可以选择为孩子制定教育计划。",
+        "这对夫妇已经收养了一个宝宝。"
+      ],
+      "clozeWord": "adopsi",
+      "grammarNote": "dapat memilih untuk …＝“可以选择去做……”；bagi＝对于。"
+    },
+    {
+      "id": "ls-b3-10",
+      "stage": 3,
+      "idText": "Kantor gubernur mengatakan sembilan belas orang yang terluka merupakan aparat kepolisian.",
+      "audioAsset": "audio_listen/ls-b3-10.mp3",
+      "durationSec": 6.86,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "省长办公室表示，十九名伤者是警务人员。",
+      "distractorsZh": [
+        "省长办公室表示，九名伤者是平民。",
+        "省长办公室表示，十九名伤者均已出院。",
+        "警方表示，十九名伤者是省长办公室的职员。"
+      ],
+      "clozeWord": "terluka",
+      "grammarNote": "sembilan belas＝十九（九+十+）；mengatakan＝说、表示。"
+    },
+    {
+      "id": "ls-b3-11",
+      "stage": 3,
+      "idText": "Ini sepertinya masuk akal, karena Bumi tidak terasa seperti bergerak, bukan begitu?",
+      "audioAsset": "audio_listen/ls-b3-11.mp3",
+      "durationSec": 9.55,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "天文常识",
+      "zh": "这似乎合情合理，因为我们感觉不到地球在运动，不是吗？",
+      "distractorsZh": [
+        "这似乎不合情理，因为我们能明显感觉到地球在运动。",
+        "这似乎合情合理，因为太阳看起来并没有在移动，不是吗？",
+        "这确实合理，因为地球运动得非常快，我们都能感觉到。"
+      ],
+      "clozeWord": "akal",
+      "grammarNote": "masuk akal＝合理；bukan begitu?＝“不是这样吗？”附加疑问。"
+    },
+    {
+      "id": "ls-b3-12",
+      "stage": 3,
+      "idText": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+      "audioAsset": "audio_listen/ls-b3-12.mp3",
+      "durationSec": 6.05,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "生活科技",
+      "zh": "现在人们在电脑屏幕上写信息，再也不需要用卷笔刀了。",
+      "distractorsZh": [
+        "现在人们仍然用铅笔写信息，经常需要用卷笔刀。",
+        "现在人们在手机上打电话，再也不需要写信息了。",
+        "现在人们在电脑屏幕上写信息，仍然需要经常用卷笔刀。"
+      ],
+      "clozeWord": "rautan",
+      "grammarNote": "tidak pernah harus …＝“从来不必……”；menulis pesan＝写信息。"
+    },
+    {
+      "id": "ls-b3-13",
+      "stage": 3,
+      "idText": "Segregasi dan rekombinasi mengocok variasi bolak-balik antara dua kolam dengan masing-masing generasi.",
+      "audioAsset": "audio_listen/ls-b3-13.mp3",
+      "durationSec": 11.76,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "生物科学",
+      "zh": "分离和重组使变异在每一代的两个基因库之间来回洗牌。",
+      "distractorsZh": [
+        "分离和重组使变异在每一代中完全消失。",
+        "突变和选择使变异在一个基因库中不断累积。",
+        "分离和重组使变异只在同一个基因库中传递。"
+      ],
+      "clozeWord": "rekombinasi",
+      "grammarNote": "bolak-balik＝来回（重叠式）；masing-masing＝各自。"
+    },
+    {
+      "id": "ls-b3-14",
+      "stage": 3,
+      "idText": "Serupa halnya dengan itu, pria diharuskan memakai celana panjang yang menutup lutut.",
+      "audioAsset": "audio_listen/ls-b3-14.mp3",
+      "durationSec": 5.66,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行礼仪",
+      "zh": "同样地，男性必须穿遮住膝盖的长裤。",
+      "distractorsZh": [
+        "同样地，女性必须穿遮住膝盖的长裙。",
+        "与此相反，男性可以穿短裤露出膝盖。",
+        "同样地，男性必须戴帽子遮住头发。"
+      ],
+      "clozeWord": "lutut",
+      "grammarNote": "diharuskan＝被要求（di-harus-kan）；yang 引导定语从句。"
+    },
+    {
+      "id": "ls-b3-15",
+      "stage": 3,
+      "idText": "Permukaan Bulan tersusun dari bebatuan dan debu. Lapisan terluar Bulan dinamakan kerak.",
+      "audioAsset": "audio_listen/ls-b3-15.mp3",
+      "durationSec": 8.62,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "天文常识",
+      "zh": "月球表面由岩石和尘埃组成。月球的最外层叫作月壳。",
+      "distractorsZh": [
+        "月球表面由冰和水组成。月球的最外层叫作月幔。",
+        "月球表面由岩石和尘埃组成。月球的最内层叫作月核。",
+        "地球表面由岩石和尘埃组成。地球的最外层叫作地壳。"
+      ],
+      "clozeWord": "kerak",
+      "grammarNote": "tersusun dari＝由……构成；dinamakan＝被命名为。"
+    },
+    {
+      "id": "ls-b4-01",
+      "stage": 4,
+      "idText": "Sanggurdi adalah penopang untuk kaki pengemudi yang menggantung di sisi mana sadel mana saja.",
+      "audioAsset": "audio_listen/ls-b4-01.mp3",
+      "durationSec": 6.94,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "生活常识",
+      "zh": "马镫是垂挂在马鞍任意一侧、用来支撑骑手双脚的踏环。",
+      "distractorsZh": [
+        "马镫是固定在马鞍前方、用来拴住缰绳的金属环。",
+        "马镫是铺在马背上、用来保护马匹背部的软垫。",
+        "马镫是骑手手持的皮鞭，用来控制马匹的速度。"
+      ],
+      "clozeWord": "penopang",
+      "grammarNote": "yang menggantung di …＝“悬挂在……上的”；mana saja＝任何。"
+    },
+    {
+      "id": "ls-b4-02",
+      "stage": 4,
+      "idText": "Xinhua melaporkan bahwa penyelidik pemerintah menemukan dua perekam penerbangan 'kotak hitam' pada hari Rabu.",
+      "audioAsset": "audio_listen/ls-b4-02.mp3",
+      "durationSec": 7.78,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "新华社报道称，政府调查人员周三发现了两个“黑匣子”飞行记录仪。",
+      "distractorsZh": [
+        "新华社报道称，政府调查人员至今尚未找到任何飞行记录仪。",
+        "路透社报道称，救援人员周五只找到了一个“黑匣子”。",
+        "新华社报道称，调查人员已于周一将黑匣子送往国外分析。"
+      ],
+      "clozeWord": "penyelidik",
+      "grammarNote": "melaporkan bahwa …＝报道称……；perekam penerbangan＝飞行记录仪。"
+    },
+    {
+      "id": "ls-b4-03",
+      "stage": 4,
+      "idText": "Beberapa rahib Jerman ingin mendekatkan Tuhan kepada penduduk asli, jadi mereka menciptakan bahasa harfiah Estonia.",
+      "audioAsset": "audio_listen/ls-b4-03.mp3",
+      "durationSec": 10.87,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "语言历史",
+      "zh": "一些德国修士想让上帝更贴近当地居民，于是他们创造了书面爱沙尼亚语。",
+      "distractorsZh": [
+        "一些德国修士禁止当地居民使用爱沙尼亚语，强迫他们学拉丁语。",
+        "一些法国修士想传播科学知识，于是创造了书面芬兰语。",
+        "一些当地学者为了记录历史，自己发明了德语字母表。"
+      ],
+      "clozeWord": "harfiah",
+      "grammarNote": "mendekatkan … kepada …＝使……贴近……；penduduk asli＝原住民。"
+    },
+    {
+      "id": "ls-b4-04",
+      "stage": 4,
+      "idText": "Seperti mendorong gerobak berat ke atas bukit. Membelah nukleus lagi kemudian melepaskan sebagian energi itu.",
+      "audioAsset": "audio_listen/ls-b4-04.mp3",
+      "durationSec": 7.7,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "物理科学",
+      "zh": "就像把一辆重型手推车推上山顶。再次分裂原子核随后会释放出其中一部分能量。",
+      "distractorsZh": [
+        "就像让手推车自己滑下山坡。合并原子核会立即消耗掉所有能量。",
+        "就像把一辆轻便自行车推上山坡。分裂电子随后会吸收周围的能量。",
+        "再次分裂原子核不会产生任何能量变化。"
+      ],
+      "clozeWord": "melepaskan",
+      "grammarNote": "Membelah nukleus＝分裂原子核（动名词作主语）；sebagian＝一部分。"
+    },
+    {
+      "id": "ls-b4-05",
+      "stage": 4,
+      "idText": "Beijing akan menjadi tuan rumah untuk upacara pembukaan serta penutupan, dan pertandingan es dalam ruangan.",
+      "audioAsset": "audio_listen/ls-b4-05.mp3",
+      "durationSec": 10.3,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "体育新闻",
+      "zh": "北京将主办开闭幕式以及室内冰上项目比赛。",
+      "distractorsZh": [
+        "北京只负责举办闭幕式，室内冰上比赛将在另一座城市举行。",
+        "北京将主办所有户外雪上项目，而开闭幕式在海滨城市举办。",
+        "上海将主办开闭幕式以及室内冰上项目比赛。"
+      ],
+      "clozeWord": "pembukaan",
+      "grammarNote": "menjadi tuan rumah untuk …＝“作为……的东道主/主办方”；serta＝以及。"
+    },
+    {
+      "id": "ls-b4-06",
+      "stage": 4,
+      "idText": "Bagian luar yang kita lihat ketika kita melihat Matahari disebut fotosfer, yang artinya \"bola cahaya\".",
+      "audioAsset": "audio_listen/ls-b4-06.mp3",
+      "durationSec": 5.95,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "天文科学",
+      "zh": "我们看太阳时看到的外部称为光球层，意为“光之球”。",
+      "distractorsZh": [
+        "我们看太阳时看到的最内层称为光球层，意为“热之核”。",
+        "太阳外部的日冕层意为“光之球”，只有在日食时才能看到。",
+        "我们看月球时看到的明亮表面称为光球层，意为“光之球”。"
+      ],
+      "clozeWord": "fotosfer",
+      "grammarNote": "disebut …＝被称为……；yang artinya …＝其意思是……。"
+    },
+    {
+      "id": "ls-b4-07",
+      "stage": 4,
+      "idText": "Mendirikan kemah di bawah tepian Grand Canyon wajib memperoleh izin dari pihak pengelola wilayah yang berwenang.",
+      "audioAsset": "audio_listen/ls-b4-07.mp3",
+      "durationSec": 7.7,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行规定",
+      "zh": "在大峡谷边缘下方扎营必须获得有权管理该区域部门的许可。",
+      "distractorsZh": [
+        "在大峡谷边缘下方扎营无需任何许可，游客可自由露营。",
+        "在大峡谷顶部餐厅用餐必须提前向国家公园管理局申请。",
+        "大峡谷边缘下方已永久禁止任何人员进入或扎营。"
+      ],
+      "clozeWord": "berwenang",
+      "grammarNote": "wajib memperoleh izin dari …＝“必须从……获得许可”；berwenang＝有权限的。"
+    },
+    {
+      "id": "ls-b4-08",
+      "stage": 4,
+      "idText": "Penyakit menular adalah penyakit yang dapat dengan mudah ditularkan dengan cara mendekati orang yang terjangkit penyakit.",
+      "audioAsset": "audio_listen/ls-b4-08.mp3",
+      "durationSec": 8.52,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "医学健康",
+      "zh": "传染病是指只需靠近患病者就能轻易传播的疾病。",
+      "distractorsZh": [
+        "传染病是指只能通过外科手术才会传播的慢性疾病。",
+        "传染病是指完全不会在人与人之间传播的遗传疾病。",
+        "非传染病是指只需靠近患病者就能轻易传播的疾病。"
+      ],
+      "clozeWord": "ditularkan",
+      "grammarNote": "Penyakit menular＝传染病；ditularkan dengan cara …＝通过……方式被传染。"
+    },
+    {
+      "id": "ls-b4-09",
+      "stage": 4,
+      "idText": "Tim-tim virtual memiliki standar keunggulan yang sama dengan tim konvensional, tetapi ada sedikit perbedaan.",
+      "audioAsset": "audio_listen/ls-b4-09.mp3",
+      "durationSec": 8.4,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "职场管理",
+      "zh": "虚拟团队与传统团队有着相同的卓越标准，但存在一些细微差别。",
+      "distractorsZh": [
+        "虚拟团队的标准远低于传统团队，差别很大。",
+        "传统团队与虚拟团队没有任何差别。",
+        "虚拟团队与传统团队有着不同的卓越标准，但差别很小。"
+      ],
+      "clozeWord": "konvensional",
+      "grammarNote": "tim-tim 是重叠式复数；tetapi 引导转折，前面常加逗号。"
+    },
+    {
+      "id": "ls-b4-10",
+      "stage": 4,
+      "idText": "Saat ia bekerja di rumah sakit, Liggins mulai menyelidiki persalinan prematur selama waktu luangnya.",
+      "audioAsset": "audio_listen/ls-b4-10.mp3",
+      "durationSec": 10.39,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "医学人物",
+      "zh": "在医院工作期间，利金斯利用业余时间开始研究早产。",
+      "distractorsZh": [
+        "在医院工作期间，利金斯利用业余时间开始研究儿童传染病。",
+        "在大学任教期间，利金斯利用假期开始研究早产。",
+        "利金斯离开医院后，开始全职研究早产。"
+      ],
+      "clozeWord": "prematur",
+      "grammarNote": "Saat ia bekerja …＝“当他工作时……”；menyelidiki＝调查、研究。"
+    },
+    {
+      "id": "ls-b4-11",
+      "stage": 4,
+      "idText": "Antara pukul 22.00 dan 23.00 Waktu Standar Pegunungan, para narapidana memulai kebakaran di halaman.",
+      "audioAsset": "audio_listen/ls-b4-11.mp3",
+      "durationSec": 8.35,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "新闻报道",
+      "zh": "在山地标准时间晚上10点到11点之间，囚犯们在院子里放了火。",
+      "distractorsZh": [
+        "在山地标准时间晚上10点到11点之间，狱警们在院子里扑灭了大火。",
+        "在山地标准时间凌晨2点到3点之间，囚犯们在院子里放了火。",
+        "在晚上10点到11点之间，囚犯们成功越狱逃出了监狱。"
+      ],
+      "clozeWord": "narapidana",
+      "grammarNote": "Antara … dan …＝“在……与……之间”；22.00 读作 pukul dua puluh dua。"
+    },
+    {
+      "id": "ls-b4-12",
+      "stage": 4,
+      "idText": "Mereka memiliki kaki dengan sisik dan cakar, bertelur, dan berjalan dengan dua kaki belakang seperti T-Rex.",
+      "audioAsset": "audio_listen/ls-b4-12.mp3",
+      "durationSec": 7.85,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然科学",
+      "zh": "它们的脚上有鳞片和爪子，会产卵，并像霸王龙一样用两条后腿行走。",
+      "distractorsZh": [
+        "它们的脚上有蹼和羽毛，直接产下幼崽，用四条腿行走。",
+        "它们的脚上有鳞片和爪子，会产卵，但用四条腿爬行。",
+        "它们身上有皮毛和翅膀，会产卵，并像霸王龙一样行走。"
+      ],
+      "clozeWord": "bertelur",
+      "grammarNote": "bertelur＝ber- + telur，“产卵”；berjalan dengan＋工具/方式。"
+    },
+    {
+      "id": "ls-b4-13",
+      "stage": 4,
+      "idText": "Ion hidrogen adalah proton yang elektronnya dilucuti (sebab atom Hidrogen memiliki satu proton dan satu elektron).",
+      "audioAsset": "audio_listen/ls-b4-13.mp3",
+      "durationSec": 9.07,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "物理化学",
+      "zh": "氢离子是被剥去电子的质子（因为氢原子有一个质子和一个电子）。",
+      "distractorsZh": [
+        "氢离子是多了一个电子的质子（因为氢原子有两个质子）。",
+        "氢离子是被剥去质子的电子（因为氢原子有一个质子和一个电子）。",
+        "氦离子是被剥去电子的质子（因为氦原子有一个质子和一个电子）。"
+      ],
+      "clozeWord": "dilucuti",
+      "grammarNote": "yang elektronnya dilucuti＝“其电子被剥去的”，被动式作定语。"
+    },
+    {
+      "id": "ls-b4-14",
+      "stage": 4,
+      "idText": "Semua nomina, di samping kata Sie untuk Anda, selalu dimulai dengan huruf kapital, bahkan di tengah kalimat.",
+      "audioAsset": "audio_listen/ls-b4-14.mp3",
+      "durationSec": 9.55,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "语言知识",
+      "zh": "所有名词，以及代表“您”的 Sie 一词，永远以大写字母开头，即使在句子中间也是如此。",
+      "distractorsZh": [
+        "所有名词都以小写字母开头，只有 Sie 一词例外。",
+        "只有句首的名词才以大写字母开头，Sie 一词除外。",
+        "所有动词，以及代表“您”的 Sie 一词，永远以大写字母开头。"
+      ],
+      "clozeWord": "kapital",
+      "grammarNote": "di samping＝除……之外；huruf kapital＝大写字母；bahkan＝甚至。"
+    },
+    {
+      "id": "ls-b4-15",
+      "stage": 4,
+      "idText": "Ini adalah salah satu atraksi utama Afrika Selatan dan dianggap sebagai andalan Taman Nasional Afrika Selatan (SANParks).",
+      "audioAsset": "audio_listen/ls-b4-15.mp3",
+      "durationSec": 13.99,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行",
+      "zh": "这是南非的主要景点之一，被认为是南非国家公园（SANParks）的招牌。",
+      "distractorsZh": [
+        "这是南非最新的景点之一，被认为是国家公园的新项目。",
+        "这是肯尼亚的主要景点之一，被认为是肯尼亚国家公园的招牌。",
+        "这是南非最小的景点之一，几乎没有游客知道。"
+      ],
+      "clozeWord": "andalan",
+      "grammarNote": "dianggap sebagai …＝“被视为……”；andalan＝依靠、招牌。"
+    },
+    {
+      "id": "ls-b5-01",
+      "stage": 5,
+      "idText": "Acara ini biasanya berlangsung antara tiga dan enam bulan, dan diselenggarakan di sebuah tempat yang minimal berukuran 50 hektare.",
+      "audioAsset": "audio_listen/ls-b5-01.mp3",
+      "durationSec": 8.45,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "文化活动",
+      "zh": "这项活动通常持续三到六个月，并在一个占地至少50公顷的场地举行。",
+      "distractorsZh": [
+        "这项活动通常只持续三到六天，并在一个室内体育馆举行。",
+        "这项活动通常持续一年以上，场地面积不超过10公顷。",
+        "这项活动每三到六年举办一次，地点每年都在市中心更换。"
+      ],
+      "clozeWord": "diselenggarakan",
+      "grammarNote": "antara … dan …＝在……与……之间；minimal berukuran＝面积至少为……。"
+    },
+    {
+      "id": "ls-b5-02",
+      "stage": 5,
+      "idText": "Ada kekhawatiran bahwa pasien dapat terus menulari lebih banyak orang saat menjalani rutinitas harian apabila gejala flu tetap ringan.",
+      "audioAsset": "audio_listen/ls-b5-02.mp3",
+      "durationSec": 13.61,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "医学健康",
+      "zh": "人们担心，如果流感症状仍然较轻，患者在正常日常活动中可能会继续传染更多人。",
+      "distractorsZh": [
+        "人们担心，如果流感症状十分严重，患者会立即停止一切日常活动。",
+        "研究表明，症状较轻的流感患者完全不会把病毒传染给其他人。",
+        "人们担心，即使接种了疫苗，所有人依然会在日常活动中感染流感。"
+      ],
+      "clozeWord": "gejala",
+      "grammarNote": "Ada kekhawatiran bahwa …＝“令人担忧的是……”；apabila＝如果（书面）。"
+    },
+    {
+      "id": "ls-b5-03",
+      "stage": 5,
+      "idText": "Ini memungkinkan lensa pembesar menghasilkan gambar dengan kualitas yang setara dengan yang dihasilkan oleh lensa dengan jarak fokus tetap.",
+      "audioAsset": "audio_listen/ls-b5-03.mp3",
+      "durationSec": 9.12,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "摄影科技",
+      "zh": "这使得变焦镜头能够拍出与定焦镜头同等画质的照片。",
+      "distractorsZh": [
+        "这使得定焦镜头能够拍出比变焦镜头画质更差的照片。",
+        "这使得变焦镜头只能用于拍摄近景，画质远不如定焦镜头。",
+        "这使得手机镜头彻底取代了变焦镜头和定焦镜头。"
+      ],
+      "clozeWord": "lensa",
+      "grammarNote": "memungkinkan … menghasilkan …＝使……能够产出……；setara dengan＝与……同等。"
+    },
+    {
+      "id": "ls-b5-04",
+      "stage": 5,
+      "idText": "Dalam jajak pendapat mengenai pandangan ini, 34 persen dari mereka menginginkan Ratu Elizabeth II menjadi pemimpin monarki terakhir Australia.",
+      "audioAsset": "audio_listen/ls-b5-04.mp3",
+      "durationSec": 14.83,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "政治新闻",
+      "zh": "在一项针对这一看法的民意调查中，34%的受访者希望伊丽莎白二世女王成为澳大利亚最后一位君主。",
+      "distractorsZh": [
+        "在一项民意调查中，74%的受访者希望澳大利亚永久保留君主制。",
+        "在民意调查中，34%的受访者希望由新国王继续担任澳大利亚国家元首。",
+        "在新西兰的一项民调中，所有受访者都支持立即废除君主制。"
+      ],
+      "clozeWord": "monarki",
+      "grammarNote": "jajak pendapat＝民意调查；menginginkan … menjadi …＝希望……成为……。"
+    },
+    {
+      "id": "ls-b5-05",
+      "stage": 5,
+      "idText": "Peternakan rusa merupakan sumber penghidupan penting bagi orang Sámi, Kebudayaan terkait perdagangannya juga penting buat banyak orang dan banyak profesi.",
+      "audioAsset": "audio_listen/ls-b5-05.mp3",
+      "durationSec": 11.33,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "民族文化",
+      "zh": "驯鹿养殖是萨米人的重要生计来源，与其贸易相关的文化对许多人及众多职业也都很重要。",
+      "distractorsZh": [
+        "捕鱼业是萨米人唯一的生计来源，他们从不从事驯鹿养殖或贸易。",
+        "驯鹿养殖对萨米人来说只是消遣，与当地经济或文化没有任何关系。",
+        "驯鹿贸易在萨米人社会中已被全面禁止，相关职业也已消失。"
+      ],
+      "clozeWord": "penghidupan",
+      "grammarNote": "sumber penghidupan＝生计来源；terkait perdagangannya＝与其贸易相关的。"
+    },
+    {
+      "id": "ls-b5-06",
+      "stage": 5,
+      "idText": "Hama dapat merusak makanan, mengakibatkan iritasi, atau dalam kasus yang lebih parah, mengakibatkan reaksi alergi, menyebarkan racun atau menularkan penyakit.",
+      "audioAsset": "audio_listen/ls-b5-06.mp3",
+      "durationSec": 13.56,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "健康安全",
+      "zh": "害虫会破坏食物、引起刺激，在更严重的情况下还会引发过敏反应、传播毒素或传染疾病。",
+      "distractorsZh": [
+        "害虫只会轻微影响农作物外观，不会对食物或人体健康造成任何危害。",
+        "益虫有助于保存食物，还能预防过敏反应和各种传染病。",
+        "害虫只会在夏季破坏衣物，但从不传播毒素或疾病。"
+      ],
+      "clozeWord": "alergi",
+      "grammarNote": "mengakibatkan＝导致、引起；dalam kasus yang lebih parah＝在更严重的情况下。"
+    },
+    {
+      "id": "ls-b5-07",
+      "stage": 5,
+      "idText": "Di sabana, sulit bagi primata dengan sistem pencernaan seperti manusia untuk memenuhi kebutuhan asam amino dari sumber nabati yang tersedia.",
+      "audioAsset": "audio_listen/ls-b5-07.mp3",
+      "durationSec": 9.34,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "生物科学",
+      "zh": "在稀树草原上，像人类这样消化系统的灵长类动物很难从现有的植物性食物中满足氨基酸需求。",
+      "distractorsZh": [
+        "在稀树草原上，灵长类动物只靠吃草就能轻松满足全部氨基酸需求。",
+        "在热带雨林里，肉食性动物很难从植物中获取足够的氨基酸。",
+        "在稀树草原上，拥有人类消化系统的动物完全不需要任何氨基酸。"
+      ],
+      "clozeWord": "pencernaan",
+      "grammarNote": "sistem pencernaan＝消化系统；sumber nabati＝植物性来源。"
+    },
+    {
+      "id": "ls-b5-08",
+      "stage": 5,
+      "idText": "Wisatawan yang bepergian ke negara-negara berpajak yang tinggi kadang-kadang bisa menghemat uang untuk produk-produk seperti minuman beralkohol dan tembakau.",
+      "audioAsset": "audio_listen/ls-b5-08.mp3",
+      "durationSec": 14.16,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行消费",
+      "zh": "前往高税收国家的游客，有时可以在酒类和烟草等产品上省钱。",
+      "distractorsZh": [
+        "前往高税收国家的游客，往往要为酒类和烟草多付一倍的钱。",
+        "前往免税国家的游客，在任何产品上都不可能省钱。",
+        "前往高税收国家的游客，有时可以在书籍和药品上省钱。"
+      ],
+      "clozeWord": "tembakau",
+      "grammarNote": "berpajak yang tinggi＝税高的；kadang-kadang＝有时（重叠式）；seperti＝例如。"
+    },
+    {
+      "id": "ls-b5-09",
+      "stage": 5,
+      "idText": "Hal ini memberikan kesempatan yang baik untuk melihat Aurora borealis, karena langit akan lebih gelap pada sekitar waktu tersebut.",
+      "audioAsset": "audio_listen/ls-b5-09.mp3",
+      "durationSec": 13.51,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然现象",
+      "zh": "这为观赏北极光提供了很好的机会，因为那个时间前后天空会更暗。",
+      "distractorsZh": [
+        "这为观赏北极光提供了很好的机会，因为那个时间前后天空会更亮。",
+        "这使得观赏北极光几乎不可能，因为那个时间前后天空会更暗。",
+        "这为观赏流星雨提供了很好的机会，因为那个时间前后天空会更暗。"
+      ],
+      "clozeWord": "gelap",
+      "grammarNote": "kesempatan yang baik untuk …＝“……的好机会”；lebih＋形容词＝更……。"
+    },
+    {
+      "id": "ls-b5-10",
+      "stage": 5,
+      "idText": "Gangguan tidur adalah proses Anda terbangun secara sengaja selama periode tidur normal, lalu tertidur beberapa saat kemudian (10–60 menit).",
+      "audioAsset": "audio_listen/ls-b5-10.mp3",
+      "durationSec": 12.34,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "健康科学",
+      "zh": "睡眠中断是指在正常睡眠期间有意醒来，过一会儿（10–60分钟）再次入睡的过程。",
+      "distractorsZh": [
+        "睡眠中断是指在夜间无意识地突然惊醒，并且整夜无法再入睡。",
+        "睡眠中断是指白天小睡一会儿（10–60分钟）以恢复精力的做法。",
+        "睡眠中断是指在正常睡眠期间有意醒来，然后连续清醒数小时。"
+      ],
+      "clozeWord": "sengaja",
+      "grammarNote": "secara sengaja＝有意地；terbangun＝醒来；tertidur＝睡着。"
+    },
+    {
+      "id": "ls-b5-11",
+      "stage": 5,
+      "idText": "Arus Rip adalah arus balik dari ombak yang pecah di pantai, seringkali di batu karang atau yang seperti itu.",
+      "audioAsset": "audio_listen/ls-b5-11.mp3",
+      "durationSec": 7.46,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "自然地理",
+      "zh": "离岸流是海浪拍岸后形成的回流，常出现在岩石或类似地形处。",
+      "distractorsZh": [
+        "离岸流是沿着海岸线向前推进的潮汐，常出现在沙滩上。",
+        "离岸流是海浪拍岸后形成的暖流，常出现在深海中。",
+        "离岸流是由风引起的、方向朝向海岸的强劲海浪。"
+      ],
+      "clozeWord": "ombak",
+      "grammarNote": "arus balik＝回流；seringkali＝经常；yang seperti itu＝类似的东西。"
+    },
+    {
+      "id": "ls-b5-12",
+      "stage": 5,
+      "idText": "Pusat meditasi warga Tibet adalah Dewa Yoga. Melalui visualisasi berbagai dewa saluran energi dibersihkan, cakra-cakra diaktifkan, dan diciptakan kesadaran akan pencerahan.",
+      "audioAsset": "audio_listen/ls-b5-12.mp3",
+      "durationSec": 13.39,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "宗教文化",
+      "zh": "藏族人冥想的核心是“神瑜伽”。通过对诸神的观想，能量通道得到净化，脉轮被激活，觉悟的意识由此生起。",
+      "distractorsZh": [
+        "藏族人冥想的核心是“呼吸瑜伽”。通过对呼吸的观察，身心得到放松，压力得以释放。",
+        "藏族人冥想的核心是“神瑜伽”。通过念诵咒语，能量通道被封闭，脉轮被抑制。",
+        "印度人冥想的核心是“神瑜伽”。通过对诸神的观想，能量通道得到净化。"
+      ],
+      "clozeWord": "visualisasi",
+      "grammarNote": "dibersihkan、diaktifkan、diciptakan 均为 di-…-kan 被动式，叙述一连串结果。"
+    },
+    {
+      "id": "ls-b5-13",
+      "stage": 5,
+      "idText": "Di sisi lain, kondisi yang dingin dan bersalju tergolong normal di banyak negara dan lalu lintas terus berlanjut tanpa gangguan sepanjang tahun.",
+      "audioAsset": "audio_listen/ls-b5-13.mp3",
+      "durationSec": 12.36,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行交通",
+      "zh": "另一方面，在许多国家，寒冷多雪的天气属于正常现象，交通全年都能不间断地继续运行。",
+      "distractorsZh": [
+        "另一方面，在许多国家，寒冷多雪的天气会导致交通常年中断。",
+        "另一方面，在炎热干旱的国家，交通全年都不会受到影响。",
+        "另一方面，在许多国家，寒冷多雪的天气极为罕见，交通经常因此瘫痪。"
+      ],
+      "clozeWord": "gangguan",
+      "grammarNote": "Di sisi lain＝另一方面；tergolong normal＝属于正常；tanpa＋名词＝没有……。"
+    },
+    {
+      "id": "ls-b5-14",
+      "stage": 5,
+      "idText": "Wisatawan sangat disarankan untuk berhati-hati dengan risiko cuaca buruk yang memengaruhi daerah mereka, sebab hal tersebut dapat memengaruhi rencana perjalanan apa pun.",
+      "audioAsset": "audio_listen/ls-b5-14.mp3",
+      "durationSec": 10.15,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行安全",
+      "zh": "强烈建议游客注意影响其所在地区的恶劣天气风险，因为这可能会影响任何旅行计划。",
+      "distractorsZh": [
+        "强烈建议游客尽量在恶劣天气中出行，因为这样可以节省旅行费用。",
+        "强烈建议游客提前购买保险，因为恶劣天气一定会取消所有航班。",
+        "游客不必担心影响其所在地区的恶劣天气，因为这不会影响旅行计划。"
+      ],
+      "clozeWord": "cuaca",
+      "grammarNote": "sangat disarankan untuk …＝“强烈建议……”；memengaruhi＝影响。"
+    },
+    {
+      "id": "ls-b5-15",
+      "stage": 5,
+      "idText": "Tentu saja ada penjelasan teologis Kristiani mengenai tradisi ini, tetapi ini juga mungkin merupakan ritual Musim Semi dan Kesuburan sebelum masa Kristiani.",
+      "audioAsset": "audio_listen/ls-b5-15.mp3",
+      "durationSec": 12.14,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "宗教文化",
+      "zh": "当然有基督教的神学解释，但这也可能是基督教时代之前的春季与丰产仪式。",
+      "distractorsZh": [
+        "这一传统只有基督教的神学解释，与任何古老仪式都无关。",
+        "当然有佛教的神学解释，但这也可能是基督教时代之后的秋季庆典。",
+        "这一传统当然有基督教的神学解释，但它也可能是一种现代的商业节日。"
+      ],
+      "clozeWord": "ritual",
+      "grammarNote": "Tentu saja＝当然；mungkin merupakan …＝可能是……；sebelum＝在……之前。"
+    },
+    {
+      "id": "ls-b6-01",
+      "stage": 6,
+      "idText": "Perubahan dibuat pada sesi legislatif ketika kalimat kedua dihapuskan lebih dahulu oleh Parlemen dan kemudian diloloskan dalam format yang serupa oleh Senat pada hari Senin.",
+      "audioAsset": "audio_listen/ls-b6-01.mp3",
+      "durationSec": 15.07,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "政治法律",
+      "zh": "立法会议期间作出了修改：第二句先由议会删除，随后参议院在周一以类似文本通过了该法案。",
+      "distractorsZh": [
+        "立法会议期间，参议院先否决了第一句，随后议会撤回了整份法案。",
+        "第二句被议会永久保留，参议院在周一拒绝就该法案进行投票。",
+        "立法会议结束后，总统直接签署了未作任何修改的原版法案。"
+      ],
+      "clozeWord": "legislatif",
+      "grammarNote": "ketika＋被动句＝当……时；lebih dahulu＝先；format yang serupa＝类似格式。"
+    },
+    {
+      "id": "ls-b6-02",
+      "stage": 6,
+      "idText": "Rencana pengiriman vaksin ke daerah yang secara historis paling terkena dampak tahun ini ditunda karena kekurangan dana dan rendahnya prioritas jika dibandingkan dengan penyakit lain.",
+      "audioAsset": "audio_listen/ls-b6-02.mp3",
+      "durationSec": 14.5,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "公共卫生",
+      "zh": "今年向历来受影响最严重地区运送疫苗的计划被推迟，原因是资金短缺且与其他疾病相比优先级较低。",
+      "distractorsZh": [
+        "今年向受影响最严重地区运送疫苗的计划已提前完成，资金十分充裕。",
+        "运送疫苗的计划被永久取消，因为该地区的疫情已经自行完全消失。",
+        "由于交通中断，疫苗全部改派往历来未受影响的地区。"
+      ],
+      "clozeWord": "prioritas",
+      "grammarNote": "ditunda karena …＝因……而被推迟；jika dibandingkan dengan …＝若与……相比。"
+    },
+    {
+      "id": "ls-b6-03",
+      "stage": 6,
+      "idText": "Ini seperti pengobatan simtomatik dalam banyak kasus. Namun, jika kita tidak hanya menginginkan solusi sementara, maka kita harus menemukan akar masalahnya, dan kita harus menonaktifkannya.",
+      "audioAsset": "audio_listen/ls-b6-03.mp3",
+      "durationSec": 14.78,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "方法论",
+      "zh": "在许多情况下这就像对症治疗。然而，如果我们不想要临时方案，就必须找到问题根源并将其彻底消除。",
+      "distractorsZh": [
+        "在所有情况下，对症治疗都是最彻底的办法，无需寻找问题根源。",
+        "如果我们只想要临时方案，就必须把问题根源保留下来而不去处理。",
+        "在许多情况下这就像预防接种，只要表面症状消失就无需再管。"
+      ],
+      "clozeWord": "sementara",
+      "grammarNote": "solusi sementara＝临时解决方案；akar masalah＝问题根源；menonaktifkan＝使失效。"
+    },
+    {
+      "id": "ls-b6-04",
+      "stage": 6,
+      "idText": "Selain pantai pasir putih dan bentang alam pegunungan, negara ini merupakan rumah dari kota tertua di Eropa di Amerika, yang kini menjadi bagian dari Santo Domingo.",
+      "audioAsset": "audio_listen/ls-b6-04.mp3",
+      "durationSec": 11.74,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "地理历史",
+      "zh": "除了白色沙滩和山地风光外，这个国家还拥有欧洲人在美洲建立的最古老城市，如今它已成为圣多明各的一部分。",
+      "distractorsZh": [
+        "除了沙漠和草原外，这个国家几乎没有历史遗迹，圣多明各是一座新建的现代港口。",
+        "这个国家拥有美洲最古老的亚洲移民城市，如今已成为哈瓦那的一部分。",
+        "尽管拥有白色沙滩，但欧洲人从未在这个国家的任何地区建立过城市。"
+      ],
+      "clozeWord": "pegunungan",
+      "grammarNote": "bentang alam pegunungan＝山地景观；rumah dari …＝……的所在地。"
+    },
+    {
+      "id": "ls-b6-05",
+      "stage": 6,
+      "idText": "Untuk waktu yang lama selama abad kesembilan belas dan kedua puluh, diyakini bahwa penduduk pertama Selandia Baru adalah orang Maori, yang berburu burung raksasa yang disebut moas.",
+      "audioAsset": "audio_listen/ls-b6-05.mp3",
+      "durationSec": 16.44,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "历史考古",
+      "zh": "在19世纪和20世纪的很长一段时间里，人们认为新西兰最早的居民是毛利人，他们曾猎捕一种叫作恐鸟的巨鸟。",
+      "distractorsZh": [
+        "几个世纪以来，人们一直认为毛利人是20世纪才抵达新西兰的，并且从不猎捕鸟类。",
+        "在19世纪和20世纪，人们普遍认为恐鸟是由欧洲殖民者带到新西兰的。",
+        "科学界早就证明毛利人驯化了恐鸟，并将其当作主要的农耕畜力。"
+      ],
+      "clozeWord": "penduduk",
+      "grammarNote": "diyakini bahwa …＝人们相信/认为……；burung raksasa＝巨鸟。"
+    },
+    {
+      "id": "ls-b6-06",
+      "stage": 6,
+      "idText": "ZMapp yang menjadi salah satu koktail antibodi awalnya di lapangan memunculkan harapan, tetapi beberapa studi formal mengindikasikan bahwa manfaatnya dalam mencegah kematian lebih sedikit dibanding yang diharapkan.",
+      "audioAsset": "audio_listen/ls-b6-06.mp3",
+      "durationSec": 12.12,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "医学新闻",
+      "zh": "ZMapp 作为最初投入实地使用的抗体鸡尾酒疗法之一曾带来希望，但多项正式研究表明它在降低死亡率方面的效果低于预期。",
+      "distractorsZh": [
+        "ZMapp 在所有正式临床试验中都实现了100%的治愈率，效果远超研究者的预期。",
+        "ZMapp 从未投入过实地使用，因为实验室测试表明它完全没有任何作用。",
+        "多项正式研究证实，ZMapp 是预防病毒感染最有效且毫无副作用的唯一药物。"
+      ],
+      "clozeWord": "formal",
+      "grammarNote": "memunculkan harapan＝带来希望；lebih sedikit dibanding yang diharapkan＝比预期的更少。"
+    },
+    {
+      "id": "ls-b6-07",
+      "stage": 6,
+      "idText": "Laporan tersebut memperlihatkan nilai ujian yang naik terlalu cepat dan menduga sekolah tersebut telah menemukan berbagai masalah secara internal, tetapi tidak mengambil tindakan apa pun atas temuannya.",
+      "audioAsset": "audio_listen/ls-b6-07.mp3",
+      "durationSec": 11.42,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "教育新闻",
+      "zh": "该报告显示考试成绩上升过快，并怀疑这所学校在内部发现了各种问题，却对调查结果没有采取任何行动。",
+      "distractorsZh": [
+        "该报告显示考试成绩大幅下滑，而学校在发现问题后立即采取了严厉的整改措施。",
+        "该报告称赞这所学校成绩提升迅速，并确认其内部管理完全没有任何问题。",
+        "学校主动向外界公开了内部问题，但教育部门没有对报告采取任何行动。"
+      ],
+      "clozeWord": "temuannya",
+      "grammarNote": "memperlihatkan＝显示；menduga＝怀疑、推测；apa pun＝任何。"
+    },
+    {
+      "id": "ls-b6-08",
+      "stage": 6,
+      "idText": "Mereka yang ikut serta dalam aktivitas rutin membutuhkan dukungan lebih dalam hal persepsi negatif terhadap nyeri yang membedakan nyeri kronis dan rasa tidak nyaman dari gerakan fisik normal.",
+      "audioAsset": "audio_listen/ls-b6-08.mp3",
+      "durationSec": 10.68,
+      "speakerGender": "female",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "健康心理",
+      "zh": "参与常规活动的人在负面疼痛感知方面需要更多支持，这种感知会将慢性疼痛与正常体育活动带来的不适混为一谈。",
+      "distractorsZh": [
+        "参与常规活动的人无需任何支持，因为他们总能轻易区分慢性疼痛与普通酸痛。",
+        "长期不运动的人在正面疼痛感知方面需要更多支持，以增强体育锻炼强度。",
+        "参与剧烈竞技的人会完全丧失疼痛感知能力，因此必须停止一切常规活动。"
+      ],
+      "clozeWord": "persepsi",
+      "grammarNote": "dalam hal …＝在……方面；membedakan A dan B＝区分 A 与 B。"
+    },
+    {
+      "id": "ls-b6-09",
+      "stage": 6,
+      "idText": "Dibangun oleh orang-orang Mesir pada abad ketiga SM, Piramida Agung merupakan salah satu dari banyak struktur piramida besar yang dibangun untuk menghormati Firaun yang telah meninggal dunia.",
+      "audioAsset": "audio_listen/ls-b6-09.mp3",
+      "durationSec": 12.24,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "历史文明",
+      "zh": "由古埃及人在公元前三世纪建造的大金字塔，是为纪念已故法老而建造的众多大型金字塔建筑之一。",
+      "distractorsZh": [
+        "由古希腊人在公元三世纪建造的大金字塔，是为纪念在世国王而建造的唯一一座大型建筑。",
+        "由古埃及人在公元前三世纪建造的大金字塔，是为举行宗教节庆而建造的城市广场。",
+        "由古罗马人在公元前三世纪建造的大金字塔，是为纪念已故皇帝而建造的众多建筑之一。"
+      ],
+      "clozeWord": "Firaun",
+      "grammarNote": "Dibangun oleh …＝被……建造（分词式开头）；untuk menghormati＝为了纪念、尊敬；SM＝公元前。"
+    },
+    {
+      "id": "ls-b6-10",
+      "stage": 6,
+      "idText": "Pemberitahuan reguler di Metro hanya menggunakan bahasa Katalan, tetapi gangguan tak terencana diumumkan lewat sistem otomatis dalam berbagai bahasa, antara lain Spanyol, Inggris, Prancis, Arab, dan Jepang.",
+      "audioAsset": "audio_listen/ls-b6-10.mp3",
+      "durationSec": 16.63,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "城市交通",
+      "zh": "地铁里的常规通知只使用加泰罗尼亚语，但计划外的故障会通过自动系统用多种语言播报，包括西班牙语、英语、法语、阿拉伯语和日语。",
+      "distractorsZh": [
+        "地铁里所有通知都只使用西班牙语，故障信息也不会用其他语言播报。",
+        "地铁里的常规通知使用多种语言，但计划外的故障只用加泰罗尼亚语播报。",
+        "地铁里的常规通知只使用加泰罗尼亚语，故障信息则由人工广播，只有西班牙语和英语。"
+      ],
+      "clozeWord": "otomatis",
+      "grammarNote": "gangguan tak terencana＝计划外的故障；antara lain＝其中包括；diumumkan＝被宣布、播报。"
+    },
+    {
+      "id": "ls-b6-11",
+      "stage": 6,
+      "idText": "Mungkin juga akan menguntungkan bagi seseorang untuk membeli Wild Card, yang memberikan akses masuk ke beberapa taman terpilih di Afrika Selatan atau semua taman nasional di Afrika Selatan.",
+      "audioAsset": "audio_listen/ls-b6-11.mp3",
+      "durationSec": 13.01,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅行",
+      "zh": "购买一张 Wild Card 可能也会对人有利，它可以让持卡人进入南非部分精选公园或所有国家公园。",
+      "distractorsZh": [
+        "购买 Wild Card 完全没有必要，因为南非所有国家公园对游客免费开放。",
+        "购买一张 Wild Card 可能对人有利，它只能进入南非的一座指定公园。",
+        "购买一张 Wild Card 可能对人有利，它可以让持卡人免费乘坐南非全部公共交通。"
+      ],
+      "clozeWord": "akses",
+      "grammarNote": "menguntungkan bagi …＝对……有利；yang memberikan akses masuk ke …＝提供进入……的资格。"
+    },
+    {
+      "id": "ls-b6-12",
+      "stage": 6,
+      "idText": "Huhne telah mengundurkan diri dan posisinya di Kabinet akan digantikan oleh Ed Davey MP. Norman Lamb MP yang diharapkan untuk mengambil pekerjaan Davey sebagai Menteri Usaha sedang berlibur.",
+      "audioAsset": "audio_listen/ls-b6-12.mp3",
+      "durationSec": 14.42,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "政治新闻",
+      "zh": "休恩已经辞职，他在内阁的职位将由议员埃德·戴维接任。原本预计接任戴维企业部长一职的议员诺曼·拉姆正在休假。",
+      "distractorsZh": [
+        "休恩已经辞职，他在内阁的职位将由议员诺曼·拉姆接任。埃德·戴维已被任命为新的企业部长。",
+        "休恩仍留任内阁，议员埃德·戴维则将辞去企业部长一职。诺曼·拉姆正在出差。",
+        "休恩已经辞职，他的职位将由埃德·戴维接任。诺曼·拉姆也宣布辞去议员职务。"
+      ],
+      "clozeWord": "Kabinet",
+      "grammarNote": "telah mengundurkan diri＝已辞职；akan digantikan oleh …＝将由……接替；yang diharapkan 引导定语。"
+    },
+    {
+      "id": "ls-b6-13",
+      "stage": 6,
+      "idText": "Ini tidak sendirian, eksperimentasi, dan sebuah eksperimen adalah tes yang digunakan untuk menghilangkan satu atau lebih dari kemungkinan hipotesis, mengajukan pertanyaan, dan membuat pengamatan juga memandu penelitian ilmiah.",
+      "audioAsset": "audio_listen/ls-b6-13.mp3",
+      "durationSec": 18.6,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "科学方法",
+      "zh": "这并不孤立，实验以及实验——一种用来排除一个或多个可能假设、提出问题并进行观察的测试——同样指引着科学研究。",
+      "distractorsZh": [
+        "实验是用来证实所有假设成立的唯一手段，与观察和提问无关。",
+        "科学研究只依赖观察，实验会妨碍研究者提出问题。",
+        "实验是一种用来增加可能假设数量的测试，但它并不指引科学研究。"
+      ],
+      "clozeWord": "hipotesis",
+      "grammarNote": "menghilangkan＝排除；memandu＝指引；长句以 dan 并列多个动词短语。"
+    },
+    {
+      "id": "ls-b6-14",
+      "stage": 6,
+      "idText": "Dia juga terlibat dalam pengukiran uang kertas untuk banyak negara, contoh karyanya yang terbaru termasuk potret Perdana Menteri di bagian depan uang kertas $5 dan $100 Kanada yang baru.",
+      "audioAsset": "audio_listen/ls-b6-14.mp3",
+      "durationSec": 13.9,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "人物传记",
+      "zh": "他还参与了许多国家纸币的雕版制作，其近期作品包括加拿大新版5加元和100加元纸币正面的总理肖像。",
+      "distractorsZh": [
+        "他只负责设计加拿大纸币的背面图案，近期作品包括硬币上的总理肖像。",
+        "他还参与了许多国家邮票的雕刻制作，其近期作品包括加拿大新版邮票上的总督肖像。",
+        "他早已退休，不再参与任何国家纸币的制作，最近的作品是一幅风景画。"
+      ],
+      "clozeWord": "potret",
+      "grammarNote": "terlibat dalam …＝参与……；contoh karyanya yang terbaru＝他最新作品的例子。"
+    },
+    {
+      "id": "ls-b6-15",
+      "stage": 6,
+      "idText": "Makan malam sederhana yang populer, terutama selama musim panas adalah Pa amb Oli: Roti dengan minyak zaitun, tomat, dan bumbu apa pun yang tersedia seperti keju, tuna, dan lain-lain.",
+      "audioAsset": "audio_listen/ls-b6-15.mp3",
+      "durationSec": 18.79,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "饮食文化",
+      "zh": "一道简单而受欢迎的晚餐，尤其在夏季，是“Pa amb Oli”：面包配橄榄油、番茄，以及奶酪、金枪鱼等任何手头有的佐料。",
+      "distractorsZh": [
+        "一道复杂而昂贵的晚餐，尤其在冬季，是“Pa amb Oli”：烤肉配红酒、土豆和蔬菜。",
+        "一道简单的早餐，尤其在夏季，是“Pa amb Oli”：面包配牛奶、鸡蛋和果酱。",
+        "一道简单而受欢迎的晚餐，尤其在夏季，是“Pa amb Oli”：米饭配橄榄油、番茄和鱼。"
+      ],
+      "clozeWord": "zaitun",
+      "grammarNote": "yang tersedia＝现有的；dan lain-lain（dll.）＝等等；terutama＝尤其。"
+    }
+  ]
+}

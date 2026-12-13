@@ -1,3 +1,7 @@
+/// 原创分级印尼语精读短文库（26 篇：14 篇印尼神话寓言 + 12 篇实用场景，EYD V 规范）。
+///
+/// 100% 原创教学语料，零外部版权风险，支持离线与网页端零外跳对照精读，
+/// 并附地域、文化背景、寓意与核心表达，供阅读卡片与 AI 助手辅助讲解。
 library;
 
 part 'reader_folklore.dart';
@@ -386,7 +390,7 @@ const List<BuiltInArticle> _kDailyArticles = [
       'Perkembangan pesat kecerdasan buatan dalam beberapa tahun terakhir membuka peluang baru bagi pembelajaran bahasa yang jauh lebih personal dan adaptif. Jika dahulu seluruh siswa dalam satu kelas menerima materi latihan yang seragam, sistem pembelajaran modern kini dapat menyesuaikan tingkat kesulitan soal berdasarkan catatan kesalahan serta kecepatan belajar masing-masing pelajar.',
       'Dalam praktik belajar bahasa asing, teknologi pemrosesan bahasa dan pengenalan suara membantu pelajar berlatih melafalkan kosakata maupun menyusun kalimat secara mandiri kapan saja. Umpan balik instan mengenai tata bahasa dan pilihan kata memungkinkan mahasiswa memperbaiki kekeliruan kecil sebelum berubah menjadi kebiasaan yang sulit diubah.',
       'Meskipun demikian, teknologi tetap berperan sebagai alat bantu yang melengkapi proses belajar, bukan pengganti interaksi manusia di ruang kelas. Pengalaman memahami konteks budaya, menangkap nuansa kesantunan berbahasa, serta berdiskusi secara etis masih memerlukan bimbingan langsung dari pengajar dan dialog nyata bersama teman sebaya.',
-      'Di sisi lain, penggunaan perangkat digital di lingkungan sekolah menuntut kesadaran tinggi terhadap etika akademik dan verifikasi informasi. Pelajar perlu dilatih untuk tidak menerima setiap jawaban mesin secara mentah, melainkan membiasakan diri memeriksa ulang sumber rujukan yang terpercaya, seperti kamus baku dan buku ajar resmi.',
+      'Di sisi lain, penggunaan perangkat digital di lingkungan sekolah menuntut kesadaran tinggi terhadap etika akademik dan verifikasi informasi. Pelajar perlu dilatih untuk tidak menerima setiap jawaban mesin secara mentah, melainkan membiasakan diri memeriksa ulang sumber rujukan yang tepercaya, seperti kamus baku dan buku ajar resmi.',
       'Bagi para pengajar, perangkat berbasis kecerdasan buatan juga meringankan beban tugas administratif, seperti menyusun bank soal latihan dan menganalisis bagian materi yang paling sering keliru dijawab oleh siswa. Waktu yang berhasil dihemat dapat dialihkan untuk membimbing siswa yang membutuhkan perhatian lebih secara personal.',
       'Namun, kesenjangan akses perangkat dan koneksi internet antardaerah tetap menjadi pekerjaan rumah yang perlu ditangani bersama. Pemerataan infrastruktur digital di sekolah-sekolah terpencil menjadi kunci agar manfaat inovasi pendidikan dapat dirasakan secara adil oleh seluruh pelajar.',
       'Dengan memadukan kecerdasan buatan yang efisien dan pendampingan manusia yang hangat, ekosistem pendidikan masa depan diharapkan mampu melahirkan pembelajar yang mandiri, kritis, dan tetap menjunjung tinggi nilai kemanusiaan.',
@@ -400,7 +404,7 @@ const List<BuiltInArticle> _kDailyArticles = [
       '不过，不同地区之间在硬件设备与网络接入上的差距仍是亟待解决的课题。推动偏远地区学校数字基础设施均衡发展，是确保教育创新成果公平惠及每位学生的关键。',
       '当高效率的人工智能与有温度的人文陪伴相结合，未来的教育生态有望培养出既独立自主、善于思辨，又坚守人文价值的终身学习者。',
     ],
-    tip: 'kecerdasan buatan 即「人工智能（AI）」；diasah 为 asah（磨炼）的被动式「被锤炼」。',
+    tip: 'kecerdasan buatan 即「人工智能（AI）」；kesenjangan 表示「差距、鸿沟」（词根 senjang）。',
   ),
   BuiltInArticle(
     id: 'adv-indonesia-biodiversity',
