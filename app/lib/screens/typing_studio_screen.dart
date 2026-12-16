@@ -55,6 +55,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
   bool _peekedZh = false;
   bool _justCompleted = false;
   bool _memorySyncedForSession = false;
+  bool _weakPlanned = false;
   String? _emptyHint;
 
   final _inputCtl = TextEditingController();
@@ -195,6 +196,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       _peekedZh = false;
       _justCompleted = false;
       _memorySyncedForSession = false;
+      _weakPlanned = false;
     });
     _inputCtl.clear();
     _refocusInput();
@@ -214,6 +216,32 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       ),
     );
     if (refocus) _refocusInput();
+  }
+
+  Future<void> _planWeakCards(List<WordCard> weak) async {
+    if (weak.isEmpty || _weakPlanned) return;
+    final app = context.read<AppState>();
+    final ids = [for (final c in weak) c.id];
+    final existing = await app.db.plannedIds(ids);
+    final toAdd = [
+      for (final id in ids)
+        if (!existing.contains(id)) id,
+    ];
+    if (toAdd.isNotEmpty) {
+      await app.db.planWord(toAdd);
+      app.bumpPlan();
+    }
+    if (!mounted) return;
+    setState(() => _weakPlanned = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          toAdd.isNotEmpty
+              ? '已将 ${toAdd.length} 个错词加入记忆计划'
+              : '这 ${ids.length} 个错词已在记忆计划中',
+        ),
+      ),
+    );
   }
 
   void _maybeSyncConfusions(TypingSession session) {
@@ -853,7 +881,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  if (session.weakCards.isNotEmpty)
+                  if (session.weakCards.isNotEmpty) ...[
                     OutlinedButton.icon(
                       key: const ValueKey('typing-retry-weak'),
                       onPressed: () => _startWithCards(
@@ -863,6 +891,20 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                       icon: const Icon(Icons.replay_rounded, size: 17),
                       label: Text('只练这 ${session.weakCards.length} 个错词'),
                     ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('typing-plan-weak'),
+                      onPressed: _weakPlanned
+                          ? null
+                          : () => _planWeakCards(session.weakCards),
+                      icon: Icon(
+                        _weakPlanned
+                            ? Icons.check_rounded
+                            : Icons.playlist_add_rounded,
+                        size: 17,
+                      ),
+                      label: Text(_weakPlanned ? '已加入记忆计划' : '加入记忆计划'),
+                    ),
+                  ],
                   FilledButton.icon(
                     key: const ValueKey('typing-restart'),
                     onPressed: () {

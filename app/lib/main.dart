@@ -23,7 +23,7 @@ const String kAppFontFamily = 'PlusJakartaSans';
 const bool _kBetaBanner =
     bool.fromEnvironment('KM_BETA_BANNER', defaultValue: false);
 const List<String> kAppFontFallback = [
-  'NotoSans',
+  if (!kIsWeb) 'NotoSans',
   'Noto Sans SC',
   'PingFang SC',
   'Microsoft YaHei',
@@ -84,6 +84,7 @@ class _AppBody extends StatelessWidget {
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         final mq = MediaQuery.of(context);
+        final dark = Theme.of(context).brightness == Brightness.dark;
         final bool wideWeb = kIsWeb && mq.size.width > 500;
         final double targetW = wideWeb ? 420.0 : mq.size.width;
         const designW = 390.0;
@@ -114,7 +115,7 @@ class _AppBody extends StatelessWidget {
         );
         if (wideWeb) {
           scaled = ColoredBox(
-            color: const Color(0xFFEAF0ED),
+            color: dark ? const Color(0xFF0E1110) : const Color(0xFFEAF0ED),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints.tightFor(
@@ -122,13 +123,21 @@ class _AppBody extends StatelessWidget {
                   height: mq.size.height,
                 ),
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 24,
+                  decoration: BoxDecoration(
+                    border: Border.symmetric(
+                      vertical: BorderSide(
+                        color: dark ? const Color(0xFF262D2A) : Colors.black12,
+                        width: 0.8,
                       ),
-                    ],
+                    ),
+                    boxShadow: dark
+                        ? const []
+                        : const [
+                            BoxShadow(
+                              color: Colors.black12,
+                              blurRadius: 24,
+                            ),
+                          ],
                   ),
                   child: ClipRect(child: scaled),
                 ),
@@ -137,7 +146,6 @@ class _AppBody extends StatelessWidget {
           );
         }
 
-        final dark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
@@ -259,6 +267,14 @@ class _AppBody extends StatelessWidget {
       ),
       inputDecorationTheme: InputDecorationTheme(
         hintStyle: TextStyle(color: k.faint),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: k.brand,
+          foregroundColor: k.onbrand,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

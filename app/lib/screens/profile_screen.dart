@@ -9,6 +9,7 @@ import '../db.dart';
 import '../version.dart';
 import '../widgets/day_stats_sheet.dart';
 import '../widgets/first_notice.dart';
+import '../widgets/postpone_sheet.dart' show showPostponeSheet;
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import 'settings_screen.dart';
 
@@ -361,6 +362,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                         fontSize: 12, height: 1.35, color: context.k.nT1)),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: _ProfileTile(
+              icon: Icons.event_repeat_rounded,
+              iconTint: context.k.deep,
+              tileBg: context.k.tint,
+              title: '断签温和顺延',
+              subtitle: '逾期积压较多时按稳定度温和分摊复习量',
+              onTap: () async {
+                final app = context.read<AppState>();
+                final overdue = await app.db.overdueReviewCount();
+                if (!context.mounted) return;
+                final moved = await showPostponeSheet(
+                  context,
+                  app,
+                  overdueCount: overdue,
+                );
+                if (moved != null && moved > 0 && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
+                  );
+                }
+              },
             ),
           ),
           const SizedBox(height: 12),

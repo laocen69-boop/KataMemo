@@ -86,7 +86,7 @@ void main() {
 
     Finder navLabel(String t) => find.byWidgetPredicate(
         (w) => w is Text && w.data == t && w.style?.fontSize == 10.5);
-    const labels = ['学习', '词库', '工具', '统计', '我的'];
+    const labels = ['背词', '知识库', '实战', '统计', '我的'];
     for (final label in labels) {
       expect(navLabel(label), findsOneWidget, reason: '底部应有「$label」');
     }
@@ -94,7 +94,7 @@ void main() {
     final xs = [for (final l in labels) tester.getCenter(navLabel(l)).dx];
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]),
-          reason: '底栏顺序应是 学习·词库·工具·统计·我的（「${labels[i]}」跑到前面了）');
+          reason: '底栏顺序应是 背词·知识库·实战·统计·我的（「${labels[i]}」跑到前面了）');
     }
 
     expect(find.byType(NavigationBar), findsNothing,
@@ -163,5 +163,72 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 250)));
     await tester.pump();
     expect(shellTab(tester), 0);
+  });
+
+  testWidgets('知识库 Tab 支持 词库 | 语法 切换并展示写作指南入口', (tester) async {
+    final app = (await tester.runAsync(() => seed(due: 1)))!;
+    await pumpShell(tester, app);
+
+    final navKnowledge = find.byWidgetPredicate(
+        (w) => w is Text && w.data == '知识库' && w.style?.fontSize == 10.5);
+    await tester.runAsync(() async {
+      await tester.tap(navKnowledge);
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('knowledge-tab-vocab')), findsOneWidget);
+    expect(find.byKey(const ValueKey('knowledge-tab-grammar')), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('knowledge-tab-grammar')));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('knowledge-writing-guide')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('全局悬浮「问 AI」胶囊在 知识库/实战 展示，在 背词/我的 隐藏', (tester) async {
+    final app = (await tester.runAsync(() => seed(due: 1)))!;
+    await pumpShell(tester, app);
+
+    Finder navLabel(String t) => find.byWidgetPredicate(
+        (w) => w is Text && w.data == t && w.style?.fontSize == 10.5);
+
+    // Tab 0 (背词): hidden
+    expect(find.byKey(const ValueKey('home-ai-fab')), findsNothing);
+
+    // Tab 1 (知识库): visible
+    await tester.runAsync(() async {
+      await tester.tap(navLabel('知识库'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    });
+    await tester.pump();
+    expect(find.byKey(const ValueKey('home-ai-fab')), findsOneWidget);
+
+    // Tab 2 (实战): visible
+    await tester.runAsync(() async {
+      await tester.tap(navLabel('实战'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    });
+    await tester.pump();
+    expect(find.byKey(const ValueKey('home-ai-fab')), findsOneWidget);
+
+    // Tab 4 (我的): hidden
+    await tester.runAsync(() async {
+      await tester.tap(navLabel('我的'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    });
+    await tester.pump();
+    expect(find.byKey(const ValueKey('home-ai-fab')), findsNothing);
   });
 }

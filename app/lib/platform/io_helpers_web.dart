@@ -178,8 +178,9 @@ Future<bool> seedWebDatabaseFromAsset(
   for (var attempt = 0; attempt < 3; attempt++) {
     try {
       onProgress?.call(0.1);
-      final resp =
-          await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+      final resp = (cacheBust != null && cacheBust.isNotEmpty)
+          ? await _webFetch(url.toJS).toDart
+          : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
       if (!resp.ok || resp.body == null) {
         if (attempt < 2) {
           await Future<void>.delayed(const Duration(seconds: 1));

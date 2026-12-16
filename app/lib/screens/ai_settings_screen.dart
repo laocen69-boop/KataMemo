@@ -2065,7 +2065,6 @@ class _MemoryEditDialogState extends State<_MemoryEditDialog> {
         decoration: InputDecoration(
           hintText: '例如：零基础，喜欢少术语多生活例句；容易混淆 me-kan 和 me-i。',
           hintStyle: TextStyle(color: context.k.faint),
-          border: const OutlineInputBorder(),
         ),
       ),
       actions: [

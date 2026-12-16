@@ -233,29 +233,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.runAsync(() async {
-      await tester.tap(navLabel('工具'));
+      await tester.tap(navLabel('知识库'));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 250));
     });
     await tester.pump();
 
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('tools-writing')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      await tester.pump();
-    });
-    final hubs = tester.widgetList<GrammarHubScreen>(find.byType(GrammarHubScreen));
-    expect(hubs.any((h) => h.writing), isTrue);
-    expect(find.text('写作'), findsWidgets);
-    await tester.pageBack();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('tools-grammar')));
+      await tester.tap(find.byKey(const ValueKey('knowledge-tab-grammar')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -265,6 +250,17 @@ void main() {
         tester.widgetList<GrammarHubScreen>(find.byType(GrammarHubScreen));
     expect(grammarHubs.any((h) => !h.writing), isTrue);
     expect(find.text('语法'), findsWidgets);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('knowledge-writing-guide')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await tester.pump();
+    });
+    final hubs = tester.widgetList<GrammarHubScreen>(find.byType(GrammarHubScreen));
+    expect(hubs.any((h) => h.writing), isTrue);
+    expect(find.text('写作'), findsWidgets);
 
     await tester.pump(const Duration(milliseconds: 200));
   });

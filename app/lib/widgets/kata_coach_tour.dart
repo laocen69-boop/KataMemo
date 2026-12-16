@@ -118,7 +118,7 @@ final List<CoachTourDef> kCoachTours = [
   CoachTourDef(
     id: 'core',
     name: '核心流程总览',
-    subtitle: '4 步上手选词库、设目标、搜词与工具箱',
+    subtitle: '4 步上手选词库、设目标、搜词与实战',
     steps: [
       CoachStepSpec(
         anchorId: 'core.today',
@@ -141,9 +141,9 @@ final List<CoachTourDef> kCoachTours = [
       ),
       CoachStepSpec(
         anchorId: 'core.tools_tab',
-        titleBuilder: (_) => '语法 · 精读 · AI 工具箱',
+        titleBuilder: (_) => '听说读写译 · 实战工坊',
         descriptionBuilder: (_) =>
-            '语法手册、写作指南、分级精读、本地词典与 AI 助手都收纳在底部「工具」里，点开各板块还会有专属导览。',
+            '听力精听、口语陪练、生词精读、应用文写作、造句翻译与 AI 助手都在底部「实战」；语法手册与本地词典收在「知识库」。',
       ),
     ],
   ),
@@ -168,26 +168,20 @@ final List<CoachTourDef> kCoachTours = [
   ),
   CoachTourDef(
     id: 'tools',
-    name: '工具箱导览',
-    subtitle: '语法手册、精读/抓词/AI/词典与学习资产',
+    name: '实战工坊导览',
+    subtitle: '巩固特训与 AI 助手',
     steps: [
       CoachStepSpec(
-        anchorId: 'tools.grammar',
-        titleBuilder: (_) => '语法手册与写作指南',
+        anchorId: 'tools.assets',
+        titleBuilder: (_) => '巩固特训',
         descriptionBuilder: (_) =>
-            '系统梳理印尼语词缀、语态、句型与书信写作范式，每页都支持自由批注笔记与配套小练习。',
+            '难词微情景串烧、Qwerty 听音盲打与顽固词错词特训，针对高频薄弱词做集中强化。',
       ),
       CoachStepSpec(
         anchorId: 'tools.grid',
-        titleBuilder: (_) => '四大实战工具',
+        titleBuilder: (_) => 'AI 印尼语助手',
         descriptionBuilder: (_) =>
-            '生词高亮阅读、${kIsWeb ? '文本抓词' : '拍照/文本抓词'}、${kAiChat ? 'AI 印尼语助手与' : ''}本地词典，一站打通阅读、查词与建卡。',
-      ),
-      CoachStepSpec(
-        anchorId: 'tools.assets',
-        titleBuilder: (_) => '收藏 · 战报 · 断签顺延',
-        descriptionBuilder: (_) =>
-            '这里集中管理收藏词单、生成打卡学习战报；如果几天没背积压了复习，可用「断签温和顺延」分摊压力。',
+            '遇到语法难点、近义词辨析或表达拿不准时，随时唤醒 AI 助手答疑。',
       ),
     ],
   ),

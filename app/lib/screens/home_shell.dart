@@ -10,13 +10,16 @@ import '../app_state.dart';
 import '../native_channel.dart';
 import '../platform/io_shim.dart' show Platform;
 import '../theme/k_colors.dart';
+import '../version.dart' show kAiChat;
+import '../widgets/ai_widgets.dart' show openGeneralAi;
 import '../widgets/first_notice.dart';
 import '../widgets/kata_coach_tour.dart';
 import '../widgets/k_polish.dart';
 import '../widgets/web_audio_pill.dart';
+import 'ai_settings_screen.dart' show openAiSettings;
+import 'knowledge_hub_screen.dart';
 import 'study_screen.dart';
 import 'search_screen.dart';
-import 'select_screen.dart';
 import 'stats_screen.dart';
 import 'text_reader_screen.dart';
 import 'tools_screen.dart';
@@ -47,8 +50,7 @@ class _HomeShellState extends State<HomeShell> {
   final _profileTick = ValueNotifier<int>(0);
   late final List<Widget> _pages = [
     StudyScreen(focusTick: _studyTick, activeListenable: _studyActive),
-    SelectScreen(focusTick: _libraryTick, onGoStudy: _goStudyTab),
-
+    KnowledgeHubScreen(focusTick: _libraryTick, onGoStudy: _goStudyTab),
     ToolsScreen(focusTick: _toolsTick),
     StatsScreen(focusTick: _statsTick),
     ProfileScreen(focusTick: _profileTick),
@@ -230,6 +232,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final hideNav = _tab == 0 &&
         context.select<AppState, bool>((a) => a.studyFocusMode);
+    final showAiFab = kAiChat && (_tab == 1 || _tab == 2 || _tab == 3);
 
     return PopScope(
       canPop: false,
@@ -246,6 +249,18 @@ class _HomeShellState extends State<HomeShell> {
               const Positioned.fill(child: WebAudioPackPill()),
             ],
           ),
+          floatingActionButton: showAiFab
+              ? _AiFloatingPill(
+                  onTap: () {
+                    final ready = context.read<AppState>().aiReady;
+                    if (ready) {
+                      openGeneralAi(context);
+                    } else {
+                      openAiSettings(context);
+                    }
+                  },
+                )
+              : null,
           bottomNavigationBar: hideNav
               ? null
               : Container(
@@ -255,16 +270,16 @@ class _HomeShellState extends State<HomeShell> {
                     index: _tab,
                     taskBadge: _badge,
                     items: const [
-                      (icon: Icons.school_outlined, active: Icons.school, label: '学习'),
+                      (icon: Icons.school_outlined, active: Icons.school, label: '背词'),
                       (
                         icon: Icons.menu_book_outlined,
                         active: Icons.menu_book,
-                        label: '词库'
+                        label: '知识库'
                       ),
                       (
-                        icon: Icons.widgets_outlined,
-                        active: Icons.widgets,
-                        label: '工具'
+                        icon: Icons.bolt_outlined,
+                        active: Icons.bolt_rounded,
+                        label: '实战'
                       ),
                       (
                         icon: Icons.insights_outlined,
@@ -421,6 +436,66 @@ class _Badge extends StatelessWidget {
               color: context.k.onbrand,
               fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()])),
+    );
+  }
+}
+
+class _AiFloatingPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AiFloatingPill({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Tooltip(
+      message: 'AI 印尼语助手',
+      child: KPressable(
+        key: const ValueKey('home-ai-fab'),
+        scale: 0.94,
+        haptic: true,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                k.deep.withValues(alpha: 0.92),
+                k.brand.withValues(alpha: 0.92),
+              ],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.28),
+              width: 0.8,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: k.deep.withValues(alpha: 0.24),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 17, color: Colors.white),
+              SizedBox(width: 5),
+              Text(
+                '问 AI',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

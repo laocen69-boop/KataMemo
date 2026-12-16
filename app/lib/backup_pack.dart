@@ -18,6 +18,8 @@ const List<String> kPackSettingKeys = [
   'reader_font_size_v1',
   'reader_paper_tint_v1',
   'reader_ignored_words_v1',
+  'reader_history_v1',
+  'writing_drafts_v1',
   'learner_memory_v1',
   'ai_learning_memory',
   'ai_memory_enabled',

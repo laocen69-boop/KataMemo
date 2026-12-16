@@ -20,6 +20,7 @@ import '../widgets/target_actions.dart';
 import '../widgets/word_list_actions.dart';
 import '../widgets/word_search.dart';
 import '../widgets/word_tile.dart';
+import 'dict_screen.dart';
 import 'scan_screen.dart';
 import 'search_screen.dart';
 import 'study_screen.dart' show studyStopOf, StudyStop;
@@ -138,7 +139,14 @@ class SelectScreen extends StatefulWidget {
 
   final VoidCallback? onGoStudy;
 
-  const SelectScreen({super.key, this.focusTick, this.onGoStudy});
+  final bool embedded;
+
+  const SelectScreen({
+    super.key,
+    this.focusTick,
+    this.onGoStudy,
+    this.embedded = false,
+  });
 
   @override
   State<SelectScreen> createState() => _SelectScreenState();
@@ -320,6 +328,36 @@ class _SelectScreenState extends State<SelectScreen> {
     _syncQuota();
 
     _scheduleStickyMeasure();
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    RefreshIndicator(
+                      backgroundColor: context.k.surface,
+                      onRefresh: _load,
+                      child: _bookList(app),
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _stickyOn,
+                        builder: (_, on, __) =>
+                            on ? _stickyBar(app) : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+    if (widget.embedded) {
+      return ColoredBox(color: context.k.bg, child: body);
+    }
     return Scaffold(
 
       backgroundColor: context.k.bg,
@@ -342,6 +380,14 @@ class _SelectScreenState extends State<SelectScreen> {
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
 
+          IconButton(
+            key: const ValueKey('library-dict'),
+            icon: Icon(Icons.menu_book_outlined,
+                size: 21, color: context.k.t2),
+            tooltip: '本地词典',
+            onPressed: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const DictScreen())),
+          ),
           TextButton(
             onPressed: () => Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const MyScreen())),
@@ -353,35 +399,7 @@ class _SelectScreenState extends State<SelectScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-
-                Expanded(
-                  child: Stack(
-                    children: [
-                      RefreshIndicator(
-                        backgroundColor: context.k.surface,
-                        onRefresh: _load,
-                        child: _bookList(app),
-                      ),
-
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _stickyOn,
-                          builder: (_, on, __) =>
-                              on ? _stickyBar(app) : const SizedBox.shrink(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      body: body,
     );
   }
 

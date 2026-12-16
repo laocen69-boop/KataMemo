@@ -17,9 +17,14 @@ import 'grammar_page_screen.dart';
 import 'grammar_search_screen.dart';
 
 class GrammarHubScreen extends StatefulWidget {
-  const GrammarHubScreen({super.key, this.writing = false});
+  const GrammarHubScreen({
+    super.key,
+    this.writing = false,
+    this.embedded = false,
+  });
 
   final bool writing;
+  final bool embedded;
 
   @override
   State<GrammarHubScreen> createState() => _GrammarHubScreenState();
@@ -56,12 +61,14 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
     final last = widget.writing ? null : await db.grammarLastCard();
     if (!mounted) return;
     final seen = await loadSeenPages(context);
+    if (!mounted) return;
     var wrongDrills = const <GQuiz>[];
     if (!widget.writing && _repo.ready) {
       final rawWrong = await grammarWrongSince(
         db,
         DateTime.now().subtract(const Duration(days: 30)),
       );
+      if (!mounted) return;
       final dedup = <String>{};
       final items = <GQuiz>[];
       for (final r in rawWrong) {
@@ -115,6 +122,12 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
       listenable: repo,
       builder: (context, _) {
         _maybeLoad(repo);
+        if (widget.embedded) {
+          return ColoredBox(
+            color: context.k.bg,
+            child: _body(context, repo),
+          );
+        }
         return Scaffold(
           backgroundColor: context.k.bg,
           appBar: AppBar(

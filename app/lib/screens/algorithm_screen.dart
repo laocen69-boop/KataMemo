@@ -462,7 +462,6 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
                 decoration: InputDecoration(
                   hintText: 'KM-XXXX-XXXX-XXXX',
                   errorText: err,
-                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
               ),

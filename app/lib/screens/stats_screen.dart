@@ -1,5 +1,6 @@
 library;
 
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -13,6 +14,7 @@ import '../db.dart';
 import '../fsrs.dart';
 import '../models.dart' show MemoryBands, kEmptyBands;
 import '../ratings.dart';
+import '../skill_overview.dart';
 import '../widgets/day_stats_sheet.dart';
 import '../widgets/k_polish.dart';
 import '../widgets/kata_coach_tour.dart';
@@ -20,8 +22,14 @@ import '../widgets/memory_ring.dart'
     show kMemorySegmentsOf, MemorySegmentBar, memoryBandCounts;
 import '../widgets/review_heatmap.dart';
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/skill_overview_card.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/study_report_sheet.dart';
+import 'listening_lab_screen.dart';
+import 'sentence_lab_screen.dart';
+import 'speaking_lab_screen.dart';
+import 'text_reader_screen.dart';
+import 'writing_lab_screen.dart';
 
 part 'stats_charts.dart';
 
@@ -144,6 +152,7 @@ class _StatsScreenState extends State<StatsScreen>
   List<({String topic, int total, int started, MemoryBands bands})> _topics =
       [];
   List<({DateTime day, int count})> _upcoming = const [];
+  SkillOverview? _skills;
 
   bool _loading = true;
 
@@ -182,6 +191,10 @@ class _StatsScreenState extends State<StatsScreen>
     final progress = await app.db.bookProgress(null);
     final topics = await app.db.topicProgress(top: 8);
     final upcoming = await app.db.upcomingDueByDay(days: 14);
+    SkillOverview? skills;
+    try {
+      skills = await SkillOverview.load(app.db);
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _today = today;
@@ -196,8 +209,21 @@ class _StatsScreenState extends State<StatsScreen>
       _memTotal = progress.total;
       _topics = topics;
       _upcoming = upcoming;
+      _skills = skills;
       _loading = false;
     });
+  }
+
+  Future<void> _openSkillStudio(SkillKind kind) async {
+    final page = switch (kind) {
+      SkillKind.listening => const ListeningLabScreen(),
+      SkillKind.speaking => const SpeakingLabScreen(),
+      SkillKind.reading => const TextReaderScreen(),
+      SkillKind.writing => const WritingLabScreen(),
+      SkillKind.translation => const SentenceLabScreen(),
+    };
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    if (mounted) unawaited(_load());
   }
 
   void _openStudyReport() {
@@ -262,6 +288,13 @@ class _StatsScreenState extends State<StatsScreen>
                   const SizedBox(height: 14),
                   ReviewHeatmapCard(daily: _daily),
                   const SizedBox(height: 14),
+                  if (_skills != null) ...[
+                    SkillOverviewCard(
+                      overview: _skills!,
+                      onTapSkill: _openSkillStudio,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   CoachAnchor(id: 'stats.report', child: _reportActionCard()),
                   const SizedBox(height: 20),
                   _sourceFooter(context),
