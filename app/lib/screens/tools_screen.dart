@@ -5,7 +5,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../ai_chat.dart' show aiVendorNames;
 import '../ai_roleplay.dart' show aiRoleplayContext;
 import '../app_state.dart';
 import '../skill_overview.dart';
@@ -13,7 +12,6 @@ import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat;
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/ai_roleplay_sheet.dart' show showAiRoleplaySheet;
-import '../widgets/ai_widgets.dart' show openGeneralAi;
 import '../widgets/k_polish.dart';
 import '../widgets/kata_coach_tour.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
@@ -117,8 +115,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final aiReady = context.select<AppState, bool>((a) => a.aiReady);
-    final aiName = context.select<AppState, String>((a) => a.aiProvider.name);
     final skills = _skills;
     final rec = skills?.recommended;
     final hasWork =
@@ -173,88 +169,98 @@ class _ToolsScreenState extends State<ToolsScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-listening-lab'),
-                  icon: Icons.volume_up_outlined,
-                  title: '听力精听',
-                  subtitle: 'BIPA 1–6 · 90 题',
-                  badge: _skillBadge(SkillKind.listening),
-                  badgeAlert: (_skills?.of(SkillKind.listening).due ?? 0) > 0,
-                  onTap: () => _push(const ListeningLabScreen()),
+          CoachAnchor(
+            id: 'tools.grid',
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-listening-lab'),
+                        icon: Icons.volume_up_outlined,
+                        title: '听力精听',
+                        subtitle: 'BIPA 1–6 · 90 题',
+                        badge: _skillBadge(SkillKind.listening),
+                        badgeAlert:
+                            (_skills?.of(SkillKind.listening).due ?? 0) > 0,
+                        onTap: () => _push(const ListeningLabScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-speaking-lab'),
+                        icon: Icons.forum_outlined,
+                        title: '口语陪练',
+                        subtitle: 'BIPA 1–7 · 35 句',
+                        badge: _skillBadge(SkillKind.speaking),
+                        badgeAlert:
+                            (_skills?.of(SkillKind.speaking).due ?? 0) > 0,
+                        onTap: () => _push(const SpeakingLabScreen()),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-speaking-lab'),
-                  icon: Icons.forum_outlined,
-                  title: '口语陪练',
-                  subtitle: 'BIPA 1–7 · 35 句',
-                  badge: _skillBadge(SkillKind.speaking),
-                  badgeAlert: (_skills?.of(SkillKind.speaking).due ?? 0) > 0,
-                  onTap: () => _push(const SpeakingLabScreen()),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-reader'),
+                        icon: Icons.auto_stories_outlined,
+                        title: '生词精读',
+                        subtitle: '分级阅读 · 点词加词',
+                        badge: _skillBadge(SkillKind.reading),
+                        onTap: () => _push(const TextReaderScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-writing-lab'),
+                        icon: Icons.edit_note_outlined,
+                        title: '应用文写作',
+                        subtitle: 'BIPA 1–7 · 28 题',
+                        badge: _skillBadge(SkillKind.writing),
+                        badgeAlert:
+                            (_skills?.of(SkillKind.writing).due ?? 0) > 0,
+                        onTap: () => _push(const WritingLabScreen()),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-reader'),
-                  icon: Icons.auto_stories_outlined,
-                  title: '生词精读',
-                  subtitle: '分级阅读 · 点词加词',
-                  badge: _skillBadge(SkillKind.reading),
-                  onTap: () => _push(const TextReaderScreen()),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-sentence-lab'),
+                        icon: Icons.rate_review_outlined,
+                        title: '造句与翻译',
+                        subtitle: '240 题双向精练',
+                        badge: _skillBadge(SkillKind.translation),
+                        badgeAlert:
+                            (_skills?.of(SkillKind.translation).due ?? 0) > 0,
+                        onTap: () => _push(const SentenceLabScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SkillBentoCard(
+                        key: const ValueKey('tools-roleplay-row'),
+                        icon: Icons.auto_awesome,
+                        title: kAiChat ? 'AI 情景对话' : '微情景串烧',
+                        subtitle: kAiChat ? '日常 / 校园 / 商务实战' : '难词短文巩固',
+                        onTap: () => kAiChat
+                            ? _openRoleplay(context)
+                            : _push(const MicroStoryScreen()),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-writing-lab'),
-                  icon: Icons.edit_note_outlined,
-                  title: '应用文写作',
-                  subtitle: 'BIPA 1–7 · 28 题',
-                  badge: _skillBadge(SkillKind.writing),
-                  badgeAlert: (_skills?.of(SkillKind.writing).due ?? 0) > 0,
-                  onTap: () => _push(const WritingLabScreen()),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-sentence-lab'),
-                  icon: Icons.rate_review_outlined,
-                  title: '造句与翻译',
-                  subtitle: '240 题双向精练',
-                  badge: _skillBadge(SkillKind.translation),
-                  badgeAlert:
-                      (_skills?.of(SkillKind.translation).due ?? 0) > 0,
-                  onTap: () => _push(const SentenceLabScreen()),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SkillBentoCard(
-                  key: const ValueKey('tools-roleplay-row'),
-                  icon: Icons.auto_awesome,
-                  title: kAiChat ? 'AI 情景对话' : '微情景串烧',
-                  subtitle: kAiChat ? '日常 / 校园 / 商务实战' : '难词短文巩固',
-                  onTap: () => kAiChat
-                      ? _openRoleplay(context)
-                      : _push(const MicroStoryScreen()),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 18),
 
@@ -307,37 +313,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
               ),
             ),
           ),
-          if (kAiChat) ...[
-            const SizedBox(height: 18),
-            // Layer 3 · AI 助手
-            const _SectionHeader(title: 'AI 助手', subtitle: '语法答疑 · 随时提问'),
-            const SizedBox(height: 8),
-            CoachAnchor(
-              id: 'tools.grid',
-              child: Container(
-                decoration: BoxDecoration(
-                  color: k.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: k.line.withValues(alpha: 0.75),
-                    width: 0.6,
-                  ),
-                ),
-                child: _ToolListRow(
-                  key: const ValueKey('tools-ai'),
-                  icon: Icons.auto_awesome,
-                  title: 'AI 印尼语助手',
-                  subtitle: aiReady
-                      ? '$aiName · 已就绪'
-                      : '配置 ${aiVendorNames(max: 2, sep: '/')}',
-                  trailingBadge: aiReady ? '已就绪' : null,
-                  onTap: () => aiReady
-                      ? openGeneralAi(context)
-                      : openAiSettings(context),
-                ),
-              ),
-            ),
-          ],
+          const SizedBox(height: 56),
         ],
       ),
     );

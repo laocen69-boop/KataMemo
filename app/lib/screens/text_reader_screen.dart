@@ -1461,71 +1461,137 @@ Saya mau berangkat ke kantor naik kereta api.''';
                 )
               : null,
           title: Text(_result == null ? '生词高亮阅读' : '文章精读'),
-          actions: [
-            if (_result != null)
-              IconButton(
-                key: const ValueKey('reader-iplus1-btn'),
-                tooltip: 'i+1 降维改写',
-                icon: const Icon(Icons.auto_fix_high_rounded, size: 20),
-                onPressed: _runIPlusOneSimplify,
-              ),
-            if (_result != null)
-              IconButton(
-                key: const ValueKey('reader-tts-btn'),
-                tooltip: _aiTts.isActive('reader-article') ? '停止朗读' : '朗读文章',
-                icon: Icon(
-                  _aiTts.isActive('reader-article')
-                      ? Icons.stop_circle_outlined
-                      : Icons.volume_up_rounded,
-                  size: 20,
-                ),
-                onPressed: _toggleReadAloud,
-              ),
-            if (_result != null)
-              IconButton(
-                tooltip: '翻译全文',
-                icon: const Icon(Icons.translate_rounded, size: 20),
-                onPressed: () => _translateText(
-                  _ctl.text.trim(),
-                  cards: _result!.uniqueCards,
-                ),
-              ),
-            if (kAiChat && _result != null)
-              IconButton(
-                tooltip: '问 AI 这篇文章',
-                icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                onPressed: () => showAiChat(context, _aiContext()),
-              ),
-          ],
+          titleTextStyle: mainAppBarTitleStyle(context),
         ),
         body: _analyzing
             ? const Center(child: CircularProgressIndicator())
             : _result == null
                 ? _buildInputBody(k)
                 : _buildReadingBody(k, _result!),
-        bottomNavigationBar: _result != null && _viewTab == 1 && _sel.isNotEmpty
-            ? SafeArea(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: k.surface,
-                    border: Border(top: BorderSide(color: k.border)),
-                  ),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: k.brand,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: _enrollSelected,
-                    child: Text('加入记忆（已选 ${_sel.length} 个）'),
-                  ),
+        bottomNavigationBar: _buildReaderBottomBar(k),
+      ),
+    );
+  }
+
+  Widget? _buildReaderBottomBar(KColors k) {
+    if (_result == null) return null;
+    if (_viewTab == 1 && _sel.isNotEmpty) {
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: k.surface,
+            border: Border(
+              top: BorderSide(color: k.line.withValues(alpha: 0.85), width: 0.7),
+            ),
+          ),
+          child: SizedBox(
+            height: 46,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: k.brand,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              )
-            : null,
+              ),
+              onPressed: _enrollSelected,
+              child: Text('加入记忆（已选 ${_sel.length} 个）'),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_viewTab != 0) return null;
+    final playing = _aiTts.isActive('reader-article');
+    return Container(
+      decoration: BoxDecoration(
+        color: k.surface,
+        border: Border(
+          top: BorderSide(color: k.line.withValues(alpha: 0.85), width: 0.7),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              _readerBottomAction(
+                k,
+                key: const ValueKey('reader-tts-btn'),
+                icon: playing
+                    ? Icons.stop_circle_outlined
+                    : Icons.volume_up_rounded,
+                label: playing ? '停止朗读' : '朗读文章',
+                active: playing,
+                onTap: _toggleReadAloud,
+              ),
+              _readerBottomAction(
+                k,
+                icon: Icons.translate_rounded,
+                label: '翻译全文',
+                onTap: () => _translateText(
+                  _ctl.text.trim(),
+                  cards: _result!.uniqueCards,
+                ),
+              ),
+              _readerBottomAction(
+                k,
+                key: const ValueKey('reader-iplus1-btn'),
+                icon: Icons.auto_fix_high_rounded,
+                label: 'i+1 改写',
+                onTap: _runIPlusOneSimplify,
+              ),
+              if (kAiChat)
+                _readerBottomAction(
+                  k,
+                  icon: Icons.auto_awesome_rounded,
+                  label: '问 AI',
+                  onTap: () => showAiChat(context, _aiContext()),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _readerBottomAction(
+    KColors k, {
+    Key? key,
+    required IconData icon,
+    required String label,
+    bool active = false,
+    required VoidCallback onTap,
+  }) {
+    final fg = active ? k.brand : k.t2;
+    return Expanded(
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: SizedBox(
+          height: 46,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 19, color: fg),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2230,9 +2296,8 @@ Saya mau berangkat ke kantor naik kereta api.''';
                     const SizedBox(width: 2),
                     IconButton(
                       key: const ValueKey('reader-header-toggle'),
-                      visualDensity: VisualDensity.compact,
                       constraints:
-                          const BoxConstraints(minWidth: 32, minHeight: 32),
+                          const BoxConstraints(minWidth: 44, minHeight: 44),
                       padding: EdgeInsets.zero,
                       tooltip: _headerCollapsed ? '展开阅读栏' : '收起阅读栏',
                       icon: Icon(
@@ -3269,7 +3334,7 @@ class _FontSizePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = context.k;
     return Container(
-      height: 26,
+      height: 36,
       decoration: BoxDecoration(
         color: k.bg,
         borderRadius: BorderRadius.circular(999),
@@ -3284,12 +3349,12 @@ class _FontSizePill extends StatelessWidget {
             ),
             onTap: canDecrease ? onDecrease : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Center(
                 child: Text(
                   'A-',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: canDecrease ? k.text : k.t3,
                   ),
@@ -3297,19 +3362,19 @@ class _FontSizePill extends StatelessWidget {
               ),
             ),
           ),
-          Container(width: 1, height: 14, color: k.border),
+          Container(width: 1, height: 16, color: k.border),
           InkWell(
             borderRadius: const BorderRadius.horizontal(
               right: Radius.circular(999),
             ),
             onTap: canIncrease ? onIncrease : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Center(
                 child: Text(
                   'A+',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: canIncrease ? k.text : k.t3,
                   ),
@@ -3338,25 +3403,32 @@ class _ModeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
       onTap: onTap,
-      child: Container(
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? k.tint : k.bg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? k.brand.withValues(alpha: 0.45) : k.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? k.deep : k.t2,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 38),
+        child: Center(
+          widthFactor: 1.0,
+          child: Container(
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? k.tint : k.bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? k.brand.withValues(alpha: 0.45) : k.border,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? k.deep : k.t2,
+              ),
+            ),
           ),
         ),
       ),

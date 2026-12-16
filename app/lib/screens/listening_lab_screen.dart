@@ -12,9 +12,10 @@ import '../ai_tts.dart' show AiTtsPlayer;
 import '../app_state.dart';
 import '../listening_studio.dart';
 import '../theme/k_colors.dart';
-import '../translation_studio.dart' show EydIssue, TranslationStage, kBipaStages, kBipaStagesFull;
+import '../translation_studio.dart' show EydIssue, kBipaStages, kBipaStagesFull;
 import '../vocab_recycle.dart';
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/studio_shell.dart';
 import '../widgets/tappable_text.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
 import 'word_detail_screen.dart';
@@ -350,33 +351,135 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     }
   }
 
+  String _curatedFilterLabel() {
+    if (_dueOnly) return '待复习';
+    if (_wrongOnly) return '错题本';
+    if (_recentOnly) return '含在学词';
+    if (_stageFilter != null) {
+      final st = kBipaStages.firstWhere((s) => s.number == _stageFilter);
+      return st.bipaCode;
+    }
+    return '全部 (${_bank.length})';
+  }
+
+  bool get _curatedIsFiltered =>
+      _dueOnly || _wrongOnly || _recentOnly || _stageFilter != null;
+
+  Widget? _buildBottomActionBar(KColors k) {
+    if (_tab != 0 || _loading || _bank.isEmpty) return null;
+    final list = _filteredItems();
+    if (list.isEmpty) return null;
+    final safeIdx = _index.clamp(0, list.length - 1);
+    final item = list[safeIdx];
+
+    final answered = (_mode == ListeningMode.comprehension &&
+            _selectedOption != null) ||
+        (_mode == ListeningMode.cloze && _clozeResult != null) ||
+        (_mode == ListeningMode.dictation && _dictationReport != null);
+
+    if (answered) {
+      return StudioBottomActionBar(
+        leading: SizedBox(
+          width: 46,
+          height: 46,
+          child: IconButton.outlined(
+            tooltip: _showTranscript ? '收起原文' : '查看原文',
+            onPressed: () =>
+                setState(() => _showTranscript = !_showTranscript),
+            icon: Icon(
+              _showTranscript
+                  ? Icons.subtitles_off_outlined
+                  : Icons.subtitles_outlined,
+              size: 20,
+            ),
+          ),
+        ),
+        secondary: OutlinedButton(
+          onPressed: () => _markResult(item, false, list.length),
+          child: const Text('加入错题', maxLines: 1),
+        ),
+        primary: FilledButton(
+          key: const ValueKey('ls-mastered-btn'),
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+          ),
+          onPressed: () => _markResult(item, true, list.length),
+          child: const Text('已掌握 · 下一题', maxLines: 1),
+        ),
+        secondaryFlex: 2,
+        primaryFlex: 3,
+      );
+    }
+
+    if (_mode == ListeningMode.comprehension) {
+      return StudioBottomActionBar(
+        secondary: OutlinedButton.icon(
+          onPressed: () => _replay(item),
+          icon: const Icon(Icons.refresh, size: 17),
+          label: const Text('重听', maxLines: 1),
+        ),
+        primary: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+          ),
+          onPressed: () => _togglePlay(item),
+          icon: Icon(
+            _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
+            size: 18,
+          ),
+          label: Text(_isPlaying ? '暂停录音' : '播放录音', maxLines: 1),
+        ),
+        secondaryFlex: 2,
+        primaryFlex: 3,
+      );
+    }
+
+    // Cloze / Dictation before checking
+    return StudioBottomActionBar(
+      leading: SizedBox(
+        width: 46,
+        height: 46,
+        child: IconButton.outlined(
+          tooltip: _isPlaying ? '暂停' : '重听录音',
+          onPressed: () => _isPlaying ? _togglePlay(item) : _replay(item),
+          icon: Icon(
+            _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
+            size: 20,
+          ),
+        ),
+      ),
+      primary: FilledButton.icon(
+        key: const ValueKey('ls-check-btn'),
+        style: FilledButton.styleFrom(
+          backgroundColor: k.brand,
+          foregroundColor: k.onbrand,
+        ),
+        onPressed: () => _checkClozeOrDictation(item),
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: Text(
+          _mode == ListeningMode.cloze ? '核对填空' : '核对听写',
+          maxLines: 1,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
     return Scaffold(
-      backgroundColor: k.bg,
+      backgroundColor: k.nBg,
       appBar: AppBar(
         title: const Text('分级听力与听写工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (_tab == 0 && _bank.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: k.tint,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '已掌握 ${_progress.doneIds.length}/${_bank.length}',
-                key: const ValueKey('ls-mastered-count'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: k.deep,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+            StudioMasteryBadge(
+              done: _progress.doneIds.length,
+              total: _bank.length,
+              badgeKey: const ValueKey('ls-mastered-count'),
             ),
         ],
       ),
@@ -390,7 +493,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
               ValueKey('ls-tab-free'),
             ],
             onChanged: (i) {
-              FocusScope.of(context).unfocus();
+              FocusManager.instance.primaryFocus?.unfocus();
               unawaited(_player.stop());
               unawaited(_aiTts.stop());
               setState(() => _tab = i);
@@ -398,6 +501,311 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
           ),
           Expanded(
             child: _tab == 0 ? _buildCuratedTab(k) : _buildFreeTab(k),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _buildBottomActionBar(k),
+    );
+  }
+
+  Future<void> _showCuratedFilterSheet(
+    KColors k, {
+    required int dueCount,
+    required int wrongCount,
+    required int recentCount,
+  }) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '筛选听力题库',
+      subtitle: '按 BIPA 1–6 分级或复习队列筛选',
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '快捷队列',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: k.t2,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text('全部 (${_bank.length})'),
+                selected: !_curatedIsFiltered,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _dueOnly = false;
+                    _wrongOnly = false;
+                    _recentOnly = false;
+                    _stageFilter = null;
+                    _index = 0;
+                    _resetCurrentCard();
+                  });
+                },
+              ),
+              ChoiceChip(
+                label: Text('待复习 ($dueCount)'),
+                selected: _dueOnly,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _dueOnly = !_dueOnly;
+                    if (_dueOnly) {
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                    }
+                    _index = 0;
+                    _resetCurrentCard();
+                  });
+                },
+              ),
+              ChoiceChip(
+                label: Text('错题本 ($wrongCount)'),
+                selected: _wrongOnly,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _wrongOnly = !_wrongOnly;
+                    if (_wrongOnly) {
+                      _dueOnly = false;
+                      _recentOnly = false;
+                    }
+                    _index = 0;
+                    _resetCurrentCard();
+                  });
+                },
+              ),
+              if (recentCount > 0)
+                ChoiceChip(
+                  label: Text('含在学词 ($recentCount)'),
+                  selected: _recentOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _recentOnly = !_recentOnly;
+                      if (_recentOnly) {
+                        _dueOnly = false;
+                        _wrongOnly = false;
+                      }
+                      _index = 0;
+                      _resetCurrentCard();
+                    });
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'BIPA 1–6 分级进度',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: k.t2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final st in kBipaStages) ...[
+            Builder(
+              builder: (_) {
+                final stageItems =
+                    _bank.where((e) => e.stage == st.number).toList();
+                final done = stageItems
+                    .where((e) => _progress.doneIds.contains(e.id))
+                    .length;
+                final active = !_dueOnly &&
+                    !_wrongOnly &&
+                    !_recentOnly &&
+                    _stageFilter == st.number;
+                return ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  tileColor: active ? k.tint : null,
+                  title: Text(
+                    '${st.bipaCode} · CEFR ${st.cefr} · ${st.title}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      color: active ? k.deep : k.text,
+                    ),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value:
+                            stageItems.isEmpty ? 0 : done / stageItems.length,
+                        minHeight: 4,
+                        backgroundColor: k.line,
+                        color: k.brand,
+                      ),
+                    ),
+                  ),
+                  trailing: Text(
+                    '$done/${stageItems.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: active ? k.deep : k.t3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _stageFilter = st.number;
+                      _index = 0;
+                      _resetCurrentCard();
+                    });
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openItemJumpSheet(KColors k, List<ListeningItem> list) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '快速跳题',
+      subtitle: '共 ${list.length} 题（绿=已掌握 · 红=错题）',
+      builder: (ctx) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < list.length; i++)
+            Builder(
+              builder: (_) {
+                final it = list[i];
+                final done = _progress.doneIds.contains(it.id);
+                final wrong = _progress.wrongIds.contains(it.id);
+                final cur = i == _index;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _index = i;
+                      _resetCurrentCard();
+                    });
+                  },
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: cur
+                          ? k.brand
+                          : done
+                              ? k.tint
+                              : wrong
+                                  ? k.danger.withValues(alpha: 0.12)
+                                  : k.bg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: cur ? k.brand : k.line,
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: cur
+                            ? k.onbrand
+                            : done
+                                ? k.deep
+                                : wrong
+                                    ? k.danger
+                                    : k.text,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniAudioBar(KColors k, ListeningItem item) {
+    final speedLabel =
+        '${_speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}×';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: k.surface,
+        border: Border(
+          bottom: BorderSide(color: k.line.withValues(alpha: 0.8), width: 0.7),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            height: 40,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: k.brand,
+                foregroundColor: k.onbrand,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => _togglePlay(item),
+              icon: Icon(
+                _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
+                size: 18,
+              ),
+              label: Text(
+                _isPlaying ? '暂停' : '播放',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          SizedBox(
+            height: 40,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => _replay(item),
+              child: const Text('重听', style: TextStyle(fontSize: 12.5)),
+            ),
+          ),
+          const Spacer(),
+          StudioTapPill(
+            label: speedLabel,
+            active: _speed != 1.0,
+            onTap: _toggleSpeed,
+          ),
+          const SizedBox(width: 4),
+          StudioTapPill(
+            label: '循环',
+            active: _looping,
+            onTap: _toggleLoop,
           ),
         ],
       ),
@@ -429,186 +837,78 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     final list = _filteredItems();
     final safeIdx = list.isEmpty ? 0 : _index.clamp(0, list.length - 1);
     final item = list.isEmpty ? null : list[safeIdx];
+    final kbOpen = StudioKeyboardScope.of(context);
 
-    final TranslationStage? activeStage =
-        _stageFilter == null || _dueOnly || _wrongOnly || _recentOnly
-        ? null
-        : kBipaStages.firstWhere((s) => s.number == _stageFilter);
-    final stageItems = activeStage == null
-        ? const <ListeningItem>[]
-        : _bank.where((e) => e.stage == activeStage.number).toList();
-    final stageDone =
-        stageItems.where((e) => _progress.doneIds.contains(e.id)).length;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+    return Column(
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _chip(
-                  k,
-                  '全部',
-                  !_dueOnly && !_wrongOnly && !_recentOnly && _stageFilter == null,
-                  () {
-                setState(() {
-                  _dueOnly = false;
-                  _wrongOnly = false;
-                  _recentOnly = false;
-                  _stageFilter = null;
-                  _index = 0;
-                  _resetCurrentCard();
-                });
-              }),
-              const SizedBox(width: 6),
-              for (final st in kBipaStages) ...[
-                _chip(
-                  k,
-                  st.bipaCode,
-                  !_dueOnly &&
-                      !_wrongOnly &&
-                      !_recentOnly &&
-                      _stageFilter == st.number,
-                  () {
-                    setState(() {
-                      _dueOnly = false;
-                      _wrongOnly = false;
-                      _recentOnly = false;
-                      _stageFilter = st.number;
-                      _index = 0;
-                      _resetCurrentCard();
-                    });
-                  },
-                ),
-                const SizedBox(width: 6),
-              ],
-              _chip(k, '待复习 ($dueCount)', _dueOnly, () {
-                setState(() {
-                  _dueOnly = !_dueOnly;
-                  if (_dueOnly) {
-                    _wrongOnly = false;
-                    _recentOnly = false;
-                  }
-                  _index = 0;
-                  _resetCurrentCard();
-                });
-              }),
-              const SizedBox(width: 6),
-              _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
-                setState(() {
-                  _wrongOnly = !_wrongOnly;
-                  if (_wrongOnly) {
-                    _dueOnly = false;
-                    _recentOnly = false;
-                  }
-                  _index = 0;
-                  _resetCurrentCard();
-                });
-              }),
-              if (recentCount > 0) ...[
-                const SizedBox(width: 6),
-                _chip(k, '含在学词 ($recentCount)', _recentOnly, () {
-                  setState(() {
-                    _recentOnly = !_recentOnly;
-                    if (_recentOnly) {
-                      _dueOnly = false;
-                      _wrongOnly = false;
-                    }
-                    _index = 0;
+        StudioFilterBar(
+          filterLabel: _curatedFilterLabel(),
+          isFiltered: _curatedIsFiltered,
+          onOpenFilter: () => _showCuratedFilterSheet(
+            k,
+            dueCount: dueCount,
+            wrongCount: wrongCount,
+            recentCount: recentCount,
+          ),
+          currentIndex: list.isNotEmpty ? safeIdx : null,
+          totalCount: list.isNotEmpty ? list.length : null,
+          jumpKey: const ValueKey('ls-item-counter'),
+          onPrev: list.length > 1
+              ? () => setState(() {
+                    _index = safeIdx - 1;
                     _resetCurrentCard();
-                  });
-                }),
-              ],
-            ],
-          ),
+                  })
+              : null,
+          onNext: list.length > 1
+              ? () => setState(() {
+                    _index = safeIdx + 1;
+                    _resetCurrentCard();
+                  })
+              : null,
+          onJump: list.isNotEmpty ? () => _openItemJumpSheet(k, list) : null,
         ),
-        if (activeStage != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            key: const ValueKey('ls-stage-card'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: k.tint,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: k.brand.withValues(alpha: 0.28)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '${activeStage.bipaCode} · CEFR ${activeStage.cefr} · ${activeStage.title}',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: k.deep),
+        if (kbOpen && item != null) _buildMiniAudioBar(k, item),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              if (item == null)
+                StudioCard(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      _dueOnly ? '当前暂无到期待复习题目' : '当前筛选下暂无题目',
+                      style: TextStyle(color: k.t2),
                     ),
-                    const Spacer(),
-                    Text(
-                      '$stageDone/${stageItems.length}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: k.deep,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: stageItems.isEmpty
-                        ? 0
-                        : stageDone / stageItems.length,
-                    minHeight: 4,
-                    backgroundColor: k.border.withValues(alpha: 0.4),
-                    valueColor: AlwaysStoppedAnimation<Color>(k.brand),
                   ),
-                ),
+                )
+              else ...[
+                if (!kbOpen) ...[
+                  _buildPlayerCard(k, item, safeIdx, list.length),
+                  const SizedBox(height: 10),
+                  _buildModeSelector(k),
+                  const SizedBox(height: 10),
+                ],
+                if (_mode == ListeningMode.comprehension)
+                  _buildComprehensionCard(k, item)
+                else if (_mode == ListeningMode.cloze)
+                  _buildClozeCard(k, item)
+                else
+                  _buildDictationCard(k, item),
+                if (_showTranscript) ...[
+                  const SizedBox(height: 10),
+                  _buildTranscriptCard(k, item),
+                ],
               ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        if (item == null)
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: k.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: k.border, width: 0.6),
-            ),
-            child: Center(
-              child: Text(
-                _dueOnly ? '当前暂无到期待复习题目' : '当前筛选下暂无题目',
-                style: TextStyle(color: k.t2),
+              const SizedBox(height: 16),
+              Center(
+                child: Text(
+                  '示范音频来源：Google FLEURS (CC-BY 4.0) · Tatoeba (CC-BY / CC0)',
+                  style: TextStyle(fontSize: 11, color: k.t3),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-          )
-        else ...[
-          _buildPlayerCard(k, item, safeIdx, list.length),
-          const SizedBox(height: 12),
-          _buildModeSelector(k),
-          const SizedBox(height: 12),
-          if (_mode == ListeningMode.comprehension)
-            _buildComprehensionCard(k, item)
-          else if (_mode == ListeningMode.cloze)
-            _buildClozeCard(k, item)
-          else
-            _buildDictationCard(k, item),
-          const SizedBox(height: 12),
-          _buildTranscriptCard(k, item, list.length),
-        ],
-        const SizedBox(height: 18),
-        Center(
-          child: Text(
-            '示范音频来源：Google FLEURS (CC-BY 4.0) · Tatoeba (CC-BY / CC0)',
-            style: TextStyle(fontSize: 11, color: k.t3),
-            textAlign: TextAlign.center,
+            ],
           ),
         ),
       ],
@@ -632,13 +932,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
         _clozeResult != null ||
         _dictationReport != null;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.border, width: 0.6),
-      ),
+    return StudioCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -676,44 +971,17 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '$genderText · ${item.durationSec.toStringAsFixed(1)}s',
-                style: TextStyle(fontSize: 11.5, color: k.t3),
-              ),
-              const Spacer(),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_left, size: 20),
-                onPressed: total > 1
-                    ? () => setState(() {
-                          _index = (idx - 1 + total) % total;
-                          _resetCurrentCard();
-                        })
-                    : null,
-              ),
-              Text(
-                '${idx + 1}/$total',
-                key: const ValueKey('ls-item-counter'),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: k.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              Expanded(
+                child: Text(
+                  '$genderText · ${item.durationSec.toStringAsFixed(1)}s · ${item.attribution}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: k.t3),
                 ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_right, size: 20),
-                onPressed: total > 1
-                    ? () => setState(() {
-                          _index = (idx + 1) % total;
-                          _resetCurrentCard();
-                        })
-                    : null,
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
@@ -723,71 +991,63 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
               valueColor: AlwaysStoppedAnimation<Color>(k.brand),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Row(
             children: [
-              FilledButton.icon(
-                key: const ValueKey('ls-play-btn'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: k.brand,
-                  foregroundColor: k.onbrand,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () => _togglePlay(item),
-                icon: Icon(
-                  _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
-                  size: 18,
-                ),
-                label: Text(
-                  _isPlaying ? '暂停' : '播放录音',
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600),
+              SizedBox(
+                height: 44,
+                child: FilledButton.icon(
+                  key: const ValueKey('ls-play-btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: k.brand,
+                    foregroundColor: k.onbrand,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _togglePlay(item),
+                  icon: Icon(
+                    _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _isPlaying ? '暂停' : '播放录音',
+                    style: const TextStyle(
+                        fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: k.text,
-                  side: BorderSide(color: k.border),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+              SizedBox(
+                height: 44,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: k.text,
+                    side: BorderSide(color: k.border),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _replay(item),
+                  icon: const Icon(Icons.refresh, size: 17),
+                  label: const Text('重听', style: TextStyle(fontSize: 13)),
                 ),
-                onPressed: () => _replay(item),
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('重听', style: TextStyle(fontSize: 13)),
               ),
               const Spacer(),
-              _chip(
-                k,
-                '${_speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}×',
-                _speed != 1.0,
-                _toggleSpeed,
-                key: const ValueKey('ls-speed-btn'),
+              StudioTapPill(
+                tapKey: const ValueKey('ls-speed-btn'),
+                label:
+                    '${_speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}×',
+                active: _speed != 1.0,
+                onTap: _toggleSpeed,
               ),
-              const SizedBox(width: 6),
-              _chip(
-                k,
-                '循环',
-                _looping,
-                _toggleLoop,
+              const SizedBox(width: 4),
+              StudioTapPill(
+                label: '循环',
+                active: _looping,
+                onTap: _toggleLoop,
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '出处：${item.attribution}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, color: k.t3),
           ),
         ],
       ),
@@ -941,7 +1201,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
             controller: _inputCtl,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _checkClozeOrDictation(item),
-            onTapOutside: (_) {},
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             decoration: InputDecoration(
               hintText: '输入听到的印尼语单词…',
               hintStyle: TextStyle(fontSize: 13, color: k.faint),
@@ -952,19 +1212,6 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 borderSide: BorderSide(color: k.border, width: 0.6),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const ValueKey('ls-check-btn'),
-            style: FilledButton.styleFrom(
-              backgroundColor: k.brand,
-              foregroundColor: k.onbrand,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () => _checkClozeOrDictation(item),
-            icon: const Icon(Icons.fact_check_outlined, size: 18),
-            label: const Text('核对填空'),
           ),
           if (_clozeResult != null) ...[
             const SizedBox(height: 10),
@@ -1020,7 +1267,9 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
             controller: _inputCtl,
             minLines: 2,
             maxLines: 4,
-            onTapOutside: (_) {},
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _checkClozeOrDictation(item),
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             decoration: InputDecoration(
               hintText: '输入你听到的完整印尼语句子…',
               hintStyle: TextStyle(fontSize: 13, color: k.faint),
@@ -1031,19 +1280,6 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 borderSide: BorderSide(color: k.border, width: 0.6),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const ValueKey('ls-check-btn'),
-            style: FilledButton.styleFrom(
-              backgroundColor: k.brand,
-              foregroundColor: k.onbrand,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () => _checkClozeOrDictation(item),
-            icon: const Icon(Icons.fact_check_outlined, size: 18),
-            label: const Text('核对听写'),
           ),
           if (rep != null) ...[
             const SizedBox(height: 12),
@@ -1182,92 +1418,51 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     );
   }
 
-  Widget _buildTranscriptCard(KColors k, ListeningItem item, int total) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.border, width: 0.6),
-      ),
+  Widget _buildTranscriptCard(KColors k, ListeningItem item) {
+    return StudioCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(
-                '原文精解（点词可查词/听读音）',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: k.text),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () =>
-                    setState(() => _showTranscript = !_showTranscript),
-                child: Text(_showTranscript ? '收起原文' : '查看原文'),
-              ),
-            ],
+          Text(
+            '原文精解（点词可查词/听读音）',
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: k.text),
           ),
-          if (_showTranscript) ...[
-            const SizedBox(height: 6),
-            TappableIdText(
-              text: item.idText,
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w600,
-                color: k.text,
-                height: 1.5,
+          const SizedBox(height: 8),
+          TappableIdText(
+            text: item.idText,
+            style: TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+              color: k.text,
+              height: 1.5,
+            ),
+            onOpenDetail: (id) => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: id)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            item.zh,
+            style: TextStyle(fontSize: 13.5, color: k.t2, height: 1.45),
+          ),
+          if (item.grammarNote.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: k.tint,
+                borderRadius: BorderRadius.circular(10),
               ),
-              onOpenDetail: (id) => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: id)),
+              child: Text(
+                '💡 ${item.grammarNote}',
+                style: TextStyle(fontSize: 12.5, color: k.deep),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              item.zh,
-              style: TextStyle(fontSize: 13.5, color: k.t2, height: 1.45),
-            ),
-            if (item.grammarNote.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: k.tint,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '💡 ${item.grammarNote}',
-                  style: TextStyle(fontSize: 12.5, color: k.deep),
-                ),
-              ),
-            ],
           ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _markResult(item, false, total),
-                  child: const Text('加入错题 · 下一题'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  key: const ValueKey('ls-mastered-btn'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: k.brand,
-                    foregroundColor: k.onbrand,
-                  ),
-                  onPressed: () => _markResult(item, true, total),
-                  child: const Text('已掌握 · 下一题'),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

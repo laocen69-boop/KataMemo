@@ -12,6 +12,7 @@ import '../app_state.dart';
 import '../grammar/grammar_edit.dart' show kGScopeWriting;
 import '../theme/k_colors.dart';
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/studio_shell.dart';
 import '../widgets/tappable_text.dart';
 import '../writing_studio.dart';
 import 'ai_settings_screen.dart';
@@ -33,12 +34,13 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
   int _tab = 0; // 0: 分级实战, 1: 自由审校
   int _stage = 1; // BIPA 1..7
   int _taskIdx = 0;
-  bool _showModel = false;
   bool _dueOnly = false;
   bool _wrongOnly = false;
 
   final _inputCtrl = TextEditingController();
   final _freeCtrl = TextEditingController();
+  final _guidedScrollCtrl = ScrollController();
+  final _freeScrollCtrl = ScrollController();
   final Map<String, String> _drafts = {};
 
   WritingGenre _freeGenre = WritingGenre.email;
@@ -77,6 +79,8 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     _aiTts.dispose();
     _inputCtrl.dispose();
     _freeCtrl.dispose();
+    _guidedScrollCtrl.dispose();
+    _freeScrollCtrl.dispose();
     super.dispose();
   }
 
@@ -226,7 +230,6 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       _wrongOnly = false;
       _stage = s;
       _taskIdx = 0;
-      _showModel = false;
       _guidedReport = null;
       _guidedAiEval = null;
       _aiBusy = false;
@@ -241,7 +244,6 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     _persistDraftsNow();
     setState(() {
       _taskIdx = idx;
-      _showModel = false;
       _guidedReport = null;
       _guidedAiEval = null;
       _aiBusy = false;
@@ -274,9 +276,21 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       );
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     final report = evaluateWritingOffline(text, task: _currentTask);
     setState(() => _guidedReport = report);
     _recordWritingSignals(report);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _guidedScrollCtrl.hasClients) {
+        final target =
+            _guidedScrollCtrl.position.maxScrollExtent.clamp(0.0, 320.0);
+        _guidedScrollCtrl.animateTo(
+          target,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _recordWritingSignals(WritingEvalReport report) {
@@ -304,6 +318,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
             _freeGenre == WritingGenre.email)
         ? _freeSignOffKind
         : 'none';
+    FocusManager.instance.primaryFocus?.unfocus();
     final report = evaluateWritingOffline(
       text,
       freeGenre: _freeGenre,
@@ -312,6 +327,17 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     );
     setState(() => _freeReport = report);
     _recordWritingSignals(report);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _freeScrollCtrl.hasClients) {
+        final target =
+            _freeScrollCtrl.position.maxScrollExtent.clamp(0.0, 320.0);
+        _freeScrollCtrl.animateTo(
+          target,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   Future<void> _runAiPolish({required bool isFree}) async {
@@ -473,31 +499,16 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     final k = context.k;
 
     return Scaffold(
-      backgroundColor: k.bg,
+      backgroundColor: k.nBg,
       appBar: AppBar(
-        backgroundColor: k.bg,
-        elevation: 0,
         title: const Text('应用文写作与评估工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (_tab == 0)
-            Container(
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: k.tint,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '已掌握 ${_progress.doneIds.length}/${kWritingTasks.length}',
-                key: const ValueKey('wr-mastered-count'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: k.deep,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+            StudioMasteryBadge(
+              done: _progress.doneIds.length,
+              total: kWritingTasks.length,
+              badgeKey: const ValueKey('wr-mastered-count'),
             )
           else if (_tab == 2)
             IconButton(
@@ -521,26 +532,24 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SegmentedPillBar(
-              labels: const ['分级实战', '自由审校', '写作指南'],
-              activeIndex: _tab,
-              itemKeys: const [
-                ValueKey('wr-tab-guided'),
-                ValueKey('wr-tab-free'),
-                ValueKey('wr-tab-guide'),
-              ],
-              onChanged: (i) {
-                setState(() {
-                  _tab = i;
-                  _aiRawError = null;
-                });
-                if (i == 2) {
-                  unawaited(context.read<AppState>().writing.ensureLoaded());
-                }
-              },
-            ),
+          SegmentedPillBar(
+            labels: const ['分级实战', '自由审校', '写作指南'],
+            activeIndex: _tab,
+            itemKeys: const [
+              ValueKey('wr-tab-guided'),
+              ValueKey('wr-tab-free'),
+              ValueKey('wr-tab-guide'),
+            ],
+            onChanged: (i) {
+              FocusManager.instance.primaryFocus?.unfocus();
+              setState(() {
+                _tab = i;
+                _aiRawError = null;
+              });
+              if (i == 2) {
+                unawaited(context.read<AppState>().writing.ensureLoaded());
+              }
+            },
           ),
           Expanded(
             child: _tab == 0
@@ -551,7 +560,92 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: _buildBottomActionBar(k),
     );
+  }
+
+  Widget? _buildBottomActionBar(KColors k) {
+    if (_tab == 2) return null;
+    if (_tab == 0) {
+      final tasks = _stageTasks;
+      if (tasks.isEmpty) return null;
+      if (_guidedReport != null) {
+        return StudioBottomActionBar(
+          leading: SizedBox(
+            width: 46,
+            height: 46,
+            child: IconButton.outlined(
+              key: const ValueKey('wr-eval-btn'),
+              tooltip: '重新离线评估',
+              onPressed: _runGuidedOfflineEval,
+              icon: const Icon(Icons.fact_check_outlined, size: 20),
+            ),
+          ),
+          secondary: OutlinedButton(
+            onPressed: () => _recordAndAdvance(mastered: false),
+            child: const Text('加入错题', maxLines: 1),
+          ),
+          primary: FilledButton(
+            onPressed: () => _recordAndAdvance(mastered: true),
+            child: const Text('已掌握 · 下一题', maxLines: 1),
+          ),
+          secondaryFlex: 2,
+          primaryFlex: 3,
+        );
+      }
+      return StudioBottomActionBar(
+        secondary: OutlinedButton.icon(
+          key: const ValueKey('wr-ai-btn'),
+          onPressed: _aiBusy ? null : () => _runAiPolish(isFree: false),
+          icon: _aiBusy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.auto_awesome_outlined, size: 18),
+          label: const Text('AI 润色', maxLines: 1),
+        ),
+        primary: FilledButton.icon(
+          key: const ValueKey('wr-eval-btn'),
+          onPressed: _runGuidedOfflineEval,
+          icon: const Icon(Icons.fact_check_outlined, size: 18),
+          label: const Text('离线五维评估', maxLines: 1),
+        ),
+        secondaryFlex: 2,
+        primaryFlex: 3,
+      );
+    }
+
+    // Tab 1: 自由审校
+    return StudioBottomActionBar(
+      secondary: OutlinedButton.icon(
+        key: const ValueKey('wr-free-ai-btn'),
+        onPressed: _aiBusy ? null : () => _runAiPolish(isFree: true),
+        icon: _aiBusy
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.auto_awesome_outlined, size: 18),
+        label: const Text('AI 润色', maxLines: 1),
+      ),
+      primary: FilledButton.icon(
+        key: const ValueKey('wr-free-eval-btn'),
+        onPressed: _runFreeOfflineEval,
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: const Text('离线五维审校', maxLines: 1),
+      ),
+      secondaryFlex: 2,
+      primaryFlex: 3,
+    );
+  }
+
+  String _guidedFilterLabel(int dueCount, int wrongCount) {
+    if (_dueOnly) return '待复习 ($dueCount)';
+    if (_wrongOnly) return '错题本 ($wrongCount)';
+    return 'BIPA $_stage';
   }
 
   Widget _buildGuidedTab(KColors k) {
@@ -562,28 +656,32 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     final tasks = _stageTasks;
 
     if (tasks.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      return Column(
         children: [
-          _buildStageFilterBar(k, dueCount, wrongCount),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: k.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: k.line),
-            ),
-            child: Column(
+          StudioFilterBar(
+            filterLabel: _guidedFilterLabel(dueCount, wrongCount),
+            isFiltered: _dueOnly || _wrongOnly,
+            onOpenFilter: () => _showStageFilterSheet(k, dueCount, wrongCount),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
-                Text(
-                  _dueOnly ? '当前暂无到期待复习的写作任务' : '错题本暂无记录',
-                  style: TextStyle(fontSize: 14, color: k.t2),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: () => _selectStage(_stage),
-                  child: const Text('返回全部 BIPA 分级'),
+                StudioCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Text(
+                        _dueOnly ? '当前暂无到期待复习的写作任务' : '错题本暂无记录',
+                        style: TextStyle(fontSize: 14, color: k.t2),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => _selectStage(_stage),
+                        child: const Text('返回全部 BIPA 分级'),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -598,356 +696,455 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     final isWrong = _progress.wrongIds.contains(task.id);
     final live = _countStats(_inputCtrl.text);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+    return Column(
       children: [
-        _buildStageFilterBar(k, dueCount, wrongCount),
-        const SizedBox(height: 10),
-        // Task prompt card
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: k.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: k.line),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        StudioFilterBar(
+          filterLabel: _guidedFilterLabel(dueCount, wrongCount),
+          isFiltered: _dueOnly || _wrongOnly,
+          onOpenFilter: () => _showStageFilterSheet(k, dueCount, wrongCount),
+          currentIndex: safeIdx,
+          totalCount: tasks.length,
+          onPrev: () => _selectTask(safeIdx - 1),
+          onNext: () => _selectTask(safeIdx + 1),
+          onJump: () => _showTaskPickerSheet(k, tasks),
+        ),
+        Expanded(
+          child: ListView(
+            controller: _guidedScrollCtrl,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      task.title,
+              // Compact Task Prompt Card (outline, phrases, and model open cleanly in sheets)
+              StudioCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            task.title,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: k.text,
+                            ),
+                          ),
+                        ),
+                        if (isDone)
+                          _badge(k, '已掌握', k.tint, k.deep)
+                        else if (isWrong)
+                          _badge(k, '错题', k.orange2.withValues(alpha: 0.14), k.orange2),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _badge(k, 'BIPA ${task.stage}', k.tint, k.deep),
+                        _badge(k, _genreLabel(task.genre), k.tint, k.brand),
+                        _badge(k, _registerLabel(task.register), k.bg, k.t2),
+                        _badge(
+                          k,
+                          '${task.minWords}–${task.maxWords} 词 · ≥${task.minParagraphs} 段',
+                          k.bg,
+                          k.t3,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      task.zhPrompt,
+                      style: TextStyle(fontSize: 14, color: k.text, height: 1.45),
+                    ),
+                    const SizedBox(height: 6),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          StudioTapPill(
+                            icon: Icons.format_list_numbered_rounded,
+                            label: '要点与提纲',
+                            onTap: () => _showOutlineSheet(k, task),
+                          ),
+                          const SizedBox(width: 6),
+                          StudioTapPill(
+                            icon: Icons.auto_fix_high_outlined,
+                            label: '常用句式 (${task.usefulPhrases.length})',
+                            onTap: () => _showPhrasesSheet(k, task),
+                          ),
+                          const SizedBox(width: 6),
+                          StudioTapPill(
+                            icon: Icons.menu_book_outlined,
+                            label: '参考范文',
+                            onTap: () => _showModelSheet(k, task),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Primary Writing Input Card (now visible in upper-middle of first screen!)
+              StudioCard(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      key: const ValueKey('wr-input'),
+                      controller: _inputCtrl,
+                      maxLines: 7,
+                      minLines: 4,
+                      onTapOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      onChanged: (v) {
+                        _drafts[task.id] = v;
+                        setState(() {});
+                      },
+                      decoration: InputDecoration(
+                        hintText: '在此用印尼语撰写（点上方「常用句式」可快速插入）...',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        hintStyle: TextStyle(fontSize: 13.5, color: k.t3),
+                      ),
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        height: 1.5,
                         color: k.text,
                       ),
                     ),
-                  ),
-                  if (tasks.length > 1) ...[
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                      icon: const Icon(Icons.chevron_left, size: 19),
-                      onPressed: () => _selectTask(
-                        (safeIdx - 1 + tasks.length) % tasks.length,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => _showTaskPickerSheet(k, tasks),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: k.bg,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${safeIdx + 1}/${tasks.length}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: k.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '已写 ${live.words} 词（建议 ${task.minWords}–${task.maxWords} 词）· ${live.paras} 段',
+                            key: const ValueKey('wr-live-count'),
+                            style: TextStyle(fontSize: 12, color: k.t3),
                           ),
                         ),
-                      ),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                      icon: const Icon(Icons.chevron_right, size: 19),
-                      onPressed: () => _selectTask((safeIdx + 1) % tasks.length),
+                        if (_guidedReport != null)
+                          TextButton.icon(
+                            key: const ValueKey('wr-ai-btn'),
+                            onPressed: _aiBusy
+                                ? null
+                                : () => _runAiPolish(isFree: false),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              minimumSize: const Size(44, 36),
+                            ),
+                            icon: _aiBusy
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.auto_awesome_outlined,
+                                    size: 16,
+                                  ),
+                            label: const Text(
+                              'AI 润色',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  _badge(k, 'BIPA ${task.stage}', k.tint, k.deep),
-                  const SizedBox(width: 6),
-                  _badge(k, _genreLabel(task.genre), k.tint, k.brand),
-                  const SizedBox(width: 6),
-                  _badge(k, _registerLabel(task.register), k.bg, k.t2),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                task.zhPrompt,
-                style: TextStyle(fontSize: 14, color: k.text, height: 1.45),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '字数建议 ${task.minWords}–${task.maxWords} 词 · 建议段落 ≥ ${task.minParagraphs} 段'
-                '${isDone ? " · 已掌握" : ""}${isWrong ? " · 错题" : ""}',
-                style: TextStyle(fontSize: 12, color: k.t3),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '要点提示：${task.writingTips}',
-                style: TextStyle(fontSize: 12.5, color: k.t2, height: 1.4),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '写作提纲：',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: k.t2),
-              ),
-              const SizedBox(height: 4),
-              for (var i = 0; i < task.outlineSteps.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    '${i + 1}. ${task.outlineSteps[i]}',
-                    style: TextStyle(fontSize: 12.5, color: k.t2),
-                  ),
                 ),
-              const SizedBox(height: 10),
-              Text(
-                '常用规范句式（点击插入）：',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: k.t2),
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final p in task.usefulPhrases)
-                    ActionChip(
-                      label: Text(p, style: const TextStyle(fontSize: 12)),
-                      onPressed: () => _insertPhrase(p),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        // Collapsible reference model
-        Material(
-          color: k.surface,
-          borderRadius: BorderRadius.circular(14),
-          clipBehavior: Clip.antiAlias,
-          child: ExpansionTile(
-            key: ValueKey('wr-model-${task.id}'),
-            initiallyExpanded: _showModel,
-            onExpansionChanged: (v) => setState(() => _showModel = v),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '参考范文（点词查释义）',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: k.text),
-                  ),
-                ),
-                TextButton.icon(
-                  key: ValueKey('wr-tts-${task.id}'),
-                  onPressed: () => _playModelEssay(task),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  ),
-                  icon: Icon(
-                    _aiTts.isActive('writing-${task.id}')
-                        ? Icons.stop_circle_outlined
-                        : Icons.volume_up_rounded,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _aiTts.isActive('writing-${task.id}') ? '停止' : '朗读范文',
-                    style: const TextStyle(fontSize: 12),
-                  ),
+              if (_aiRawError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _aiRawError!,
+                  style: TextStyle(color: k.danger, fontSize: 13),
                 ),
               ],
-            ),
-            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            children: [
-              TappableIdText(
-                text: task.modelId,
-                style: TextStyle(fontSize: 14, color: k.text, height: 1.55),
-                onOpenDetail: _openWordDetail,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                task.modelZh,
-                style: TextStyle(fontSize: 13, color: k.t2, height: 1.45),
-              ),
+              if (_guidedReport != null) ...[
+                const SizedBox(height: 12),
+                _buildEvalReportCard(k, _guidedReport!),
+              ],
+              if (_guidedAiEval != null) ...[
+                const SizedBox(height: 12),
+                _buildAiEvalCard(k, _guidedAiEval!),
+              ],
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        // Input box
-        TextField(
-          key: const ValueKey('wr-input'),
-          controller: _inputCtrl,
-          maxLines: 7,
-          minLines: 5,
-          onTapOutside: (_) {},
-          onChanged: (v) {
-            _drafts[task.id] = v;
-            setState(() {});
-          },
-          decoration: InputDecoration(
-            hintText: '在此用印尼语撰写（可点击上方句式快速插入）...',
-            filled: true,
-            fillColor: k.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: k.line),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: k.line),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '已写 ${live.words} 词（建议 ${task.minWords}–${task.maxWords} 词）· ${live.paras} 段',
-          key: const ValueKey('wr-live-count'),
-          style: TextStyle(fontSize: 12, color: k.t3),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const ValueKey('wr-eval-btn'),
-                onPressed: _runGuidedOfflineEval,
-                icon: const Icon(Icons.fact_check_outlined, size: 18),
-                label: const Text('离线五维评估'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('wr-ai-btn'),
-                onPressed: _aiBusy ? null : () => _runAiPolish(isFree: false),
-                icon: _aiBusy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome_outlined, size: 18),
-                label: const Text('AI 深度润色'),
-              ),
-            ),
-          ],
-        ),
-        if (_aiRawError != null) ...[
-          const SizedBox(height: 10),
-          Text(_aiRawError!, style: TextStyle(color: k.danger, fontSize: 13)),
-        ],
-        if (_guidedReport != null) ...[
-          const SizedBox(height: 14),
-          _buildEvalReportCard(k, _guidedReport!),
-        ],
-        if (_guidedAiEval != null) ...[
-          const SizedBox(height: 14),
-          _buildAiEvalCard(k, _guidedAiEval!),
-        ],
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _recordAndAdvance(mastered: false),
-                child: const Text('加入错题 · 下一题'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => _recordAndAdvance(mastered: true),
-                child: const Text('已掌握 · 下一题'),
-              ),
-            ),
-          ],
         ),
       ],
     );
   }
 
-  Widget _buildStageFilterBar(KColors k, int dueCount, int wrongCount) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var s = 1; s <= 7; s++) ...[
-            _pill(
-              k,
-              'BIPA $s',
-              !_dueOnly && !_wrongOnly && _stage == s,
-              () => _selectStage(s),
+  Future<void> _showStageFilterSheet(
+      KColors k, int dueCount, int wrongCount) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '筛选写作任务',
+      subtitle: '按 BIPA 1–7 分级或复习队列筛选',
+      builder: (ctx) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '复习队列',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: k.t2,
+              ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text('待复习 ($dueCount)'),
+                  selected: _dueOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _dueOnly = !_dueOnly;
+                      _wrongOnly = false;
+                      _taskIdx = 0;
+                      _guidedReport = null;
+                      _guidedAiEval = null;
+                      _restoreDraftForCurrentTask();
+                    });
+                  },
+                ),
+                ChoiceChip(
+                  label: Text('错题本 ($wrongCount)'),
+                  selected: _wrongOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _wrongOnly = !_wrongOnly;
+                      _dueOnly = false;
+                      _taskIdx = 0;
+                      _guidedReport = null;
+                      _guidedAiEval = null;
+                      _restoreDraftForCurrentTask();
+                    });
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'BIPA 分级（共 ${kWritingTasks.length} 题）',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: k.t2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var s = 1; s <= 7; s++) ...[
+              Builder(
+                builder: (_) {
+                  final stageList =
+                      kWritingTasks.where((t) => t.stage == s).toList();
+                  final doneCnt = stageList
+                      .where((t) => _progress.doneIds.contains(t.id))
+                      .length;
+                  final active = !_dueOnly && !_wrongOnly && _stage == s;
+                  return ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    tileColor: active ? k.tint : null,
+                    title: Text(
+                      'BIPA $s',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                        color: active ? k.deep : k.text,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: stageList.isEmpty
+                              ? 0
+                              : doneCnt / stageList.length,
+                          minHeight: 4,
+                          backgroundColor: k.line,
+                          color: k.brand,
+                        ),
+                      ),
+                    ),
+                    trailing: Text(
+                      '$doneCnt/${stageList.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: active ? k.deep : k.t3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _selectStage(s);
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+            ],
           ],
-          _pill(
-            k,
-            '待复习 ($dueCount)',
-            _dueOnly,
-            () => setState(() {
-              if (_dueOnly) {
-                _dueOnly = false;
-              } else {
-                _dueOnly = true;
-                _wrongOnly = false;
-              }
-              _taskIdx = 0;
-              _guidedReport = null;
-              _guidedAiEval = null;
-              _restoreDraftForCurrentTask();
-            }),
+        );
+      },
+    );
+  }
+
+  Future<void> _showOutlineSheet(KColors k, WritingTask task) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '要点提示与写作提纲',
+      subtitle: task.title,
+      builder: (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: k.tint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '要点提示：${task.writingTips}',
+              style: TextStyle(fontSize: 13, color: k.deep, height: 1.45),
+            ),
           ),
-          const SizedBox(width: 6),
-          _pill(
-            k,
-            '错题本 ($wrongCount)',
-            _wrongOnly,
-            () => setState(() {
-              if (_wrongOnly) {
-                _wrongOnly = false;
-              } else {
-                _wrongOnly = true;
-                _dueOnly = false;
-              }
-              _taskIdx = 0;
-              _guidedReport = null;
-              _guidedAiEval = null;
-              _restoreDraftForCurrentTask();
-            }),
+          const SizedBox(height: 14),
+          Text(
+            '建议写作提纲',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: k.text,
+            ),
           ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < task.outlineSteps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: k.tint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: k.deep,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      task.outlineSteps[i],
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: k.text,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _pill(KColors k, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? k.tint : k.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? k.brand : k.border,
-            width: active ? 1.0 : 0.6,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? k.deep : k.t2,
-          ),
-        ),
+  Future<void> _showPhrasesSheet(KColors k, WritingTask task) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '常用规范句式',
+      subtitle: '点击即可插入到写作输入框',
+      builder: (ctx) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final p in task.usefulPhrases)
+            ActionChip(
+              label: Text(p, style: const TextStyle(fontSize: 13)),
+              onPressed: () {
+                _insertPhrase(p);
+                Navigator.pop(ctx);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showModelSheet(KColors k, WritingTask task) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '参考范文',
+      subtitle: '点句中任意印尼语词可查释义',
+      builder: (_) => AnimatedBuilder(
+        animation: _aiTts,
+        builder: (_, __) {
+          final playing = _aiTts.isActive('writing-${task.id}');
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 44,
+                child: FilledButton.tonalIcon(
+                  key: ValueKey('wr-tts-${task.id}'),
+                  onPressed: () => _playModelEssay(task),
+                  icon: Icon(
+                    playing
+                        ? Icons.stop_circle_outlined
+                        : Icons.volume_up_rounded,
+                    size: 18,
+                  ),
+                  label: Text(playing ? '停止朗读' : '朗读范文'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TappableIdText(
+                text: task.modelId,
+                style: TextStyle(fontSize: 14.5, color: k.text, height: 1.6),
+                onOpenDetail: _openWordDetail,
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: k.line),
+              const SizedBox(height: 10),
+              Text(
+                task.modelZh,
+                style: TextStyle(fontSize: 13.5, color: k.t2, height: 1.5),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1000,131 +1197,183 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     );
   }
 
+  String get _freeSignOffShortLabel => switch (_freeSignOffKind) {
+        'personal' => '个人落款',
+        'org' => '机构落款',
+        _ => '落款不限',
+      };
+
+  Future<void> _showFreeConfigSheet(KColors k) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '审校文体与语域设置',
+      subtitle: '按 Badan Bahasa / EYD V 规范执行审校',
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, setModalState) {
+          final showSignOff = _freeGenre == WritingGenre.letter ||
+              _freeGenre == WritingGenre.email;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '文体类型',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: k.t2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final g in WritingGenre.values)
+                    ChoiceChip(
+                      label: Text(_genreLabel(g)),
+                      selected: _freeGenre == g,
+                      onSelected: (_) {
+                        setState(() => _freeGenre = g);
+                        setModalState(() {});
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '语域要求',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: k.t2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final r in const ['formal', 'semi_formal', 'informal'])
+                    ChoiceChip(
+                      label: Text(_registerLabel(r)),
+                      selected: _freeRegister == r,
+                      onSelected: (_) {
+                        setState(() => _freeRegister = r);
+                        setModalState(() {});
+                      },
+                    ),
+                ],
+              ),
+              if (showSignOff) ...[
+                const SizedBox(height: 14),
+                Text(
+                  '信函/邮件落款规范',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: k.t2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final opt in const [
+                      ('none', '落款：不限'),
+                      ('personal', '个人 (Hormat saya)'),
+                      ('org', '机构 (Hormat kami)'),
+                    ])
+                      ChoiceChip(
+                        label: Text(opt.$2),
+                        selected: _freeSignOffKind == opt.$1,
+                        onSelected: (_) {
+                          setState(() => _freeSignOffKind = opt.$1);
+                          setModalState(() {});
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildFreeTab(KColors k) {
     final freeLive = _countStats(_freeCtrl.text);
     final showSignOff = _freeGenre == WritingGenre.letter ||
         _freeGenre == WritingGenre.email;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+    final cfgLabel =
+        '${_genreLabel(_freeGenre)} · ${_registerLabel(_freeRegister)}'
+        '${showSignOff ? ' · $_freeSignOffShortLabel' : ''}';
+    return Column(
       children: [
-        Text(
-          '选择文体与语域（按 Badan Bahasa / EYD V 规范审校）：',
-          style: TextStyle(fontSize: 13, color: k.t2),
+        StudioFilterBar(
+          filterLabel: cfgLabel,
+          isFiltered: true,
+          onOpenFilter: () => _showFreeConfigSheet(k),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final g in WritingGenre.values)
-              ChoiceChip(
-                label: Text(_genreLabel(g)),
-                selected: _freeGenre == g,
-                onSelected: (_) => setState(() => _freeGenre = g),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final r in const ['formal', 'semi_formal', 'informal'])
-              ChoiceChip(
-                label: Text(_registerLabel(r)),
-                selected: _freeRegister == r,
-                onSelected: (_) => setState(() => _freeRegister = r),
-              ),
-          ],
-        ),
-        if (showSignOff) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+        Expanded(
+          child: ListView(
+            controller: _freeScrollCtrl,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              for (final opt in const [
-                ('none', '落款：不限'),
-                ('personal', '个人 (Hormat saya)'),
-                ('org', '机构 (Hormat kami)'),
-              ])
-                ChoiceChip(
-                  label: Text(opt.$2),
-                  selected: _freeSignOffKind == opt.$1,
-                  onSelected: (_) =>
-                      setState(() => _freeSignOffKind = opt.$1),
+              StudioCard(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      key: const ValueKey('wr-free-input'),
+                      controller: _freeCtrl,
+                      maxLines: 9,
+                      minLines: 6,
+                      onTapOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: '粘贴或输入任意印尼语邮件、公函、报告或作文进行专业审校...',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        hintStyle: TextStyle(fontSize: 13.5, color: k.t3),
+                      ),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.5,
+                        color: k.text,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '已写 ${freeLive.words} 词 · ${freeLive.paras} 段',
+                      key: const ValueKey('wr-free-live-count'),
+                      style: TextStyle(fontSize: 12, color: k.t3),
+                    ),
+                  ],
                 ),
+              ),
+              if (_aiRawError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _aiRawError!,
+                  style: TextStyle(color: k.danger, fontSize: 13),
+                ),
+              ],
+              if (_freeReport != null) ...[
+                const SizedBox(height: 12),
+                _buildEvalReportCard(k, _freeReport!),
+              ],
+              if (_freeAiEval != null) ...[
+                const SizedBox(height: 12),
+                _buildAiEvalCard(k, _freeAiEval!),
+              ],
             ],
           ),
-        ],
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('wr-free-input'),
-          controller: _freeCtrl,
-          maxLines: 8,
-          minLines: 6,
-          onTapOutside: (_) {},
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: '粘贴或输入任意印尼语邮件、公函、报告或作文进行专业审校...',
-            filled: true,
-            fillColor: k.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: k.line),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: k.line),
-            ),
-          ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          '已写 ${freeLive.words} 词 · ${freeLive.paras} 段',
-          key: const ValueKey('wr-free-live-count'),
-          style: TextStyle(fontSize: 12, color: k.t3),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const ValueKey('wr-free-eval-btn'),
-                onPressed: _runFreeOfflineEval,
-                icon: const Icon(Icons.fact_check_outlined, size: 18),
-                label: const Text('离线五维审校'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('wr-free-ai-btn'),
-                onPressed: _aiBusy ? null : () => _runAiPolish(isFree: true),
-                icon: _aiBusy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome_outlined, size: 18),
-                label: const Text('AI 深度润色'),
-              ),
-            ),
-          ],
-        ),
-        if (_aiRawError != null) ...[
-          const SizedBox(height: 10),
-          Text(_aiRawError!, style: TextStyle(color: k.danger, fontSize: 13)),
-        ],
-        if (_freeReport != null) ...[
-          const SizedBox(height: 14),
-          _buildEvalReportCard(k, _freeReport!),
-        ],
-        if (_freeAiEval != null) ...[
-          const SizedBox(height: 14),
-          _buildAiEvalCard(k, _freeAiEval!),
-        ],
       ],
     );
   }
@@ -1137,8 +1386,11 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: k.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: k.line),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: k.line.withValues(alpha: 0.75),
+          width: 0.7,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1277,8 +1529,8 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: k.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: k.brand.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: k.brand.withValues(alpha: 0.35), width: 0.7),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

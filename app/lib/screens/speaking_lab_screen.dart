@@ -17,10 +17,11 @@ import '../platform/io_shim.dart';
 import '../platform/web_speech.dart';
 import '../speaking_studio.dart';
 import '../theme/k_colors.dart';
-import '../translation_studio.dart' show TranslationStage, kBipaStagesFull;
+import '../translation_studio.dart' show kBipaStagesFull;
 import '../vocab_recycle.dart';
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/studio_shell.dart';
 import '../widgets/tappable_text.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
 import 'word_detail_screen.dart';
@@ -44,7 +45,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   bool _pragmaticOnly = false;
   RecentVocabMatcher _recentMatcher = RecentVocabMatcher.empty;
   int _index = 0;
-  bool _showRef = true;
+  bool _showRef = false;
   bool _asrBusy = false;
   String _roleplayFilter = 'all'; // 'all' | 'daily' | 'workplace'
 
@@ -127,6 +128,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   void _resetCard() {
     _ctl.clear();
     _report = null;
+    _showRef = false;
     unawaited(_aiTts.stop());
   }
 
@@ -304,14 +306,109 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     );
   }
 
+  String _drillFilterLabel() {
+    if (_pragmaticOnly) return '真实语用 (${kPragmaticSpeakingDrills.length})';
+    if (_dueOnly) return '待复习';
+    if (_wrongOnly) return '错题本';
+    if (_recentOnly) return '含在学词';
+    if (_stageFilter != null) {
+      final st = kBipaStagesFull.firstWhere((s) => s.number == _stageFilter);
+      return st.bipaCode;
+    }
+    return '全部 (${kSpeakingDrills.length})';
+  }
+
+  bool get _drillIsFiltered =>
+      _pragmaticOnly ||
+      _dueOnly ||
+      _wrongOnly ||
+      _recentOnly ||
+      _stageFilter != null;
+
+  Widget? _buildBottomActionBar(KColors k) {
+    if (_tab != 0) return null;
+    final list = _filtered();
+    if (list.isEmpty) return null;
+    final safeIdx = _index.clamp(0, list.length - 1);
+    final item = list[safeIdx];
+
+    if (_report != null) {
+      return StudioBottomActionBar(
+        leading: SizedBox(
+          width: 46,
+          height: 46,
+          child: IconButton.outlined(
+            key: const ValueKey('sp-eval-btn'),
+            tooltip: '重新评估',
+            onPressed: () => _evaluate(item),
+            icon: const Icon(Icons.fact_check_outlined, size: 20),
+          ),
+        ),
+        secondary: OutlinedButton(
+          onPressed: () => _markResult(item, false, list.length),
+          child: const Text('加入错题', maxLines: 1),
+        ),
+        primary: FilledButton(
+          key: const ValueKey('sp-mastered-btn'),
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+          ),
+          onPressed: () => _markResult(item, true, list.length),
+          child: const Text('已掌握 · 下一句', maxLines: 1),
+        ),
+        secondaryFlex: 2,
+        primaryFlex: 3,
+      );
+    }
+
+    return StudioBottomActionBar(
+      secondary: !kIsWeb
+          ? OutlinedButton.icon(
+              onPressed: _asrBusy ? null : _pickAndTranscribeAsr,
+              icon: const Icon(Icons.mic_none, size: 17),
+              label: Text(_asrBusy ? '识别中…' : '导入录音', maxLines: 1),
+            )
+          : OutlinedButton.icon(
+              key: const ValueKey('sp-web-mic'),
+              onPressed: _asrBusy ? null : () => _listenWebSpeech(item),
+              icon: Icon(
+                _asrBusy ? Icons.graphic_eq : Icons.mic_none,
+                size: 17,
+              ),
+              label: Text(_asrBusy ? '聆听中…' : '语音口述', maxLines: 1),
+            ),
+      primary: FilledButton.icon(
+        key: const ValueKey('sp-eval-btn'),
+        style: FilledButton.styleFrom(
+          backgroundColor: k.brand,
+          foregroundColor: k.onbrand,
+        ),
+        onPressed: () => _evaluate(item),
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: const Text('评估口语表达', maxLines: 1),
+      ),
+      secondaryFlex: 2,
+      primaryFlex: 3,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
     return Scaffold(
-      backgroundColor: k.bg,
+      backgroundColor: k.nBg,
       appBar: AppBar(
         title: const Text('分级口语陪练工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
+        actions: [
+          if (_tab == 0)
+            StudioMasteryBadge(
+              done: _progress.doneIds.length,
+              total: kSpeakingDrills.length,
+              badgeKey: const ValueKey('sp-mastered-count'),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -323,7 +420,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
               ValueKey('sp-tab-roleplay'),
             ],
             onChanged: (i) {
-              FocusScope.of(context).unfocus();
+              FocusManager.instance.primaryFocus?.unfocus();
               unawaited(_aiTts.stop());
               setState(() => _tab = i);
             },
@@ -331,6 +428,259 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
           Expanded(
             child: _tab == 0 ? _buildDrillTab(k) : _buildRoleplayTab(k),
           ),
+        ],
+      ),
+      bottomNavigationBar: _buildBottomActionBar(k),
+    );
+  }
+
+  Future<void> _showDrillFilterSheet(
+    KColors k, {
+    required int dueCount,
+    required int wrongCount,
+    required int recentCount,
+  }) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '筛选口语情景',
+      subtitle: '切换 BIPA 1–7 分级、真实语用专项或复习队列',
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '专项与复习队列',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: k.t2,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text('全部 (${kSpeakingDrills.length})'),
+                selected: !_drillIsFiltered,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _dueOnly = false;
+                    _wrongOnly = false;
+                    _recentOnly = false;
+                    _pragmaticOnly = false;
+                    _stageFilter = null;
+                    _index = 0;
+                    _resetCard();
+                  });
+                },
+              ),
+              ChoiceChip(
+                label: Text('真实语用 (${kPragmaticSpeakingDrills.length})'),
+                selected: _pragmaticOnly,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _pragmaticOnly = !_pragmaticOnly;
+                    if (_pragmaticOnly) {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _stageFilter = null;
+                    }
+                    _index = 0;
+                    _resetCard();
+                  });
+                },
+              ),
+              ChoiceChip(
+                label: Text('待复习 ($dueCount)'),
+                selected: _dueOnly,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _dueOnly = !_dueOnly;
+                    if (_dueOnly) {
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _pragmaticOnly = false;
+                    }
+                    _index = 0;
+                    _resetCard();
+                  });
+                },
+              ),
+              ChoiceChip(
+                label: Text('错题本 ($wrongCount)'),
+                selected: _wrongOnly,
+                onSelected: (_) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _wrongOnly = !_wrongOnly;
+                    if (_wrongOnly) {
+                      _dueOnly = false;
+                      _recentOnly = false;
+                      _pragmaticOnly = false;
+                    }
+                    _index = 0;
+                    _resetCard();
+                  });
+                },
+              ),
+              if (recentCount > 0)
+                ChoiceChip(
+                  label: Text('含在学词 ($recentCount)'),
+                  selected: _recentOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _recentOnly = !_recentOnly;
+                      if (_recentOnly) {
+                        _dueOnly = false;
+                        _wrongOnly = false;
+                        _pragmaticOnly = false;
+                      }
+                      _index = 0;
+                      _resetCard();
+                    });
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'BIPA 1–7 分级进度',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: k.t2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final st in kBipaStagesFull) ...[
+            Builder(
+              builder: (_) {
+                final stageItems = kSpeakingDrills
+                    .where((e) => e.stage == st.number)
+                    .toList();
+                final done = stageItems
+                    .where((e) => _progress.doneIds.contains(e.id))
+                    .length;
+                final active = !_dueOnly &&
+                    !_wrongOnly &&
+                    !_recentOnly &&
+                    !_pragmaticOnly &&
+                    _stageFilter == st.number;
+                return ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  tileColor: active ? k.tint : null,
+                  title: Text(
+                    '${st.bipaCode} · CEFR ${st.cefr} · ${st.title}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      color: active ? k.deep : k.text,
+                    ),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value:
+                            stageItems.isEmpty ? 0 : done / stageItems.length,
+                        minHeight: 4,
+                        backgroundColor: k.line,
+                        color: k.brand,
+                      ),
+                    ),
+                  ),
+                  trailing: Text(
+                    '$done/${stageItems.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: active ? k.deep : k.t3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _pragmaticOnly = false;
+                      _stageFilter = st.number;
+                      _index = 0;
+                      _resetCard();
+                    });
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openDrillJumpSheet(
+      KColors k, List<SpeakingDrillItem> list) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '快速选句',
+      subtitle: '共 ${list.length} 句',
+      builder: (ctx) => Column(
+        children: [
+          for (var i = 0; i < list.length; i++)
+            Builder(
+              builder: (_) {
+                final d = list[i];
+                final done = _progress.doneIds.contains(d.id);
+                final wrong = _progress.wrongIds.contains(d.id);
+                final cur = i == _index;
+                return ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  tileColor: cur ? k.tint : null,
+                  title: Text(
+                    '${i + 1}. ${d.zhPrompt}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: cur ? FontWeight.w700 : FontWeight.w500,
+                      color: cur ? k.deep : k.text,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'BIPA ${d.stage} · ${d.topic}',
+                    style: TextStyle(fontSize: 11.5, color: k.t3),
+                  ),
+                  trailing: done
+                      ? Icon(Icons.check_circle, size: 18, color: k.brand)
+                      : wrong
+                          ? Icon(Icons.error_outline,
+                              size: 18, color: k.orange)
+                          : null,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _index = i;
+                      _resetCard();
+                    });
+                  },
+                );
+              },
+            ),
         ],
       ),
     );
@@ -349,209 +699,58 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     final safeIdx = list.isEmpty ? 0 : _index.clamp(0, list.length - 1);
     final item = list.isEmpty ? null : list[safeIdx];
 
-    final TranslationStage? activeStage =
-        _stageFilter == null || _dueOnly || _wrongOnly || _recentOnly || _pragmaticOnly
-            ? null
-            : kBipaStagesFull.firstWhere((s) => s.number == _stageFilter);
-    final stageItems = activeStage == null
-        ? const <SpeakingDrillItem>[]
-        : kSpeakingDrills.where((e) => e.stage == activeStage.number).toList();
-    final stageDone =
-        stageItems.where((e) => _progress.doneIds.contains(e.id)).length;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+    return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'BIPA 1–7 情景口语 · ${kSpeakingDrills.length} 句',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600, color: k.t2),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '已掌握 ${_progress.doneIds.length}/${kSpeakingDrills.length}',
-              key: const ValueKey('sp-mastered-count'),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: k.deep,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
+        StudioFilterBar(
+          filterLabel: _drillFilterLabel(),
+          isFiltered: _drillIsFiltered,
+          onOpenFilter: () => _showDrillFilterSheet(
+            k,
+            dueCount: dueCount,
+            wrongCount: wrongCount,
+            recentCount: recentCount,
+          ),
+          currentIndex: list.isNotEmpty ? safeIdx : null,
+          totalCount: list.isNotEmpty ? list.length : null,
+          onPrev: list.length > 1
+              ? () => setState(() {
+                    _index = safeIdx - 1;
+                    _resetCard();
+                  })
+              : null,
+          onNext: list.length > 1
+              ? () => setState(() {
+                    _index = safeIdx + 1;
+                    _resetCard();
+                  })
+              : null,
+          onJump: list.isNotEmpty ? () => _openDrillJumpSheet(k, list) : null,
         ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              _chip(
-                  k,
-                  '全部',
-                  !_dueOnly &&
-                      !_wrongOnly &&
-                      !_recentOnly &&
-                      !_pragmaticOnly &&
-                      _stageFilter == null,
-                  () {
-                setState(() {
-                  _dueOnly = false;
-                  _wrongOnly = false;
-                  _recentOnly = false;
-                  _pragmaticOnly = false;
-                  _stageFilter = null;
-                  _index = 0;
-                  _resetCard();
-                });
-              }),
-              const SizedBox(width: 6),
-              _chip(
-                k,
-                '真实语用 (${kPragmaticSpeakingDrills.length})',
-                _pragmaticOnly,
-                () {
-                  setState(() {
-                    _pragmaticOnly = !_pragmaticOnly;
-                    if (_pragmaticOnly) {
-                      _dueOnly = false;
-                      _wrongOnly = false;
-                      _recentOnly = false;
-                      _stageFilter = null;
-                    }
-                    _index = 0;
-                    _resetCard();
-                  });
-                },
-              ),
-              const SizedBox(width: 6),
-              for (final st in kBipaStagesFull) ...[
-                _chip(
-                  k,
-                  st.bipaCode,
-                  !_dueOnly &&
-                      !_wrongOnly &&
-                      !_recentOnly &&
-                      !_pragmaticOnly &&
-                      _stageFilter == st.number,
-                  () {
-                    setState(() {
-                      _dueOnly = false;
-                      _wrongOnly = false;
-                      _recentOnly = false;
-                      _pragmaticOnly = false;
-                      _stageFilter = st.number;
-                      _index = 0;
-                      _resetCard();
-                    });
-                  },
-                ),
-                const SizedBox(width: 6),
-              ],
-              _chip(k, '待复习 ($dueCount)', _dueOnly, () {
-                setState(() {
-                  _dueOnly = !_dueOnly;
-                  if (_dueOnly) {
-                    _wrongOnly = false;
-                    _recentOnly = false;
-                    _pragmaticOnly = false;
-                  }
-                  _index = 0;
-                  _resetCard();
-                });
-              }),
-              const SizedBox(width: 6),
-              _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
-                setState(() {
-                  _wrongOnly = !_wrongOnly;
-                  if (_wrongOnly) {
-                    _dueOnly = false;
-                    _recentOnly = false;
-                    _pragmaticOnly = false;
-                  }
-                  _index = 0;
-                  _resetCard();
-                });
-              }),
-              if (recentCount > 0) ...[
-                const SizedBox(width: 6),
-                _chip(k, '含在学词 ($recentCount)', _recentOnly, () {
-                  setState(() {
-                    _recentOnly = !_recentOnly;
-                    if (_recentOnly) {
-                      _dueOnly = false;
-                      _wrongOnly = false;
-                      _pragmaticOnly = false;
-                    }
-                    _index = 0;
-                    _resetCard();
-                  });
-                }),
+              if (item == null)
+                StudioCard(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child:
+                        Text('当前筛选下暂无口语练习', style: TextStyle(color: k.t2)),
+                  ),
+                )
+              else ...[
+                _buildPromptCard(k, item),
+                const SizedBox(height: 10),
+                _buildPracticeCard(k, item),
               ],
             ],
           ),
         ),
-        if (activeStage != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            key: const ValueKey('sp-stage-card'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: k.tint,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: k.brand.withValues(alpha: 0.28)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${activeStage.bipaCode} · CEFR ${activeStage.cefr} · ${activeStage.title}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: k.deep),
-                  ),
-                ),
-                Text(
-                  '$stageDone/${stageItems.length}',
-                  style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: k.deep),
-                ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        if (item == null)
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: k.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: k.border, width: 0.6),
-            ),
-            child: Center(
-              child: Text('当前筛选下暂无口语练习', style: TextStyle(color: k.t2)),
-            ),
-          )
-        else ...[
-          _buildPromptCard(k, item, safeIdx, list.length),
-          const SizedBox(height: 12),
-          _buildPracticeCard(k, item, list.length),
-        ],
       ],
     );
   }
 
-  Widget _buildPromptCard(
-      KColors k, SpeakingDrillItem item, int idx, int total) {
+  Widget _buildPromptCard(KColors k, SpeakingDrillItem item) {
     final ttsKey = 'speaking-${item.id}';
     final active = _aiTts.isActive(ttsKey);
     final regLabel = switch (item.register) {
@@ -561,13 +760,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     };
     final matched = _recentMatcher.matchedWords(item.idModel, maxHits: 2);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.border, width: 0.6),
-      ),
+    return StudioCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -577,7 +770,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
               child: Text(
                 _showRef
                     ? '复现近期在学词：${matched.join('、')}'
-                    : '含 ${matched.length} 个近期在学词',
+                    : '含 ${matched.length} 个近期在学词（核对后揭晓）',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -587,92 +780,72 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
                 ),
               ),
             ),
-          Row(
-            children: [
-              Flexible(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: k.tint,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'BIPA ${item.stage} · ${item.topic} · $regLabel',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: k.deep),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_left, size: 20),
-                onPressed: total > 1
-                    ? () => setState(() {
-                          _index = (idx - 1 + total) % total;
-                          _resetCard();
-                        })
-                    : null,
-              ),
-              Text('${idx + 1}/$total',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: k.text)),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_right, size: 20),
-                onPressed: total > 1
-                    ? () => setState(() {
-                          _index = (idx + 1) % total;
-                          _resetCard();
-                        })
-                    : null,
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: k.tint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'BIPA ${item.stage} · ${item.topic} · $regLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.deep),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             item.zhPrompt,
             style: TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w700, color: k.text),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                height: 1.4,
+                color: k.text),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              FilledButton.icon(
-                key: const ValueKey('sp-tts-btn'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: k.brand,
-                  foregroundColor: k.onbrand,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+              SizedBox(
+                height: 44,
+                child: FilledButton.icon(
+                  key: const ValueKey('sp-tts-btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: k.brand,
+                    foregroundColor: k.onbrand,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _playModel(item),
+                  icon: Icon(active ? Icons.stop : Icons.volume_up_outlined,
+                      size: 18),
+                  label: Text(_aiTts.loading && active
+                      ? '合成中…'
+                      : (active
+                          ? '停止示范'
+                          : (context.watch<AppState>().aiTtsConfigured
+                              ? 'AI 示范朗读'
+                              : '示范朗读'))),
                 ),
-                onPressed: () => _playModel(item),
-                icon: Icon(active ? Icons.stop : Icons.volume_up_outlined,
-                    size: 18),
-                label: Text(_aiTts.loading && active
-                    ? '合成中…'
-                    : (active
-                        ? '停止示范'
-                        : (context.watch<AppState>().aiTtsConfigured
-                            ? 'AI 示范朗读'
-                            : '示范朗读'))),
               ),
-              const SizedBox(width: 8),
-              ActionChip(
-                label: Text('${_aiTts.speed == 0.75 ? '0.75' : '1.0'}×'),
-                onPressed: _aiTts.toggleSpeed,
+              StudioTapPill(
+                label: '${_aiTts.speed == 0.75 ? '0.75' : '1.0'}×',
+                active: _aiTts.speed != 1.0,
+                onTap: _aiTts.toggleSpeed,
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => setState(() => _showRef = !_showRef),
-                child: Text(_showRef ? '隐藏参考' : '显示参考'),
+              StudioTapPill(
+                icon: _showRef
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                label: _showRef ? '隐藏参考' : '查看参考句',
+                active: _showRef,
+                onTap: () => setState(() => _showRef = !_showRef),
               ),
             ],
           ),
@@ -731,53 +904,28 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     );
   }
 
-  Widget _buildPracticeCard(KColors k, SpeakingDrillItem item, int total) {
+  Widget _buildPracticeCard(KColors k, SpeakingDrillItem item) {
     final rep = _report;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.border, width: 0.6),
-      ),
+    return StudioCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(
-                '复述 / 口语转写评估',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: k.text),
-              ),
-              const Spacer(),
-              if (!kIsWeb)
-                TextButton.icon(
-                  onPressed: _asrBusy ? null : _pickAndTranscribeAsr,
-                  icon: const Icon(Icons.mic_none, size: 17),
-                  label: Text(_asrBusy ? '识别中…' : '导入录音转写'),
-                )
-              else
-                TextButton.icon(
-                  key: const ValueKey('sp-web-mic'),
-                  onPressed: _asrBusy ? null : () => _listenWebSpeech(item),
-                  icon: Icon(
-                    _asrBusy ? Icons.graphic_eq : Icons.mic_none,
-                    size: 17,
-                  ),
-                  label: Text(_asrBusy ? '正在聆听…' : '语音口述（免费）'),
-                ),
-            ],
+          Text(
+            '复述 / 口语转写评估',
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w700, color: k.text),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           TextField(
             key: const ValueKey('sp-input'),
             controller: _ctl,
             minLines: 2,
             maxLines: 4,
-            onTapOutside: (_) {},
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _evaluate(item),
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             decoration: InputDecoration(
-              hintText: '用语音输入法说出或输入你的印尼语口语表达…',
+              hintText: '用底部「语音口述」或直接输入你的印尼语口语表达…',
               hintStyle: TextStyle(fontSize: 13, color: k.faint),
               filled: true,
               fillColor: k.bg,
@@ -786,19 +934,6 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
                 borderSide: BorderSide(color: k.border, width: 0.6),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const ValueKey('sp-eval-btn'),
-            style: FilledButton.styleFrom(
-              backgroundColor: k.brand,
-              foregroundColor: k.onbrand,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () => _evaluate(item),
-            icon: const Icon(Icons.fact_check_outlined, size: 18),
-            label: const Text('评估口语表达'),
           ),
           if (rep != null) ...[
             const SizedBox(height: 12),
@@ -895,34 +1030,19 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
             ],
             if (rep.eydIssues.isNotEmpty) ...[
               const SizedBox(height: 8),
-              for (final e in rep.eydIssues)
-                Text('• [${e.rule}] ${e.matched} → ${e.suggestion}',
-                    style: TextStyle(fontSize: 12, color: k.mFair)),
+              StudioEydNotice(
+                issues: [
+                  for (final e in rep.eydIssues)
+                    (
+                      rule: e.rule,
+                      matched: e.matched,
+                      suggestion: e.suggestion,
+                      explanation: e.explanation,
+                    ),
+                ],
+              ),
             ],
           ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _markResult(item, false, total),
-                  child: const Text('加入错题 · 下一句'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  key: const ValueKey('sp-mastered-btn'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: k.brand,
-                    foregroundColor: k.onbrand,
-                  ),
-                  onPressed: () => _markResult(item, true, total),
-                  child: const Text('已掌握 · 下一句'),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

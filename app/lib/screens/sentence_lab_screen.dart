@@ -21,6 +21,7 @@ import '../vocab_recycle.dart';
 import '../widgets/ai_markdown.dart';
 import '../widgets/k_polish.dart';
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/studio_shell.dart';
 import '../widgets/tappable_text.dart';
 import '../widgets/word_sheet.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
@@ -341,14 +342,215 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     }
   }
 
+  ({int mastered, int total}) _trMasteredCounts(TranslateDirection dir) {
+    final doneSet = _trProgress.doneFor(dir);
+    final sourceIds = _trSource == TranslateSource.curated
+        ? {for (final x in kCuratedTranslations) x.id}
+        : (_trSource == TranslateSource.learned
+            ? {for (final x in _learnedItems) x.id}
+            : const <String>{});
+    return (
+      mastered: doneSet.intersection(sourceIds).length,
+      total: sourceIds.length,
+    );
+  }
+
+  Widget? _buildBottomActionBar(KColors k) {
+    if (_loadingWords) return null;
+    if (_tab == 0) {
+      return StudioBottomActionBar(
+        primary: FilledButton.icon(
+          key: const Key('sentence_lab.submit'),
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: _submitting ? null : _submit,
+          icon: Icon(
+            _submitting
+                ? Icons.hourglass_top_rounded
+                : Icons.auto_fix_high_rounded,
+            size: 18,
+          ),
+          label: Text(
+            _submitting ? 'AI 逐词批改中…' : 'AI 逐词批改',
+            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+    }
+
+    final dir =
+        _tab == 1 ? TranslateDirection.zh2id : TranslateDirection.id2zh;
+    final list = _activeTranslationList(dir);
+    final item = _currentTranslationItem(list);
+
+    if (_trSource == TranslateSource.custom) {
+      return StudioBottomActionBar(
+        primary: FilledButton.icon(
+          key: const ValueKey('tr-check-ai'),
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: _trSubmitting ? null : () => _checkWithAi(item, dir),
+          icon: _trSubmitting
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.auto_awesome_rounded, size: 18),
+          label: Text(_trSubmitting ? '批改中…' : 'AI 深度批改'),
+        ),
+      );
+    }
+
+    if (item == null) return null;
+
+    final hasEvaluated = _trOffline != null || _trAiEval != null;
+    if (hasEvaluated) {
+      final scoreInt =
+          _trAiEval?.score ?? _trOffline?.chrfScore.round() ?? 0;
+      final isAi = _trAiEval != null;
+      return StudioBottomActionBar(
+        leading: SizedBox(
+          width: 46,
+          height: 46,
+          child: IconButton.outlined(
+            key: _trAiEval == null
+                ? const ValueKey('tr-check-ai')
+                : const ValueKey('tr-check-offline'),
+            tooltip: _trAiEval == null ? 'AI 深度批改' : '重新离线核对',
+            onPressed: _trAiEval == null
+                ? (_trSubmitting ? null : () => _checkWithAi(item, dir))
+                : () => _checkOffline(item, dir),
+            icon: _trSubmitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _trAiEval == null
+                        ? Icons.auto_awesome_rounded
+                        : Icons.fact_check_outlined,
+                    size: 19,
+                  ),
+          ),
+        ),
+        secondary: OutlinedButton(
+          onPressed: () => _markTranslation(
+            item,
+            dir,
+            mastered: false,
+            totalCount: list.length,
+            score: scoreInt,
+            isAi: isAi,
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: kRatingForget,
+            side: BorderSide(color: kRatingForget.withValues(alpha: 0.45)),
+          ),
+          child: const Text('记入错题', maxLines: 1),
+        ),
+        primary: FilledButton(
+          onPressed: () => _markTranslation(
+            item,
+            dir,
+            mastered: true,
+            totalCount: list.length,
+            score: scoreInt,
+            isAi: isAi,
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: k.brand,
+            foregroundColor: k.onbrand,
+          ),
+          child: const Text('已掌握 · 下一题', maxLines: 1),
+        ),
+        secondaryFlex: 2,
+        primaryFlex: 3,
+      );
+    }
+
+    return StudioBottomActionBar(
+      secondary: OutlinedButton.icon(
+        key: const ValueKey('tr-check-ai'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: k.deep,
+          side: BorderSide(color: k.deep.withValues(alpha: 0.45)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        onPressed: _trSubmitting ? null : () => _checkWithAi(item, dir),
+        icon: _trSubmitting
+            ? const SizedBox(
+                width: 15,
+                height: 15,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.auto_awesome_rounded, size: 17),
+        label: Text(
+          _trSubmitting ? '批改中…' : 'AI 批改',
+          maxLines: 1,
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        ),
+      ),
+      primary: FilledButton.icon(
+        key: const ValueKey('tr-check-offline'),
+        style: FilledButton.styleFrom(
+          backgroundColor: k.brand,
+          foregroundColor: k.onbrand,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        onPressed: () => _checkOffline(item, dir),
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: const Text(
+          '核对参考译文',
+          maxLines: 1,
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        ),
+      ),
+      secondaryFlex: 2,
+      primaryFlex: 3,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
+    final trDir =
+        _tab == 1 ? TranslateDirection.zh2id : TranslateDirection.id2zh;
+    final trStats = _tab != 0 && !_loadingWords && _trSource != TranslateSource.custom
+        ? _trMasteredCounts(trDir)
+        : null;
+
     return Scaffold(
-      backgroundColor: k.bg,
+      backgroundColor: k.nBg,
       appBar: AppBar(
         title: const Text('造句与翻译工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
+        actions: [
+          if (trStats != null)
+            StudioMasteryBadge(
+              done: trStats.mastered,
+              total: trStats.total,
+              badgeKey: const ValueKey('tr-mastered-count'),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -362,6 +564,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
             ],
             onChanged: (i) {
               if (_tab == i) return;
+              FocusManager.instance.primaryFocus?.unfocus();
               _saveDraftForCurrent();
               setState(() {
                 _tab = i;
@@ -402,13 +605,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                           ] else if (_fallbackRaw != null &&
                               _fallbackRaw!.isNotEmpty) ...[
                             const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: k.surface,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: k.border, width: 0.7),
-                              ),
+                            StudioCard(
                               child: AiMarkdown(_fallbackRaw!),
                             ),
                           ],
@@ -423,6 +620,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: _buildBottomActionBar(k),
     );
   }
 
@@ -448,23 +646,10 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                 ),
               ),
               const Spacer(),
-              GestureDetector(
+              StudioTapPill(
+                icon: Icons.refresh_rounded,
+                label: '换一批',
                 onTap: () => _pickNextBatch(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.refresh_rounded, size: 15, color: k.deep),
-                      const SizedBox(width: 3),
-                      Text('换一批',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: k.deep)),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),
@@ -513,58 +698,28 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
   }
 
   Widget _inputCard(KColors k) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.line, width: 0.7),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _ctl,
-            minLines: 3,
-            maxLines: 6,
-            style: TextStyle(fontSize: 15, height: 1.5, color: k.text),
-            decoration: InputDecoration(
-              hintText: '用上面的词写 1–2 句印尼语（例：Saya belajar bahasa Indonesia setiap hari.）',
-              hintStyle: TextStyle(fontSize: 13, color: k.faint),
-              filled: true,
-              fillColor: k.bg,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: k.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: k.border),
-              ),
-            ),
+    return StudioCard(
+      child: TextField(
+        controller: _ctl,
+        minLines: 3,
+        maxLines: 6,
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        style: TextStyle(fontSize: 15, height: 1.5, color: k.text),
+        decoration: InputDecoration(
+          hintText:
+              '用上面的词写 1–2 句印尼语（例：Saya belajar bahasa Indonesia setiap hari.）',
+          hintStyle: TextStyle(fontSize: 13, color: k.faint),
+          filled: true,
+          fillColor: k.bg,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: k.border),
           ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const Key('sentence_lab.submit'),
-            style: FilledButton.styleFrom(
-              backgroundColor: k.brand,
-              foregroundColor: k.onbrand,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: _submitting ? null : _submit,
-            icon: Icon(
-              _submitting ? Icons.hourglass_top_rounded : Icons.auto_fix_high_rounded,
-              size: 18,
-            ),
-            label: Text(
-              _submitting ? 'AI 逐词批改中…' : 'AI 逐词批改',
-              style:
-                  const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-            ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: k.border),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1247,95 +1402,132 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     );
   }
 
-  Widget _buildTranslationTab(KColors k, TranslateDirection dir) {
-    final list = _activeTranslationList(dir);
-    final item = _currentTranslationItem(list);
-    final isZh2Id = dir == TranslateDirection.zh2id;
-    final doneSet = _trProgress.doneFor(dir);
-    final wrongSet = _trProgress.wrongFor(dir);
+  String _trFilterSummary() {
+    if (_trSource == TranslateSource.learned) return '已学词 i+1';
+    if (_trSource == TranslateSource.custom) return '自由粘贴';
+    if (_trVoiceOnly) return '语态转换 (${kVoiceFocusDrills.length})';
+    if (_trDueOnly) return '待复习';
+    if (_trWrongOnly) return '错题本';
+    if (_trRecentOnly) return '含在学词';
+    if (_trStageFilter != null) {
+      final st = kBipaStages.firstWhere((s) => s.number == _trStageFilter);
+      return st.bipaCode;
+    }
+    return '分级精编 · 全部';
+  }
 
-    final sourceIds = _trSource == TranslateSource.curated
-        ? {for (final x in kCuratedTranslations) x.id}
-        : (_trSource == TranslateSource.learned
-            ? {for (final x in _learnedItems) x.id}
-            : const <String>{});
-    final masteredCount = doneSet.intersection(sourceIds).length;
-    final totalSourceCount = sourceIds.length;
-    final wrongCount = wrongSet.length;
+  bool get _trIsFiltered =>
+      _trSource != TranslateSource.curated ||
+      _trVoiceOnly ||
+      _trDueOnly ||
+      _trWrongOnly ||
+      _trRecentOnly ||
+      _trStageFilter != null;
+
+  Future<void> _showTranslationFilterSheet(
+    KColors k,
+    TranslateDirection dir,
+  ) async {
+    final doneSet = _trProgress.doneFor(dir);
+    final wrongCount = _trProgress.wrongFor(dir).length;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final dueCount = _trProgress.dueReviewCount(
       dir,
       [for (final x in kCuratedTranslations) x.id],
       nowMs,
     );
-    final activeStage = _trStageFilter == null
-        ? null
-        : kBipaStages.firstWhere((s) => s.number == _trStageFilter);
-    final stageDoneCount = activeStage == null
+    final recentCount = _recentMatcher.isEmpty
         ? 0
-        : itemsInBipaStage(activeStage.number)
-            .where((x) => doneSet.contains(x.id))
-            .length;
-    final stageTotalCount =
-        activeStage == null ? 0 : itemsInBipaStage(activeStage.number).length;
+        : const [
+            ...kCuratedTranslations,
+            ...kVoiceFocusDrills,
+          ].where((e) => _recentMatcher.hasMatch(e.idFormal)).length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-      children: [
-        // 1. 题源选择与当前方向精确进度摘要
-        Row(
-          children: [
-            _sourceChip(k, TranslateSource.curated, '分级精编'),
-            const SizedBox(width: 6),
-            _sourceChip(k, TranslateSource.learned, '已学词 i+1'),
-            const SizedBox(width: 6),
-            _sourceChip(k, TranslateSource.custom, '自由粘贴'),
-            const Spacer(),
-            if (_trSource != TranslateSource.custom)
-              Text(
-                '已掌握 $masteredCount/$totalSourceCount',
-                key: const ValueKey('tr-mastered-count'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: k.t2,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-          ],
-        ),
-        if (_trSource == TranslateSource.curated) ...[
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '题源与分级筛选',
+      subtitle: '切换精编题库、BIPA 1–6 分级、语态专项或复习队列',
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '题目来源',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: k.t2,
+            ),
+          ),
           const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in const [
+                (TranslateSource.curated, '分级精编'),
+                (TranslateSource.learned, '已学词 i+1'),
+                (TranslateSource.custom, '自由粘贴'),
+              ])
+                ChoiceChip(
+                  key: ValueKey('tr-src-${entry.$1.name}'),
+                  label: Text(entry.$2),
+                  selected: _trSource == entry.$1,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    if (_trSource == entry.$1) return;
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trSource = entry.$1;
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  },
+                ),
+            ],
+          ),
+          if (_trSource == TranslateSource.curated) ...[
+            const SizedBox(height: 14),
+            Text(
+              '快捷队列与专项',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: k.t2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                _filterChip(
-                    k,
-                    '全部',
-                    !_trWrongOnly &&
-                        !_trDueOnly &&
-                        !_trRecentOnly &&
-                        !_trVoiceOnly &&
-                        _trStageFilter == null, () {
-                  _saveDraftForCurrent();
-                  setState(() {
-                    _trWrongOnly = false;
-                    _trDueOnly = false;
-                    _trRecentOnly = false;
-                    _trVoiceOnly = false;
-                    _trStageFilter = null;
-                    _trIndex = 0;
-                    _clearTrResult();
-                    _restoreDraftForCurrent();
-                  });
-                }),
-                const SizedBox(width: 6),
-                _filterChip(
-                  k,
-                  '语态转换 (${kVoiceFocusDrills.length})',
-                  _trVoiceOnly,
-                  () {
+                ChoiceChip(
+                  label: const Text('全部 (240)'),
+                  selected: !_trWrongOnly &&
+                      !_trDueOnly &&
+                      !_trRecentOnly &&
+                      !_trVoiceOnly &&
+                      _trStageFilter == null,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trWrongOnly = false;
+                      _trDueOnly = false;
+                      _trRecentOnly = false;
+                      _trVoiceOnly = false;
+                      _trStageFilter = null;
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  },
+                ),
+                ChoiceChip(
+                  label: Text('语态转换 (${kVoiceFocusDrills.length})'),
+                  selected: _trVoiceOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
                     _saveDraftForCurrent();
                     setState(() {
                       _trVoiceOnly = !_trVoiceOnly;
@@ -1351,35 +1543,11 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                     });
                   },
                 ),
-                const SizedBox(width: 6),
-                for (final st in kBipaStages) ...[
-                  _filterChip(
-                      k,
-                      st.bipaCode,
-                      !_trWrongOnly &&
-                          !_trDueOnly &&
-                          !_trRecentOnly &&
-                          !_trVoiceOnly &&
-                          _trStageFilter == st.number, () {
-                    _saveDraftForCurrent();
-                    setState(() {
-                      _trWrongOnly = false;
-                      _trDueOnly = false;
-                      _trRecentOnly = false;
-                      _trVoiceOnly = false;
-                      _trStageFilter = st.number;
-                      _trIndex = 0;
-                      _clearTrResult();
-                      _restoreDraftForCurrent();
-                    });
-                  }),
-                  const SizedBox(width: 6),
-                ],
-                _filterChip(
-                  k,
-                  '待复习 ($dueCount)',
-                  _trDueOnly,
-                  () {
+                ChoiceChip(
+                  label: Text('待复习 ($dueCount)'),
+                  selected: _trDueOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
                     _saveDraftForCurrent();
                     setState(() {
                       _trDueOnly = !_trDueOnly;
@@ -1394,12 +1562,11 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                     });
                   },
                 ),
-                const SizedBox(width: 6),
-                _filterChip(
-                  k,
-                  '错题本 ($wrongCount)',
-                  _trWrongOnly,
-                  () {
+                ChoiceChip(
+                  label: Text('错题本 ($wrongCount)'),
+                  selected: _trWrongOnly,
+                  onSelected: (_) {
+                    Navigator.pop(ctx);
                     _saveDraftForCurrent();
                     setState(() {
                       _trWrongOnly = !_trWrongOnly;
@@ -1414,262 +1581,247 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                     });
                   },
                 ),
-                if (_recentMatcher.isNotEmpty) ...[
-                  () {
-                    final rc = const [
-                      ...kCuratedTranslations,
-                      ...kVoiceFocusDrills,
-                    ].where((e) => _recentMatcher.hasMatch(e.idFormal)).length;
-                    if (rc == 0) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: _filterChip(
-                        k,
-                        '含在学词 ($rc)',
-                        _trRecentOnly,
-                        () {
-                          _saveDraftForCurrent();
-                          setState(() {
-                            _trRecentOnly = !_trRecentOnly;
-                            if (_trRecentOnly) {
-                              _trDueOnly = false;
-                              _trWrongOnly = false;
-                              _trVoiceOnly = false;
-                              _trStageFilter = null;
-                            }
-                            _trIndex = 0;
-                            _clearTrResult();
-                            _restoreDraftForCurrent();
-                          });
-                        },
-                      ),
-                    );
-                  }(),
-                ],
+                if (recentCount > 0)
+                  ChoiceChip(
+                    label: Text('含在学词 ($recentCount)'),
+                    selected: _trRecentOnly,
+                    onSelected: (_) {
+                      Navigator.pop(ctx);
+                      _saveDraftForCurrent();
+                      setState(() {
+                        _trRecentOnly = !_trRecentOnly;
+                        if (_trRecentOnly) {
+                          _trDueOnly = false;
+                          _trWrongOnly = false;
+                          _trVoiceOnly = false;
+                          _trStageFilter = null;
+                        }
+                        _trIndex = 0;
+                        _clearTrResult();
+                        _restoreDraftForCurrent();
+                      });
+                    },
+                  ),
               ],
             ),
-          ),
-          if (activeStage != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              key: const ValueKey('tr-stage-card'),
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: k.tint.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: k.deep.withValues(alpha: 0.18)),
+            const SizedBox(height: 14),
+            Text(
+              'BIPA 1–6 分级进度',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: k.t2,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            ),
+            const SizedBox(height: 6),
+            for (final st in kBipaStages) ...[
+              Builder(
+                builder: (_) {
+                  final stageItems = itemsInBipaStage(st.number);
+                  final doneCnt =
+                      stageItems.where((x) => doneSet.contains(x.id)).length;
+                  final active = !_trWrongOnly &&
+                      !_trDueOnly &&
+                      !_trRecentOnly &&
+                      !_trVoiceOnly &&
+                      _trStageFilter == st.number;
+                  return ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    tileColor: active ? k.tint : null,
+                    title: Text(
+                      '${st.bipaCode} · CEFR ${st.cefr} · ${st.title}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                        color: active ? k.deep : k.text,
+                      ),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: stageItems.isEmpty
+                                ? 0
+                                : doneCnt / stageItems.length,
+                            minHeight: 4,
+                            color: k.brand,
+                            backgroundColor: k.line,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          st.goal,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: k.t3),
+                        ),
+                      ],
+                    ),
+                    trailing: Text(
+                      '$doneCnt/${stageItems.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: active ? k.deep : k.t3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _saveDraftForCurrent();
+                      setState(() {
+                        _trWrongOnly = false;
+                        _trDueOnly = false;
+                        _trRecentOnly = false;
+                        _trVoiceOnly = false;
+                        _trStageFilter = st.number;
+                        _trIndex = 0;
+                        _clearTrResult();
+                        _restoreDraftForCurrent();
+                      });
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTranslationTab(KColors k, TranslateDirection dir) {
+    final list = _activeTranslationList(dir);
+    final item = _currentTranslationItem(list);
+    final isZh2Id = dir == TranslateDirection.zh2id;
+    final hasNav = _trSource != TranslateSource.custom && list.isNotEmpty;
+    final safeIdx = hasNav ? (_trIndex % list.length) : 0;
+
+    return Column(
+      children: [
+        StudioFilterBar(
+          filterLabel: _trFilterSummary(),
+          isFiltered: _trIsFiltered,
+          onOpenFilter: () => _showTranslationFilterSheet(k, dir),
+          currentIndex: hasNav ? safeIdx : null,
+          totalCount: hasNav ? list.length : null,
+          prevKey: const ValueKey('tr-prev'),
+          jumpKey: const ValueKey('tr-jump'),
+          nextKey: const ValueKey('tr-next'),
+          onPrev: hasNav ? () => _goToIndex(_trIndex - 1, list.length) : null,
+          onNext: hasNav ? () => _goToIndex(_trIndex + 1, list.length) : null,
+          onJump: hasNav ? () => _openJumpSheet(k, list, dir) : null,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              if (_trSource == TranslateSource.learned &&
+                  _usedFallbackStarter) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: k.tint.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '当前尚未有 SRS 学习记录，已为你展示基础高频示例句；背词后会自动切换为你的已学词 i+1 例句。',
+                    style:
+                        TextStyle(fontSize: 11.5, color: k.deep, height: 1.4),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+
+              // 1. 题干卡 / 自由粘贴源句
+              if (_trSource == TranslateSource.custom)
+                _customSourceCard(k, isZh2Id)
+              else if (item == null)
+                StudioCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
                     children: [
                       Text(
-                        '${activeStage.bipaCode} · CEFR ${activeStage.cefr} · ${activeStage.title}',
+                        _trDueOnly
+                            ? '当前暂无到期待复习题目，太棒了！'
+                            : (_trWrongOnly
+                                ? '该方向错题本目前为空，做得不错！'
+                                : '暂无可用的已学词双语例句，可以先背几张卡片或切换「分级精编」。'),
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: k.deep),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '$stageDoneCount/$stageTotalCount',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: k.deep,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                            fontSize: 13.5, color: k.t2, height: 1.5),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: stageTotalCount == 0
-                          ? 0
-                          : stageDoneCount / stageTotalCount,
-                      minHeight: 4,
-                      color: k.brand,
-                      backgroundColor: k.surface,
+                )
+              else
+                _translationPromptCard(k, item, dir, list),
+
+              if (_trSource == TranslateSource.custom || item != null) ...[
+                if (_retrievalMode) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: k.mFair.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border:
+                          Border.all(color: k.mFair.withValues(alpha: 0.4)),
+                    ),
+                    child: const Text(
+                      '🔁 巩固回译中：参考答案已遮盖，请凭记忆重新写出译文（提取练习）',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFB7791F)),
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    activeStage.goal,
-                    style: TextStyle(fontSize: 11.5, color: k.t2, height: 1.35),
-                  ),
                 ],
-              ),
-            ),
-          ],
-        ] else if (_trSource == TranslateSource.learned &&
-            _usedFallbackStarter) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: k.tint.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '当前尚未有 SRS 学习记录，已为你展示基础高频示例句；背词后会自动切换为你的已学词 i+1 例句。',
-              style: TextStyle(fontSize: 11.5, color: k.deep, height: 1.4),
-            ),
-          ),
-        ],
-        const SizedBox(height: 10),
+                const SizedBox(height: 10),
+                _translationInputCard(k, item, dir),
+              ],
 
-        // 2. 题干卡 / 自由粘贴源句
-        if (_trSource == TranslateSource.custom)
-          _customSourceCard(k, isZh2Id)
-        else if (item == null)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: k.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: k.line, width: 0.7),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _trDueOnly
-                      ? '当前暂无到期待复习题目，太棒了！'
-                      : (_trWrongOnly
-                          ? '该方向错题本目前为空，做得不错！'
-                          : '暂无可用的已学词双语例句，可以先背几张卡片或切换「分级精编」。'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13.5, color: k.t2, height: 1.5),
+              if (_trAiError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: kRatingForget.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: kRatingForget.withValues(alpha: 0.35)),
+                  ),
+                  child: Text(_trAiError!,
+                      style: const TextStyle(
+                          fontSize: 13, color: kRatingForget)),
                 ),
               ],
-            ),
-          )
-        else
-          _translationPromptCard(k, item, dir, list),
 
-        if (_trSource == TranslateSource.custom || item != null) ...[
-          if (_retrievalMode) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: k.mFair.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: k.mFair.withValues(alpha: 0.4)),
-              ),
-              child: const Text(
-                '🔁 巩固回译中：参考答案已遮盖，请凭记忆重新写出译文（提取练习）',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFB7791F)),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          _translationInputCard(k, item, dir),
-        ],
+              if (_trOffline != null && item != null) ...[
+                const SizedBox(height: 12),
+                _offlineReportCard(k, item, dir, _trOffline!, list.length),
+              ],
 
-        if (_trAiError != null) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: kRatingForget.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kRatingForget.withValues(alpha: 0.35)),
-            ),
-            child: Text(_trAiError!,
-                style: const TextStyle(fontSize: 13, color: kRatingForget)),
+              if (_trAiEval != null) ...[
+                const SizedBox(height: 12),
+                _aiTranslationEvalCard(k, item, _trAiEval!, dir, list.length),
+              ] else if (_trAiRaw != null && _trAiRaw!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                StudioCard(child: AiMarkdown(_trAiRaw!)),
+              ],
+            ],
           ),
-        ],
-
-        if (_trOffline != null && item != null) ...[
-          const SizedBox(height: 14),
-          _offlineReportCard(k, item, dir, _trOffline!, list.length),
-        ],
-
-        if (_trAiEval != null) ...[
-          const SizedBox(height: 14),
-          _aiTranslationEvalCard(k, item, _trAiEval!, dir, list.length),
-        ] else if (_trAiRaw != null && _trAiRaw!.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: k.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: k.border, width: 0.7),
-            ),
-            child: AiMarkdown(_trAiRaw!),
-          ),
-        ],
+        ),
       ],
-    );
-  }
-
-  Widget _sourceChip(KColors k, TranslateSource src, String label) {
-    final active = _trSource == src;
-    return GestureDetector(
-      key: ValueKey('tr-src-${src.name}'),
-      onTap: () {
-        if (_trSource == src) return;
-        _saveDraftForCurrent();
-        setState(() {
-          _trSource = src;
-          _trIndex = 0;
-          _clearTrResult();
-          _restoreDraftForCurrent();
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? k.brand : k.surface,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: active ? k.brand : k.line, width: 0.7),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: active ? k.onbrand : k.t2,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _filterChip(
-    KColors k,
-    String label,
-    bool active,
-    VoidCallback onTap,
-  ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: active ? k.tint : k.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color: active ? k.deep.withValues(alpha: 0.4) : k.line,
-              width: 0.7),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: active ? k.deep : k.t2,
-          ),
-        ),
-      ),
     );
   }
 
@@ -1723,11 +1875,9 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     TranslateDirection dir,
     List<TranslationItem> list,
   ) {
-    final total = list.length;
     final isZh2Id = dir == TranslateDirection.zh2id;
     final isDone = _trProgress.doneFor(dir).contains(item.id);
     final isWrong = _trProgress.wrongFor(dir).contains(item.id);
-    final pos = (_trIndex % total) + 1;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final isDue = _trProgress.isDueWrong(dir, item.id, nowMs);
     final matched = _trSource == TranslateSource.curated
@@ -1736,13 +1886,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     final canRevealMatched =
         !isZh2Id || _trOffline != null || _trAiEval != null;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: k.line, width: 0.7),
-      ),
+    return StudioCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1779,71 +1923,28 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                       color: k.deep),
                 ),
               ),
-              if (isDone) ...[
+              if (isZh2Id) ...[
                 const SizedBox(width: 6),
+                Text(
+                  _registerLabel(item.targetRegister),
+                  style: TextStyle(fontSize: 11, color: k.t3),
+                ),
+              ],
+              const Spacer(),
+              if (isDone)
                 const Text('已掌握',
                     style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: kRatingKnow)),
-              ] else if (isWrong) ...[
-                const SizedBox(width: 6),
+                        color: kRatingKnow))
+              else if (isWrong)
                 Text(isDue ? '待重练' : '错题',
                     style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: kRatingForget)),
-              ],
-              const Spacer(),
-              IconButton(
-                key: const ValueKey('tr-prev'),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                icon: Icon(Icons.chevron_left_rounded,
-                    size: 20, color: total > 1 ? k.deep : k.faint),
-                onPressed: total > 1 ? () => _goToIndex(_trIndex - 1, total) : null,
-              ),
-              GestureDetector(
-                key: const ValueKey('tr-jump'),
-                onTap: () => _openJumpSheet(k, list, dir),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: k.bg,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: k.line, width: 0.6),
-                  ),
-                  child: Text(
-                    '$pos/$total',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: k.t2,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('tr-next'),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                icon: Icon(Icons.chevron_right_rounded,
-                    size: 20, color: total > 1 ? k.deep : k.faint),
-                onPressed: total > 1 ? () => _goToIndex(_trIndex + 1, total) : null,
-              ),
             ],
           ),
-          if (isZh2Id) ...[
-            const SizedBox(height: 6),
-            Text(
-              '目标语域：${_registerLabel(item.targetRegister)}',
-              style: TextStyle(fontSize: 11, color: k.t3),
-            ),
-          ],
           const SizedBox(height: 8),
           if (isZh2Id)
             SelectableText(
@@ -1875,74 +1976,48 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                     ),
                   ),
                 ),
-                IconButton(
-                  key: const ValueKey('tr-speak-prompt'),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: '朗读原句',
-                  onPressed: () => _speakIndonesianText(item.idFormal),
-                  icon: Icon(Icons.volume_up_rounded, size: 20, color: k.deep),
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: IconButton(
+                    key: const ValueKey('tr-speak-prompt'),
+                    tooltip: '朗读原句',
+                    onPressed: () => _speakIndonesianText(item.idFormal),
+                    icon:
+                        Icon(Icons.volume_up_rounded, size: 20, color: k.deep),
+                  ),
                 ),
               ],
             ),
           if (item.hints.isNotEmpty || (isZh2Id && item.chunks.isNotEmpty)) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
             Wrap(
-              spacing: 14,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 0,
               children: [
                 if (item.hints.isNotEmpty)
-                  GestureDetector(
+                  StudioTapPill(
+                    icon: _showHints
+                        ? Icons.visibility_off_outlined
+                        : Icons.lightbulb_outline_rounded,
+                    label: _showHints ? '收起提示词' : '核心词提示',
+                    active: _showHints,
                     onTap: () => setState(() => _showHints = !_showHints),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _showHints
-                              ? Icons.visibility_off_outlined
-                              : Icons.lightbulb_outline_rounded,
-                          size: 15,
-                          color: k.deep,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _showHints ? '收起提示词' : '核心词提示（点词查义）',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: k.deep),
-                        ),
-                      ],
-                    ),
                   ),
                 if (isZh2Id && item.chunks.isNotEmpty)
-                  GestureDetector(
-                    key: const ValueKey('tr-toggle-chunks'),
+                  StudioTapPill(
+                    tapKey: const ValueKey('tr-toggle-chunks'),
+                    icon: _showChunks
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.extension_outlined,
+                    label: _showChunks ? '收起词块' : '词块脚手架',
+                    active: _showChunks,
                     onTap: () => setState(() => _showChunks = !_showChunks),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _showChunks
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.extension_outlined,
-                          size: 15,
-                          color: k.deep,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _showChunks ? '收起词块脚手架' : '词块脚手架（点选拼句）',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: k.deep),
-                        ),
-                      ],
-                    ),
                   ),
               ],
             ),
             if (_showHints && item.hints.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -1960,7 +2035,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                       ),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: k.bg,
                           borderRadius: BorderRadius.circular(8),
@@ -1979,33 +2054,36 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
               ),
             ],
             if (_showChunks && isZh2Id && item.chunks.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Row(
                 children: [
-                  Text(
-                    '已乱序打散，请按正确语序点选拼句',
-                    style: TextStyle(fontSize: 11, color: k.t3),
+                  Expanded(
+                    child: Text(
+                      '已乱序打散，点选拼句',
+                      style: TextStyle(fontSize: 11.5, color: k.t3),
+                    ),
                   ),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () => _trCtl.clear(),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () => _trCtl.clear(),
                     child: Text('清空',
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: k.deep)),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 children: [
                   for (final chunk in shuffledChunksFor(item))
                     ActionChip(
-                      label: Text(chunk, style: const TextStyle(fontSize: 12)),
-                      visualDensity: VisualDensity.compact,
+                      label: Text(chunk, style: const TextStyle(fontSize: 12.5)),
                       onPressed: () {
                         final cur = _trCtl.text.trimRight();
                         _trCtl.text = cur.isEmpty ? chunk : '$cur $chunk';
@@ -2029,6 +2107,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     TranslateDirection dir,
   ) {
     final isZh2Id = dir == TranslateDirection.zh2id;
+    final showDesktopHint = MediaQuery.sizeOf(context).width >= 720;
     void submitDefault() {
       if (_trSource != TranslateSource.custom && item != null) {
         _checkOffline(item, dir);
@@ -2044,13 +2123,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
         const SingleActivator(LogicalKeyboardKey.enter, meta: true):
             submitDefault,
       },
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: k.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: k.line, width: 0.7),
-        ),
+      child: StudioCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2064,10 +2137,11 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                       color: k.text),
                 ),
                 const Spacer(),
-                Text(
-                  'Ctrl+Enter 提交',
-                  style: TextStyle(fontSize: 11, color: k.t3),
-                ),
+                if (showDesktopHint)
+                  Text(
+                    'Ctrl+Enter 提交',
+                    style: TextStyle(fontSize: 11, color: k.t3),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -2076,7 +2150,8 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
               controller: _trCtl,
               minLines: 2,
               maxLines: 5,
-              onTapOutside: (_) {},
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
               style: TextStyle(fontSize: 14.5, color: k.text, height: 1.45),
               decoration: InputDecoration(
                 hintText: isZh2Id
@@ -2094,58 +2169,6 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                   borderSide: BorderSide(color: k.border, width: 0.6),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (_trSource != TranslateSource.custom && item != null) ...[
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: FilledButton.icon(
-                        key: const ValueKey('tr-check-offline'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: k.brand,
-                          foregroundColor: k.onbrand,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: () => _checkOffline(item, dir),
-                        icon: const Icon(Icons.fact_check_outlined, size: 18),
-                        label: const Text('核对参考译文',
-                            style: TextStyle(
-                                fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: SizedBox(
-                    height: 44,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('tr-check-ai'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: k.deep,
-                        side: BorderSide(color: k.deep.withValues(alpha: 0.45)),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed:
-                          _trSubmitting ? null : () => _checkWithAi(item, dir),
-                      icon: _trSubmitting
-                          ? const SizedBox(
-                              width: 15,
-                              height: 15,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.auto_awesome_rounded, size: 17),
-                      label: Text(_trSubmitting ? '批改中…' : 'AI 深度批改',
-                          style: const TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
         ),
@@ -2523,39 +2546,6 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _markTranslation(item, dir,
-                      mastered: false,
-                      totalCount: totalCount,
-                      score: scoreInt),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kRatingForget,
-                    side: BorderSide(
-                        color: kRatingForget.withValues(alpha: 0.45)),
-                  ),
-                  child: const Text('记入错题 · 下一题'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _markTranslation(item, dir,
-                      mastered: true,
-                      totalCount: totalCount,
-                      score: scoreInt),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: k.brand,
-                    foregroundColor: k.onbrand,
-                  ),
-                  child: const Text('已掌握 · 下一题'),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -2732,7 +2722,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
               ),
             ),
           ],
-          if (item != null) ...[
+          if (item != null && _trOffline == null) ...[
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
@@ -2742,41 +2732,6 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
                 icon: const Icon(Icons.replay_rounded, size: 17),
                 label: const Text('遮盖参考 · 再默写巩固'),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _markTranslation(item, dir,
-                        mastered: false,
-                        totalCount: totalCount,
-                        score: res.score,
-                        isAi: true),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: kRatingForget,
-                      side: BorderSide(
-                          color: kRatingForget.withValues(alpha: 0.45)),
-                    ),
-                    child: const Text('记入错题 · 下一题'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => _markTranslation(item, dir,
-                        mastered: true,
-                        totalCount: totalCount,
-                        score: res.score,
-                        isAi: true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: k.brand,
-                      foregroundColor: k.onbrand,
-                    ),
-                    child: const Text('已掌握 · 下一题'),
-                  ),
-                ),
-              ],
             ),
           ],
         ],

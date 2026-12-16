@@ -16,6 +16,7 @@ import '../theme/k_colors.dart';
 import '../typing_studio.dart';
 import '../widgets/k_polish.dart';
 import '../widgets/speak_button.dart';
+import '../widgets/studio_shell.dart';
 
 enum TypingSource { t1, t2, due, leeches, mistakes, favorites }
 
@@ -360,6 +361,37 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     }
   }
 
+  Future<void> _showSourceSheet(KColors k) async {
+    await showStudioBottomSheet<void>(
+      context: context,
+      title: '选择盲打词源',
+      subtitle: '支持分级核心词、待复习词、顽固词与近期错词',
+      builder: (ctx) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final src in TypingSource.values)
+            ChoiceChip(
+              key: ValueKey('typing-src-${src.name}'),
+              label: Text(src.label),
+              selected: _source == src,
+              showCheckmark: false,
+              selectedColor: k.tint,
+              labelStyle: TextStyle(
+                fontSize: 13,
+                fontWeight: _source == src ? FontWeight.w700 : FontWeight.w500,
+                color: _source == src ? k.deep : k.t2,
+              ),
+              onSelected: (_) {
+                Navigator.pop(ctx);
+                _loadSource(src);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
@@ -369,6 +401,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       backgroundColor: k.nBg,
       appBar: AppBar(
         title: const Text('Qwerty 听音盲打'),
+        titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           IconButton(
             tooltip: _autoPlay ? '关闭切词自动播音' : '开启切词自动播音',
@@ -385,31 +418,11 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       ),
       body: Column(
         children: [
-
           if (widget.initialCards == null)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-              child: Row(
-                children: [
-                  for (final src in TypingSource.values) ...[
-                    ChoiceChip(
-                      key: ValueKey('typing-src-${src.name}'),
-                      label: Text(src.label),
-                      selected: _source == src,
-                      showCheckmark: false,
-                      selectedColor: k.tint,
-                      labelStyle: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: _source == src ? FontWeight.w700 : FontWeight.w500,
-                        color: _source == src ? k.deep : k.t2,
-                      ),
-                      onSelected: (_) => _loadSource(src),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            StudioFilterBar(
+              filterLabel: '词源：${_source.label}',
+              isFiltered: _source != TypingSource.t1,
+              onOpenFilter: () => _showSourceSheet(k),
             ),
 
           if (_emptyHint != null && session != null && !session.finished)
@@ -465,22 +478,26 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     final target = session.targetWord;
     final wpm = session.wpm().round();
     final acc = session.accuracyPct.toStringAsFixed(0);
+    final kbOpen = StudioKeyboardScope.of(context);
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => _focusNode.requestFocus(),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, kbOpen ? 4 : 8, 16, kbOpen ? 10 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: kbOpen ? 6 : 10,
+              ),
               decoration: BoxDecoration(
                 color: k.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: k.line.withValues(alpha: 0.7), width: 0.7),
+                border:
+                    Border.all(color: k.line.withValues(alpha: 0.7), width: 0.7),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -494,7 +511,8 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                     scale: session.combo >= 3 ? 1.06 : 1.0,
                     duration: const Duration(milliseconds: 160),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: session.combo > 0 ? k.tint : k.bg,
                         borderRadius: BorderRadius.circular(999),
@@ -519,13 +537,18 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
               ),
             ),
 
-            const SizedBox(height: 18),
+            SizedBox(height: kbOpen ? 8 : 14),
 
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                kbOpen ? 12 : 18,
+                16,
+                kbOpen ? 10 : 16,
+              ),
               decoration: BoxDecoration(
                 color: k.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _wrongFlash
                       ? kRatingForget.withValues(alpha: 0.8)
@@ -614,7 +637,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 22),
+                  SizedBox(height: kbOpen ? 10 : 18),
 
                   SizedBox(
                     width: 240,
@@ -650,7 +673,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  SizedBox(height: kbOpen ? 6 : 12),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 4,
@@ -709,15 +732,15 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     final wpm = session.wpm().round();
     final acc = session.accuracyPct.toStringAsFixed(1);
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: k.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: k.line.withValues(alpha: 0.75), width: 0.7),
           ),
           child: Column(
