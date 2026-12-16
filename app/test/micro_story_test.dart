@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katamemo/fsrs_queue_tools.dart';
 import 'package:katamemo/micro_story.dart';
+import 'package:katamemo/models.dart';
 import 'package:katamemo/text_reader.dart';
+import 'package:katamemo/vocab_recycle.dart';
 
 void main() {
   group('FSRS 同根防干扰打散', () {
@@ -67,6 +69,38 @@ ${jsonEncode({
       final demo = buildOfflineDemoMicroStory();
       expect(demo.idText, contains('mengunjungi'));
       expect(demo.clozeBlanks.length, 3);
+
+      final recentPrompt = buildMicroStoryPrompt(
+        targetWords: const [(word: 'rencana', zh: '计划')],
+        sourceLabel: '近期刚刚新学与复习',
+      );
+      expect(recentPrompt, contains('近期刚刚新学与复习'));
+    });
+  });
+
+  group('跨模块词汇复现（RecentVocabMatcher）', () {
+    test('支持原形、词缀形态还原与停用词过滤', () {
+      final cards = [
+        WordCard(id: 'mengirim', word: 'mengirim', baseWord: 'kirim', zh: '寄'),
+        WordCard(id: 'rencana', word: 'rencana', zh: '计划'),
+        WordCard(id: 'yang', word: 'yang', zh: '的'),
+        WordCard(id: 'tidak', word: 'tidak', zh: '不'),
+      ];
+      final m = RecentVocabMatcher.fromCards(cards);
+      expect(m.isNotEmpty, isTrue);
+      // 停用词不误触发
+      expect(m.matchedWords('Saya tidak tahu orang yang datang.'), isEmpty);
+      // 原形与派生词均能跨形态命中
+      expect(
+        m.matchedWords('Paket itu sudah dikirim sesuai rencana kami.'),
+        containsAll(['mengirim', 'rencana']),
+      );
+      // maxHits 上限控制
+      expect(
+        m.matchedWords('Paket itu sudah dikirim sesuai rencana kami.',
+            maxHits: 1).length,
+        1,
+      );
     });
   });
 

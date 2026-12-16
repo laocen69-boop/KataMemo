@@ -13,6 +13,7 @@ import '../app_state.dart';
 import '../listening_studio.dart';
 import '../theme/k_colors.dart';
 import '../translation_studio.dart' show EydIssue, TranslationStage, kBipaStages, kBipaStagesFull;
+import '../vocab_recycle.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/tappable_text.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
@@ -37,6 +38,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
   int? _stageFilter; // null = 全部, 1..6 = BIPA 1..6
   bool _dueOnly = false;
   bool _wrongOnly = false;
+  bool _recentOnly = false;
+  RecentVocabMatcher _recentMatcher = RecentVocabMatcher.empty;
   int _index = 0;
   ListeningMode _mode = ListeningMode.comprehension;
   int? _selectedOption;
@@ -117,10 +120,16 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     final db = context.read<AppState>().db;
     final items = await loadListeningBank();
     final progRaw = await db.metaGet('listening_progress_v1');
+    var matcher = RecentVocabMatcher.empty;
+    try {
+      final recent = await db.recentStudiedCards(days: 7, limit: 80);
+      matcher = RecentVocabMatcher.fromCards(recent);
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _bank = items;
       _progress = ListeningProgress.fromJsonString(progRaw);
+      _recentMatcher = matcher;
       _loading = false;
     });
   }
@@ -140,6 +149,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
       list = list.where((e) => _progress.isDueReview(e.id, now)).toList();
     } else if (_wrongOnly) {
       list = list.where((e) => _progress.wrongIds.contains(e.id)).toList();
+    } else if (_recentOnly) {
+      list = list.where((e) => _recentMatcher.hasMatch(e.idText)).toList();
     } else if (_stageFilter != null) {
       list = list.where((e) => e.stage == _stageFilter).toList();
     }
@@ -347,6 +358,27 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
       appBar: AppBar(
         title: const Text('分级听力与听写工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
+        actions: [
+          if (_tab == 0 && _bank.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: k.tint,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '已掌握 ${_progress.doneIds.length}/${_bank.length}',
+                key: const ValueKey('ls-mastered-count'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: k.deep,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -391,11 +423,15 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     final dueCount = _progress.dueReviewCount(bankIds, now);
     final wrongCount =
         _progress.wrongIds.where(bankIds.contains).length;
+    final recentCount = _recentMatcher.isEmpty
+        ? 0
+        : _bank.where((e) => _recentMatcher.hasMatch(e.idText)).length;
     final list = _filteredItems();
     final safeIdx = list.isEmpty ? 0 : _index.clamp(0, list.length - 1);
     final item = list.isEmpty ? null : list[safeIdx];
 
-    final TranslationStage? activeStage = _stageFilter == null || _dueOnly || _wrongOnly
+    final TranslationStage? activeStage =
+        _stageFilter == null || _dueOnly || _wrongOnly || _recentOnly
         ? null
         : kBipaStages.firstWhere((s) => s.number == _stageFilter);
     final stageItems = activeStage == null
@@ -407,72 +443,85 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        Row(
-          children: [
-            Text(
-              '真人母语示范 · ${_bank.length} 题',
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w600, color: k.t2),
-            ),
-            const Spacer(),
-            Text(
-              '已掌握 ${_progress.doneIds.length}/${_bank.length}',
-              key: const ValueKey('ls-mastered-count'),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: k.deep,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            _chip(k, '全部', !_dueOnly && !_wrongOnly && _stageFilter == null, () {
-              setState(() {
-                _dueOnly = false;
-                _wrongOnly = false;
-                _stageFilter = null;
-                _index = 0;
-                _resetCurrentCard();
-              });
-            }),
-            for (final st in kBipaStages)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
               _chip(
-                k,
-                st.bipaCode,
-                !_dueOnly && !_wrongOnly && _stageFilter == st.number,
-                () {
-                  setState(() {
-                    _dueOnly = false;
+                  k,
+                  '全部',
+                  !_dueOnly && !_wrongOnly && !_recentOnly && _stageFilter == null,
+                  () {
+                setState(() {
+                  _dueOnly = false;
+                  _wrongOnly = false;
+                  _recentOnly = false;
+                  _stageFilter = null;
+                  _index = 0;
+                  _resetCurrentCard();
+                });
+              }),
+              const SizedBox(width: 6),
+              for (final st in kBipaStages) ...[
+                _chip(
+                  k,
+                  st.bipaCode,
+                  !_dueOnly &&
+                      !_wrongOnly &&
+                      !_recentOnly &&
+                      _stageFilter == st.number,
+                  () {
+                    setState(() {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _stageFilter = st.number;
+                      _index = 0;
+                      _resetCurrentCard();
+                    });
+                  },
+                ),
+                const SizedBox(width: 6),
+              ],
+              _chip(k, '待复习 ($dueCount)', _dueOnly, () {
+                setState(() {
+                  _dueOnly = !_dueOnly;
+                  if (_dueOnly) {
                     _wrongOnly = false;
-                    _stageFilter = st.number;
+                    _recentOnly = false;
+                  }
+                  _index = 0;
+                  _resetCurrentCard();
+                });
+              }),
+              const SizedBox(width: 6),
+              _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
+                setState(() {
+                  _wrongOnly = !_wrongOnly;
+                  if (_wrongOnly) {
+                    _dueOnly = false;
+                    _recentOnly = false;
+                  }
+                  _index = 0;
+                  _resetCurrentCard();
+                });
+              }),
+              if (recentCount > 0) ...[
+                const SizedBox(width: 6),
+                _chip(k, '含在学词 ($recentCount)', _recentOnly, () {
+                  setState(() {
+                    _recentOnly = !_recentOnly;
+                    if (_recentOnly) {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                    }
                     _index = 0;
                     _resetCurrentCard();
                   });
-                },
-              ),
-            _chip(k, '待复习 ($dueCount)', _dueOnly, () {
-              setState(() {
-                _dueOnly = !_dueOnly;
-                if (_dueOnly) _wrongOnly = false;
-                _index = 0;
-                _resetCurrentCard();
-              });
-            }),
-            _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
-              setState(() {
-                _wrongOnly = !_wrongOnly;
-                if (_wrongOnly) _dueOnly = false;
-                _index = 0;
-                _resetCurrentCard();
-              });
-            }),
-          ],
+                }),
+              ],
+            ],
+          ),
         ),
         if (activeStage != null) ...[
           const SizedBox(height: 8),
@@ -577,6 +626,11 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
       'male' => '男声',
       _ => '母语者',
     };
+    final matched = _recentMatcher.matchedWords(item.idText, maxHits: 2);
+    final canRevealMatched = _showTranscript ||
+        _selectedOption != null ||
+        _clozeResult != null ||
+        _dictationReport != null;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -588,6 +642,22 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (matched.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                canRevealMatched
+                    ? '复现近期在学词：${matched.join('、')}'
+                    : '含 ${matched.length} 个近期在学词（作答后揭晓）',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.deep,
+                ),
+              ),
+            ),
           Row(
             children: [
               Container(
@@ -661,46 +731,62 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: k.brand,
                   foregroundColor: k.onbrand,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () => _togglePlay(item),
-                icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow,
-                    size: 20),
-                label: Text(_isPlaying ? '暂停' : '播放录音'),
+                icon: Icon(
+                  _isPlaying ? Icons.stop_outlined : Icons.volume_up_outlined,
+                  size: 18,
+                ),
+                label: Text(
+                  _isPlaying ? '暂停' : '播放录音',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: k.text,
                   side: BorderSide(color: k.border),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () => _replay(item),
-                icon: const Icon(Icons.replay, size: 17),
-                label: const Text('重听'),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('重听', style: TextStyle(fontSize: 13)),
               ),
               const Spacer(),
-              ActionChip(
+              _chip(
+                k,
+                '${_speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}×',
+                _speed != 1.0,
+                _toggleSpeed,
                 key: const ValueKey('ls-speed-btn'),
-                label: Text('${_speed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')}×'),
-                onPressed: _toggleSpeed,
               ),
               const SizedBox(width: 6),
-              IconButton(
-                tooltip: _looping ? '关闭单句循环' : '开启单句循环',
-                onPressed: _toggleLoop,
-                icon: Icon(
-                  Icons.repeat_one,
-                  color: _looping ? k.brand : k.t3,
-                ),
+              _chip(
+                k,
+                '循环',
+                _looping,
+                _toggleLoop,
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             '出处：${item.attribution}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10.5, color: k.t3),
           ),
         ],
@@ -709,83 +795,30 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
   }
 
   Widget _buildModeSelector(KColors k) {
-    return Row(
-      children: [
-        Expanded(
-          child: _modeBtn(
-            k,
-            key: const ValueKey('ls-mode-comprehension'),
-            label: '盲听选义',
-            active: _mode == ListeningMode.comprehension,
-            onTap: () => setState(() {
-              _mode = ListeningMode.comprehension;
-              _selectedOption = null;
-            }),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _modeBtn(
-            k,
-            key: const ValueKey('ls-mode-cloze'),
-            label: '听写填空',
-            active: _mode == ListeningMode.cloze,
-            onTap: () => setState(() {
-              _mode = ListeningMode.cloze;
-              _clozeResult = null;
-              _inputCtl.clear();
-            }),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _modeBtn(
-            k,
-            key: const ValueKey('ls-mode-dictation'),
-            label: '全句听写',
-            active: _mode == ListeningMode.dictation,
-            onTap: () => setState(() {
-              _mode = ListeningMode.dictation;
-              _dictationReport = null;
-              _inputCtl.clear();
-            }),
-          ),
-        ),
+    return SegmentedPillBar(
+      compact: true,
+      padding: EdgeInsets.zero,
+      labels: const ['盲听选义', '听写填空', '全句听写'],
+      activeIndex: _mode.index,
+      itemKeys: const [
+        ValueKey('ls-mode-comprehension'),
+        ValueKey('ls-mode-cloze'),
+        ValueKey('ls-mode-dictation'),
       ],
-    );
-  }
-
-  Widget _modeBtn(
-    KColors k, {
-    required Key key,
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      key: key,
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: active ? k.tint : k.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: active ? k.brand : k.border,
-            width: active ? 1.1 : 0.6,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? k.deep : k.t2,
-          ),
-        ),
-      ),
+      onChanged: (i) {
+        setState(() {
+          _mode = ListeningMode.values[i];
+          if (_mode == ListeningMode.comprehension) {
+            _selectedOption = null;
+          } else if (_mode == ListeningMode.cloze) {
+            _clozeResult = null;
+            _inputCtl.clear();
+          } else {
+            _dictationReport = null;
+            _inputCtl.clear();
+          }
+        });
+      },
     );
   }
 
@@ -819,8 +852,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                   border = k.brand;
                   bg = k.tint;
                 } else if (isChosen) {
-                  border = const Color(0xFFD93025);
-                  bg = const Color(0xFFFDECEA);
+                  border = k.danger;
+                  bg = k.danger.withValues(alpha: 0.12);
                 }
               }
               return InkWell(
@@ -856,8 +889,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                       if (answered && isRight)
                         Icon(Icons.check_circle, size: 18, color: k.brand),
                       if (answered && isChosen && !isRight)
-                        const Icon(Icons.cancel,
-                            size: 18, color: Color(0xFFD93025)),
+                        Icon(Icons.cancel, size: 18, color: k.danger),
                     ],
                   ),
                 ),
@@ -1045,7 +1077,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: switch (seg.type) {
-                        'del' => const Color(0xFFFDECEA),
+                        'del' => k.danger.withValues(alpha: 0.12),
                         'add' => k.tint,
                         _ => Colors.transparent,
                       },
@@ -1059,7 +1091,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                             ? TextDecoration.lineThrough
                             : null,
                         color: switch (seg.type) {
-                          'del' => const Color(0xFFB3261E),
+                          'del' => k.danger,
                           'add' => k.deep,
                           _ => k.text,
                         },
@@ -1073,17 +1105,16 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEA),
+                  color: k.danger.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: const Color(0xFFD93025).withValues(alpha: 0.45)),
+                  border: Border.all(color: k.danger.withValues(alpha: 0.45)),
                 ),
-                child: const Text(
+                child: Text(
                   '⚠ 检测到漏听或误写否定词（如 tidak / bukan / belum / jangan），语义与原句相反，得分已封顶。',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFB3261E)),
+                      color: k.danger),
                 ),
               ),
             ],
@@ -1126,25 +1157,25 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E1),
+        color: k.gWarnBg,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE6A23C).withValues(alpha: 0.5)),
+        border: Border.all(color: k.gWarn.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'EYD V 拼写体检提示：',
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF8C5300)),
+                color: k.gWarn),
           ),
           const SizedBox(height: 4),
           for (final e in issues)
             Text(
               '• [${e.rule}] ${e.matched} → ${e.suggestion}（${e.explanation}）',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF5D3A00)),
+              style: TextStyle(fontSize: 12, color: k.text),
             ),
         ],
       ),
@@ -1346,8 +1377,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
               if (_freeError != null) ...[
                 const SizedBox(height: 8),
                 Text(_freeError!,
-                    style: const TextStyle(
-                        fontSize: 12.5, color: Color(0xFFB3261E))),
+                    style: TextStyle(fontSize: 12.5, color: k.danger)),
               ],
             ],
           ),
@@ -1441,7 +1471,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                                 : (oi == q.correctIndex
                                     ? k.tint
                                     : (chosen == oi
-                                        ? const Color(0xFFFDECEA)
+                                        ? k.danger.withValues(alpha: 0.12)
                                         : k.surface)),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
@@ -1495,19 +1525,35 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     );
   }
 
-  Widget _chip(KColors k, String label, bool active, VoidCallback onTap) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: active,
-      onSelected: (_) => onTap(),
-      selectedColor: k.tint,
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-        color: active ? k.deep : k.t2,
+  Widget _chip(
+    KColors k,
+    String label,
+    bool active,
+    VoidCallback onTap, {
+    Key? key,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? k.tint : k.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? k.brand : k.border,
+            width: active ? 1.0 : 0.6,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? k.deep : k.t2,
+          ),
+        ),
       ),
-      side: BorderSide(color: active ? k.brand : k.border, width: 0.7),
-      visualDensity: VisualDensity.compact,
     );
   }
 }

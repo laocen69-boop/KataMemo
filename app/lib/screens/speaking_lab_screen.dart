@@ -18,6 +18,7 @@ import '../platform/web_speech.dart';
 import '../speaking_studio.dart';
 import '../theme/k_colors.dart';
 import '../translation_studio.dart' show TranslationStage, kBipaStagesFull;
+import '../vocab_recycle.dart';
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/tappable_text.dart';
@@ -39,6 +40,9 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   int? _stageFilter;
   bool _dueOnly = false;
   bool _wrongOnly = false;
+  bool _recentOnly = false;
+  bool _pragmaticOnly = false;
+  RecentVocabMatcher _recentMatcher = RecentVocabMatcher.empty;
   int _index = 0;
   bool _showRef = true;
   bool _asrBusy = false;
@@ -71,8 +75,16 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   Future<void> _loadProgress() async {
     final db = context.read<AppState>().db;
     final raw = await db.metaGet('speaking_progress_v1');
+    var matcher = RecentVocabMatcher.empty;
+    try {
+      final recent = await db.recentStudiedCards(days: 7, limit: 80);
+      matcher = RecentVocabMatcher.fromCards(recent);
+    } catch (_) {}
     if (!mounted) return;
-    setState(() => _progress = SpeakingProgress.fromJsonString(raw));
+    setState(() {
+      _progress = SpeakingProgress.fromJsonString(raw);
+      _recentMatcher = matcher;
+    });
   }
 
   Future<void> _saveProgress(SpeakingProgress next) async {
@@ -83,17 +95,33 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
         .metaSet('speaking_progress_v1', next.toJsonString());
   }
 
+  List<SpeakingDrillItem> _allDrills() =>
+      const [...kSpeakingDrills, ...kPragmaticSpeakingDrills];
+
   List<SpeakingDrillItem> _filtered() {
     final now = DateTime.now().millisecondsSinceEpoch;
-    var list = kSpeakingDrills;
-    if (_dueOnly) {
-      list = list.where((e) => _progress.isDueReview(e.id, now)).toList();
-    } else if (_wrongOnly) {
-      list = list.where((e) => _progress.wrongIds.contains(e.id)).toList();
-    } else if (_stageFilter != null) {
-      list = list.where((e) => e.stage == _stageFilter).toList();
+    if (_pragmaticOnly) {
+      return kPragmaticSpeakingDrills;
     }
-    return list;
+    if (_dueOnly) {
+      return _allDrills()
+          .where((e) => _progress.isDueReview(e.id, now))
+          .toList();
+    }
+    if (_wrongOnly) {
+      return _allDrills()
+          .where((e) => _progress.wrongIds.contains(e.id))
+          .toList();
+    }
+    if (_recentOnly) {
+      return _allDrills()
+          .where((e) => _recentMatcher.hasMatch(e.idModel))
+          .toList();
+    }
+    if (_stageFilter != null) {
+      return kSpeakingDrills.where((e) => e.stage == _stageFilter).toList();
+    }
+    return kSpeakingDrills;
   }
 
   void _resetCard() {
@@ -310,15 +338,19 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
 
   Widget _buildDrillTab(KColors k) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final drillIds = kSpeakingDrills.map((e) => e.id).toSet();
+    final allDrills = _allDrills();
+    final drillIds = allDrills.map((e) => e.id).toSet();
     final dueCount = _progress.dueReviewCount(drillIds, now);
     final wrongCount = _progress.wrongIds.where(drillIds.contains).length;
+    final recentCount = _recentMatcher.isEmpty
+        ? 0
+        : allDrills.where((e) => _recentMatcher.hasMatch(e.idModel)).length;
     final list = _filtered();
     final safeIdx = list.isEmpty ? 0 : _index.clamp(0, list.length - 1);
     final item = list.isEmpty ? null : list[safeIdx];
 
     final TranslationStage? activeStage =
-        _stageFilter == null || _dueOnly || _wrongOnly
+        _stageFilter == null || _dueOnly || _wrongOnly || _recentOnly || _pragmaticOnly
             ? null
             : kBipaStagesFull.firstWhere((s) => s.number == _stageFilter);
     final stageItems = activeStage == null
@@ -332,12 +364,16 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
       children: [
         Row(
           children: [
-            Text(
-              'BIPA 1–7 情景口语 · ${kSpeakingDrills.length} 句',
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w600, color: k.t2),
+            Expanded(
+              child: Text(
+                'BIPA 1–7 情景口语 · ${kSpeakingDrills.length} 句',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600, color: k.t2),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Text(
               '已掌握 ${_progress.doneIds.length}/${kSpeakingDrills.length}',
               key: const ValueKey('sp-mastered-count'),
@@ -351,51 +387,114 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            _chip(k, '全部', !_dueOnly && !_wrongOnly && _stageFilter == null, () {
-              setState(() {
-                _dueOnly = false;
-                _wrongOnly = false;
-                _stageFilter = null;
-                _index = 0;
-                _resetCard();
-              });
-            }),
-            for (final st in kBipaStagesFull)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _chip(
+                  k,
+                  '全部',
+                  !_dueOnly &&
+                      !_wrongOnly &&
+                      !_recentOnly &&
+                      !_pragmaticOnly &&
+                      _stageFilter == null,
+                  () {
+                setState(() {
+                  _dueOnly = false;
+                  _wrongOnly = false;
+                  _recentOnly = false;
+                  _pragmaticOnly = false;
+                  _stageFilter = null;
+                  _index = 0;
+                  _resetCard();
+                });
+              }),
+              const SizedBox(width: 6),
               _chip(
                 k,
-                st.bipaCode,
-                !_dueOnly && !_wrongOnly && _stageFilter == st.number,
+                '真实语用 (${kPragmaticSpeakingDrills.length})',
+                _pragmaticOnly,
                 () {
                   setState(() {
-                    _dueOnly = false;
-                    _wrongOnly = false;
-                    _stageFilter = st.number;
+                    _pragmaticOnly = !_pragmaticOnly;
+                    if (_pragmaticOnly) {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _stageFilter = null;
+                    }
                     _index = 0;
                     _resetCard();
                   });
                 },
               ),
-            _chip(k, '待复习 ($dueCount)', _dueOnly, () {
-              setState(() {
-                _dueOnly = !_dueOnly;
-                if (_dueOnly) _wrongOnly = false;
-                _index = 0;
-                _resetCard();
-              });
-            }),
-            _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
-              setState(() {
-                _wrongOnly = !_wrongOnly;
-                if (_wrongOnly) _dueOnly = false;
-                _index = 0;
-                _resetCard();
-              });
-            }),
-          ],
+              const SizedBox(width: 6),
+              for (final st in kBipaStagesFull) ...[
+                _chip(
+                  k,
+                  st.bipaCode,
+                  !_dueOnly &&
+                      !_wrongOnly &&
+                      !_recentOnly &&
+                      !_pragmaticOnly &&
+                      _stageFilter == st.number,
+                  () {
+                    setState(() {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _recentOnly = false;
+                      _pragmaticOnly = false;
+                      _stageFilter = st.number;
+                      _index = 0;
+                      _resetCard();
+                    });
+                  },
+                ),
+                const SizedBox(width: 6),
+              ],
+              _chip(k, '待复习 ($dueCount)', _dueOnly, () {
+                setState(() {
+                  _dueOnly = !_dueOnly;
+                  if (_dueOnly) {
+                    _wrongOnly = false;
+                    _recentOnly = false;
+                    _pragmaticOnly = false;
+                  }
+                  _index = 0;
+                  _resetCard();
+                });
+              }),
+              const SizedBox(width: 6),
+              _chip(k, '错题本 ($wrongCount)', _wrongOnly, () {
+                setState(() {
+                  _wrongOnly = !_wrongOnly;
+                  if (_wrongOnly) {
+                    _dueOnly = false;
+                    _recentOnly = false;
+                    _pragmaticOnly = false;
+                  }
+                  _index = 0;
+                  _resetCard();
+                });
+              }),
+              if (recentCount > 0) ...[
+                const SizedBox(width: 6),
+                _chip(k, '含在学词 ($recentCount)', _recentOnly, () {
+                  setState(() {
+                    _recentOnly = !_recentOnly;
+                    if (_recentOnly) {
+                      _dueOnly = false;
+                      _wrongOnly = false;
+                      _pragmaticOnly = false;
+                    }
+                    _index = 0;
+                    _resetCard();
+                  });
+                }),
+              ],
+            ],
+          ),
         ),
         if (activeStage != null) ...[
           const SizedBox(height: 8),
@@ -460,6 +559,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
       'formal' => '正式规范',
       _ => '通用交际',
     };
+    final matched = _recentMatcher.matchedWords(item.idModel, maxHits: 2);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -471,6 +571,22 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (matched.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                _showRef
+                    ? '复现近期在学词：${matched.join('、')}'
+                    : '含 ${matched.length} 个近期在学词',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.deep,
+                ),
+              ),
+            ),
           Row(
             children: [
               Flexible(
@@ -579,6 +695,23 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
               const SizedBox(height: 4),
               Text('地道替换：${item.idAlt}',
                   style: TextStyle(fontSize: 12.5, color: k.t2)),
+            ],
+            if (item.idBaku.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: k.bg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: k.border, width: 0.6),
+                ),
+                child: Text(
+                  '标准书面（baku）对照：${item.idBaku}',
+                  style: TextStyle(fontSize: 12.5, color: k.t2, height: 1.45),
+                ),
+              ),
             ],
             const SizedBox(height: 8),
             Container(
@@ -902,18 +1035,27 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   }
 
   Widget _chip(KColors k, String label, bool active, VoidCallback onTap) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: active,
-      onSelected: (_) => onTap(),
-      selectedColor: k.tint,
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-        color: active ? k.deep : k.t2,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? k.tint : k.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? k.brand : k.border,
+            width: active ? 1.0 : 0.6,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? k.deep : k.t2,
+          ),
+        ),
       ),
-      side: BorderSide(color: active ? k.brand : k.border, width: 0.7),
-      visualDensity: VisualDensity.compact,
     );
   }
 }

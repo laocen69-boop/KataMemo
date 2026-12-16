@@ -12,12 +12,20 @@ import '../app_state.dart';
 import '../micro_story.dart';
 import '../models.dart';
 import '../theme/k_colors.dart';
+import '../widgets/segmented_pill_bar.dart';
 import '../widgets/tappable_text.dart';
 import 'ai_settings_screen.dart' show openAiSettings;
 import 'word_detail_screen.dart';
 
+enum MicroStorySource { hard, recent }
+
 class MicroStoryScreen extends StatefulWidget {
-  const MicroStoryScreen({super.key});
+  final MicroStorySource initialSource;
+
+  const MicroStoryScreen({
+    super.key,
+    this.initialSource = MicroStorySource.hard,
+  });
 
   @override
   State<MicroStoryScreen> createState() => _MicroStoryScreenState();
@@ -28,7 +36,9 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
   final List<TextEditingController> _blankCtls = [];
   final Map<int, bool?> _blankOk = {};
 
+  late MicroStorySource _source;
   List<WordCard> _hardCards = const [];
+  List<WordCard> _recentCards = const [];
   MicroStoryResult _story = buildOfflineDemoMicroStory();
   bool _loadingWords = true;
   bool _generating = false;
@@ -40,8 +50,9 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
   @override
   void initState() {
     super.initState();
+    _source = widget.initialSource;
     _aiTts.addListener(_onTts);
-    unawaited(_loadHardWords());
+    unawaited(_loadWords());
   }
 
   void _onTts() {
@@ -70,32 +81,47 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     _blankOk.clear();
   }
 
-  Future<void> _loadHardWords() async {
+  List<WordCard> get _activeCards =>
+      _source == MicroStorySource.recent ? _recentCards : _hardCards;
+
+  Future<void> _loadWords() async {
     final db = context.read<AppState>().db;
     final leeches = await db.leechCards(minLapses: 1, limit: 7);
     final ids = <String>{for (final c in leeches) c.id};
-    final out = <WordCard>[...leeches];
-    if (out.length < 7) {
-      final recent = await db.recentMistakeCards(limit: 7);
-      for (final c in recent) {
+    final hardOut = <WordCard>[...leeches];
+    if (hardOut.length < 7) {
+      final recentMistakes = await db.recentMistakeCards(limit: 7);
+      for (final c in recentMistakes) {
         if (ids.add(c.id)) {
-          out.add(c);
-          if (out.length >= 7) break;
+          hardOut.add(c);
+          if (hardOut.length >= 7) break;
         }
       }
     }
+    final studiedRaw = await db.recentStudiedCards(days: 7, limit: 20);
+    final recentOut = <WordCard>[];
+    for (final c in studiedRaw) {
+      if (c.word.contains(' ')) continue;
+      recentOut.add(c);
+      if (recentOut.length >= 7) break;
+    }
+    if (recentOut.isEmpty) {
+      recentOut.addAll(studiedRaw.take(7));
+    }
     if (!mounted) return;
     setState(() {
-      _hardCards = out;
+      _hardCards = hardOut;
+      _recentCards = recentOut;
       _loadingWords = false;
       _resetBlankControllers(_story.clozeBlanks.length);
     });
   }
 
   List<({String word, String zh})> _targetPairs() {
-    if (_hardCards.isNotEmpty) {
+    final cards = _activeCards;
+    if (cards.isNotEmpty) {
       return [
-        for (final c in _hardCards) (word: c.word, zh: c.zh ?? ''),
+        for (final c in cards) (word: c.word, zh: c.zh ?? ''),
       ];
     }
     return const [
@@ -120,6 +146,9 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     final prompt = buildMicroStoryPrompt(
       targetWords: pairs,
       learnerWeakSpots: weakSpots,
+      sourceLabel: _source == MicroStorySource.recent
+          ? '近期刚刚新学与复习'
+          : '最容易遗忘',
     );
 
     final rid = ++_reqId;
@@ -202,12 +231,13 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     final k = context.k;
     final app = context.watch<AppState>();
     final activeTts = _aiTts.isActive('micro-story');
+    final activeCards = _activeCards;
     final pairs = _targetPairs();
 
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('难词微情景串烧'),
+        title: const Text('微情景串烧'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -222,19 +252,45 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                SegmentedPillBar(
+                  compact: true,
+                  padding: EdgeInsets.zero,
+                  labels: [
+                    '顽固难词 (${_hardCards.length})',
+                    '近期在学词 (${_recentCards.length})',
+                  ],
+                  activeIndex: _source == MicroStorySource.hard ? 0 : 1,
+                  itemKeys: const [
+                    ValueKey('ms-src-hard'),
+                    ValueKey('ms-src-recent'),
+                  ],
+                  onChanged: (i) {
+                    setState(() {
+                      _source = i == 0
+                          ? MicroStorySource.hard
+                          : MicroStorySource.recent;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
-                    Text(
-                      _hardCards.isNotEmpty
-                          ? '我的 FSRS 顽固词（${_hardCards.length} 词）'
-                          : '示例核心词（背词出现遗忘后自动替换）',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: k.text,
+                    Expanded(
+                      child: Text(
+                        activeCards.isNotEmpty
+                            ? (_source == MicroStorySource.recent
+                                ? '近期在学词（${activeCards.length} 词，跨语境复现）'
+                                : '我的 FSRS 顽固词（${activeCards.length} 词）')
+                            : (_source == MicroStorySource.recent
+                                ? '示例核心词（背词后自动拉取近期新学与复习词）'
+                                : '示例核心词（背词出现遗忘后自动替换）'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: k.text,
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     if (_loadingWords)
                       const SizedBox(
                         width: 14,
@@ -248,8 +304,8 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    if (_hardCards.isNotEmpty)
-                      for (final c in _hardCards)
+                    if (activeCards.isNotEmpty)
+                      for (final c in activeCards)
                         ActionChip(
                           label: Text(c.word),
                           onPressed: () => Navigator.push(

@@ -10,13 +10,14 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../ai_chat.dart' show AiMessage, aiChatStream;
-import '../ai_skill.dart' show kIndoTutorSkill;
+import '../ai_polish_rag.dart';
 import '../app_state.dart';
 import '../audio.dart';
 import '../models.dart';
 import '../ratings.dart' show kRatingForget, kRatingKnow;
 import '../theme/k_colors.dart';
 import '../translation_studio.dart';
+import '../vocab_recycle.dart';
 import '../widgets/ai_markdown.dart';
 import '../widgets/k_polish.dart';
 import '../widgets/segmented_pill_bar.dart';
@@ -130,6 +131,9 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
   int? _trStageFilter; // null = 全部，1..6 = SKL BIPA 1..6
   bool _trDueOnly = false;
   bool _trWrongOnly = false;
+  bool _trRecentOnly = false;
+  bool _trVoiceOnly = false;
+  RecentVocabMatcher _recentMatcher = RecentVocabMatcher.empty;
   bool _retrievalMode = false;
   int _trIndex = 0;
   bool _showHints = false;
@@ -180,6 +184,10 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
       }
       final progRaw = await db.metaGet('translation_progress_v1');
       _trProgress = TranslationProgress.fromJsonString(progRaw);
+      try {
+        final recent = await db.recentStudiedCards(days: 7, limit: 80);
+        _recentMatcher = RecentVocabMatcher.fromCards(recent);
+      } catch (_) {}
 
       // 真实 SRS 已掌握词库查询，不再拿错题/到期词冒充已学词
       final srsIds = await db.learnedWordIds();
@@ -249,8 +257,16 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     });
 
     final targetWords = _targets.map((c) => '${c.word}(${c.zhClean ?? ''})').join('、');
+    final refCtx = buildLocalPolishContext(
+      queryText: text,
+      extraSignals: const ['造句', '词缀', '语态'],
+      maxChars: 800,
+    );
+    final refBlock = refCtx.isEmpty
+        ? ''
+        : '\n【内置印尼语参考规范（请对照把关，勿提书名）】\n$refCtx\n';
     final prompt = '''请批改下面这句中文母语者写的印尼语造句。
-目标参考词：$targetWords
+目标参考词：$targetWords$refBlock
 用户原句：$text
 
 请严格只返回一个 JSON 对象（不要加多余开场白），格式如下：
@@ -270,7 +286,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     try {
       await for (final chunk in aiChatStream(
         config: app.aiConfig,
-        system: '$kIndoTutorSkill\n\n当要求输出 JSON 时，只返回合法 JSON。',
+        system: kSentencePolishSystemPrompt,
         history: [AiMessage('user', prompt)],
       )) {
         if (!mounted) return;
@@ -766,14 +782,21 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     if (_trSource == TranslateSource.custom) {
       return const [];
     }
+    if (_trVoiceOnly) {
+      return kVoiceFocusDrills;
+    }
     final wrongSet = _trProgress.wrongFor(d);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final basePool = (_trWrongOnly || _trDueOnly || _trRecentOnly)
+        ? const [...kCuratedTranslations, ...kVoiceFocusDrills]
+        : kCuratedTranslations;
     final filtered = [
-      for (final item in kCuratedTranslations)
+      for (final item in basePool)
         if ((_trStageFilter == null ||
                 stageNumberOfItem(item) == _trStageFilter) &&
             (!_trWrongOnly || wrongSet.contains(item.id)) &&
-            (!_trDueOnly || _trProgress.isDueReview(d, item.id, nowMs)))
+            (!_trDueOnly || _trProgress.isDueReview(d, item.id, nowMs)) &&
+            (!_trRecentOnly || _recentMatcher.hasMatch(item.idFormal)))
           item,
     ];
     if ((_trWrongOnly || _trDueOnly) && filtered.length > 1) {
@@ -1037,9 +1060,18 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
       }
     }
 
+    final trRefCtx = buildLocalPolishContext(
+      queryText: dir == TranslateDirection.zh2id ? userText : srcText,
+      extraSignals: [dirLabel, regLabel, '语态', '标准词'],
+      maxChars: 800,
+    );
+    final trRefBlock = trRefCtx.isEmpty
+        ? ''
+        : '\n【内置印尼语参考规范（请对照把关，勿提书名）】\n$trRefCtx\n';
+
     final prompt = '''请作为资深印尼语教学老师与 MQM 翻译评审，批改中文母语者的 $dirLabel 练习。
 目标语域：$regLabel
-原句：$srcText$refHint$localEydHint
+原句：$srcText$refHint$localEydHint$trRefBlock
 学生译文：$userText
 
 请严格只返回一个 JSON 对象（不要多余开场白），格式如下：
@@ -1075,7 +1107,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     try {
       await for (final chunk in aiChatStream(
         config: app.aiConfig,
-        system: '$kIndoTutorSkill\n\n当要求输出 JSON 时，只返回合法 JSON。',
+        system: kSentencePolishSystemPrompt,
         history: [AiMessage('user', prompt)],
       )) {
         if (!mounted) return;
@@ -1274,72 +1306,148 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
         ),
         if (_trSource == TranslateSource.curated) ...[
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _filterChip(
-                  k,
-                  '全部',
-                  !_trWrongOnly && !_trDueOnly && _trStageFilter == null, () {
-                _saveDraftForCurrent();
-                setState(() {
-                  _trWrongOnly = false;
-                  _trDueOnly = false;
-                  _trStageFilter = null;
-                  _trIndex = 0;
-                  _clearTrResult();
-                  _restoreDraftForCurrent();
-                });
-              }),
-              for (final st in kBipaStages)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
                 _filterChip(
                     k,
-                    st.bipaCode,
+                    '全部',
                     !_trWrongOnly &&
                         !_trDueOnly &&
-                        _trStageFilter == st.number, () {
+                        !_trRecentOnly &&
+                        !_trVoiceOnly &&
+                        _trStageFilter == null, () {
                   _saveDraftForCurrent();
                   setState(() {
                     _trWrongOnly = false;
                     _trDueOnly = false;
-                    _trStageFilter = st.number;
+                    _trRecentOnly = false;
+                    _trVoiceOnly = false;
+                    _trStageFilter = null;
                     _trIndex = 0;
                     _clearTrResult();
                     _restoreDraftForCurrent();
                   });
                 }),
-              _filterChip(
-                k,
-                '待复习 ($dueCount)',
-                _trDueOnly,
-                () {
-                  _saveDraftForCurrent();
-                  setState(() {
-                    _trDueOnly = !_trDueOnly;
-                    if (_trDueOnly) _trWrongOnly = false;
-                    _trIndex = 0;
-                    _clearTrResult();
-                    _restoreDraftForCurrent();
-                  });
-                },
-              ),
-              _filterChip(
-                k,
-                '错题本 ($wrongCount)',
-                _trWrongOnly,
-                () {
-                  _saveDraftForCurrent();
-                  setState(() {
-                    _trWrongOnly = !_trWrongOnly;
-                    if (_trWrongOnly) _trDueOnly = false;
-                    _trIndex = 0;
-                    _clearTrResult();
-                    _restoreDraftForCurrent();
-                  });
-                },
-              ),
-            ],
+                const SizedBox(width: 6),
+                _filterChip(
+                  k,
+                  '语态转换 (${kVoiceFocusDrills.length})',
+                  _trVoiceOnly,
+                  () {
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trVoiceOnly = !_trVoiceOnly;
+                      if (_trVoiceOnly) {
+                        _trWrongOnly = false;
+                        _trDueOnly = false;
+                        _trRecentOnly = false;
+                        _trStageFilter = null;
+                      }
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  },
+                ),
+                const SizedBox(width: 6),
+                for (final st in kBipaStages) ...[
+                  _filterChip(
+                      k,
+                      st.bipaCode,
+                      !_trWrongOnly &&
+                          !_trDueOnly &&
+                          !_trRecentOnly &&
+                          !_trVoiceOnly &&
+                          _trStageFilter == st.number, () {
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trWrongOnly = false;
+                      _trDueOnly = false;
+                      _trRecentOnly = false;
+                      _trVoiceOnly = false;
+                      _trStageFilter = st.number;
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  }),
+                  const SizedBox(width: 6),
+                ],
+                _filterChip(
+                  k,
+                  '待复习 ($dueCount)',
+                  _trDueOnly,
+                  () {
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trDueOnly = !_trDueOnly;
+                      if (_trDueOnly) {
+                        _trWrongOnly = false;
+                        _trRecentOnly = false;
+                        _trVoiceOnly = false;
+                      }
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  },
+                ),
+                const SizedBox(width: 6),
+                _filterChip(
+                  k,
+                  '错题本 ($wrongCount)',
+                  _trWrongOnly,
+                  () {
+                    _saveDraftForCurrent();
+                    setState(() {
+                      _trWrongOnly = !_trWrongOnly;
+                      if (_trWrongOnly) {
+                        _trDueOnly = false;
+                        _trRecentOnly = false;
+                        _trVoiceOnly = false;
+                      }
+                      _trIndex = 0;
+                      _clearTrResult();
+                      _restoreDraftForCurrent();
+                    });
+                  },
+                ),
+                if (_recentMatcher.isNotEmpty) ...[
+                  () {
+                    final rc = const [
+                      ...kCuratedTranslations,
+                      ...kVoiceFocusDrills,
+                    ].where((e) => _recentMatcher.hasMatch(e.idFormal)).length;
+                    if (rc == 0) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: _filterChip(
+                        k,
+                        '含在学词 ($rc)',
+                        _trRecentOnly,
+                        () {
+                          _saveDraftForCurrent();
+                          setState(() {
+                            _trRecentOnly = !_trRecentOnly;
+                            if (_trRecentOnly) {
+                              _trDueOnly = false;
+                              _trWrongOnly = false;
+                              _trVoiceOnly = false;
+                              _trStageFilter = null;
+                            }
+                            _trIndex = 0;
+                            _clearTrResult();
+                            _restoreDraftForCurrent();
+                          });
+                        },
+                      ),
+                    );
+                  }(),
+                ],
+              ],
+            ),
           ),
           if (activeStage != null) ...[
             const SizedBox(height: 8),
@@ -1622,6 +1730,11 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     final pos = (_trIndex % total) + 1;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final isDue = _trProgress.isDueWrong(dir, item.id, nowMs);
+    final matched = _trSource == TranslateSource.curated
+        ? _recentMatcher.matchedWords(item.idFormal, maxHits: 2)
+        : const <String>[];
+    final canRevealMatched =
+        !isZh2Id || _trOffline != null || _trAiEval != null;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1633,6 +1746,22 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (matched.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                canRevealMatched
+                    ? '复现近期在学词：${matched.join('、')}'
+                    : '含 ${matched.length} 个近期在学词（提交后揭晓）',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: k.deep,
+                ),
+              ),
+            ),
           Row(
             children: [
               Container(

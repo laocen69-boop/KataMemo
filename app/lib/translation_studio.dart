@@ -1099,6 +1099,57 @@ List<EydIssue> runEydVDiagnostics(String idText) {
     );
   }
 
+  // 5. 第一/二人称被动残留 meN- 前缀（如 *sudah saya membaca / *belum kami menyelesaikan）
+  // 6. yang 关系化受事未被动化（如 *orang yang saya menemui / *rumah yang kami menyewa）
+  const meSkipVerbs = {
+    'menjadi', 'merasa', 'menuju', 'melalui', 'meninggal', 'menangis',
+    'menari', 'menurut', 'memang', 'meskipun', 'melainkan', 'mengapa',
+    'menteri', 'media', 'mesin', 'metode', 'meter', 'merah', 'mewah',
+  };
+  bool isTransitiveMeN(String v) {
+    if (v.length < 5 || !v.startsWith('me') || meSkipVerbs.contains(v)) {
+      return false;
+    }
+    return indoMorphParses(v).any((p) => p.suffix.startsWith('meN-'));
+  }
+
+  final yangActiveRe = RegExp(
+    r'\byang\s+(?:(sudah|telah|belum|akan|sedang|tidak|harus|perlu|baru|sering)\s+)?(saya|aku|kamu|kami|kita|anda)\s+(me[a-z]{3,})\b',
+  );
+  for (final m in yangActiveRe.allMatches(lower)) {
+    final asp = m.group(1);
+    final pron = m.group(2)!;
+    final verb = m.group(3)!;
+    if (!isTransitiveMeN(verb)) continue;
+    final prefix = asp == null ? 'yang $pron' : 'yang $asp $pron';
+    addIssue(
+      'yang 关系化须被动化',
+      m.group(0)!,
+      '$prefix + 去掉 meN- 的动词（保留 -kan/-i）',
+      'yang 只能关系化主语；当先行词是动作受事且施事为 $pron 时，从句须转为一/二人称零前缀被动，不可保留主动前缀 meN-（如 yang saya temui，而非 *yang saya menemui）。',
+    );
+  }
+
+  final passiveMeNRe = RegExp(
+    r'\b(sudah|telah|belum|akan|sedang|tidak|harus|perlu)\s+(saya|aku|kamu|kami|kita|anda)\s+(me[a-z]{3,})\b',
+  );
+  for (final m in passiveMeNRe.allMatches(lower)) {
+    final asp = m.group(1)!;
+    final pron = m.group(2)!;
+    final verb = m.group(3)!;
+    if (!isTransitiveMeN(verb)) continue;
+    // 若已被规则 6（yang 关系化）覆盖同一短语，不重复叠加两条
+    if (issues.any((e) => e.rule == 'yang 关系化须被动化' && e.matched.contains(m.group(0)!))) {
+      continue;
+    }
+    addIssue(
+      '一/二人称被动禁留 meN-',
+      m.group(0)!,
+      '$asp $pron + 去掉 meN- 的动词（保留 -kan/-i）',
+      '体貌/否定词（$asp）置于施事代词（$pron）之前构成一/二人称被动句，动词必须去掉主动前缀 meN-（如 sudah saya baca，不可写 *sudah saya membaca）。',
+    );
+  }
+
   return issues;
 }
 
@@ -1592,3 +1643,167 @@ AiTranslationEval? parseTranslationEvalJson(String raw) {
     return null;
   }
 }
+
+/// 12 题专项「语态与焦点转换练兵场」（独立于 240 题 BIPA 精选库，专攻中国学生最难句法点）：
+/// · 一/二人称零前缀被动（Pasif Tipe II）与否定/助动词前置
+/// · yang 关系化受事被动化限制
+/// · di- 有意被动 vs ter- 状态/无意被动
+/// · 施用后缀 -kan vs -i 论元焦点转换
+const List<TranslationItem> kVoiceFocusDrills = [
+  TranslationItem(
+    id: 'tr-vf-01',
+    level: TranslateLevel.intermediate,
+    topic: '一二人称被动 · belum 前置',
+    zh: '那封电子邮件我还没发。',
+    idFormal: 'Surel itu belum saya kirim.',
+    idAlts: ['Email itu belum saya kirim.', 'Surel tersebut belum saya kirimkan.'],
+    hints: ['surel：电子邮件', 'belum 置于 saya 之前', 'kirim 去掉 meng-'],
+    keyTokensId: ['surel', 'belum', 'saya', 'kirim'],
+    keyTokensZh: ['电子邮件', '没发'],
+    chunks: ['Surel itu', 'belum', 'saya kirim.'],
+    grammarPoint: '一/二人称被动（Pasif Tipe II）：受事主语 + belum + saya + 光杆动词 kirim（不可写 *saya belum kirim 或 *belum saya mengirim）。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-02',
+    level: TranslateLevel.intermediate,
+    topic: '一二人称被动 · akan 前置',
+    zh: '这份合同我们明天再讨论。',
+    idFormal: 'Kontrak ini akan kami bahas besok.',
+    idAlts: ['Kontrak ini besok akan kami bahas.'],
+    hints: ['kontrak：合同', 'akan 置于 kami 前', 'bahas 去掉 mem-'],
+    keyTokensId: ['kontrak', 'akan', 'kami', 'bahas', 'besok'],
+    keyTokensZh: ['合同', '明天', '讨论'],
+    chunks: ['Kontrak ini', 'akan kami', 'bahas besok.'],
+    grammarPoint: '助动词 akan 紧贴施事代词 kami 之前，动词用光杆 bahas。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-03',
+    level: TranslateLevel.advanced,
+    topic: '一二人称被动 · Anda 与保留 -i',
+    zh: '这项计划您不必立刻批准。',
+    idFormal: 'Rencana ini tidak perlu Anda setujui segera.',
+    idAlts: ['Rencana ini tidak harus Anda setujui segera.'],
+    hints: ['Anda 首字母恒大写', 'setujui 去掉 meny- 但保留后缀 -i'],
+    keyTokensId: ['rencana', 'tidak', 'perlu', 'Anda', 'setujui', 'segera'],
+    keyTokensZh: ['计划', '不必', '立刻', '批准'],
+    chunks: ['Rencana ini', 'tidak perlu', 'Anda setujui', 'segera.'],
+    grammarPoint: '二型被动去 meN- 但必须保留后缀 -i / -kan（menyetujui → setujui）。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-04',
+    level: TranslateLevel.intermediate,
+    topic: '前附着被动 · ku- 连写',
+    zh: '那张发票我已经放进抽屉里了。',
+    idFormal: 'Faktur itu sudah kumasukkan ke laci.',
+    idAlts: ['Faktur itu sudah saya masukkan ke dalam laci.'],
+    hints: ['faktur：发票', 'ku- 与光杆动词连写：kumasukkan', 'ke laci 介词分写'],
+    keyTokensId: ['faktur', 'sudah', 'kumasukkan', 'laci'],
+    keyTokensZh: ['发票', '放进', '抽屉'],
+    chunks: ['Faktur itu', 'sudah', 'kumasukkan', 'ke laci.'],
+    grammarPoint: '前附着代词 ku- / kau- 须与光杆动词连写（kumasukkan），助动词 sudah 仍位于 ku- 之前。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-05',
+    level: TranslateLevel.intermediate,
+    topic: 'yang 关系化 · 一人称受事',
+    zh: '我昨天见到的那位医生非常和蔼。',
+    idFormal: 'Dokter yang saya temui kemarin sangat ramah.',
+    idAlts: ['Dokter yang kemarin saya temui sangat ramah.'],
+    hints: ['yang 后接受事必须被动化', 'saya temui（严禁写 *saya menemui）'],
+    keyTokensId: ['dokter', 'yang', 'saya', 'temui', 'ramah'],
+    keyTokensZh: ['医生', '昨天', '和蔼'],
+    chunks: ['Dokter yang', 'saya temui', 'kemarin', 'sangat ramah.'],
+    grammarPoint: 'yang 只能关系化主语；dokter 是「见」的宾语，从句必须用被动结构 yang saya temui。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-06',
+    level: TranslateLevel.intermediate,
+    topic: 'yang 关系化 · 第三人称 di- 被动',
+    zh: '弟弟买的那辆自行车坏了。',
+    idFormal: 'Sepeda yang dibeli adik itu rusak.',
+    idAlts: ['Sepeda yang dibeli oleh adik itu rusak.'],
+    hints: ['sepeda：自行车', '第三人称施事 adik 在 yang 从句中用 dibeli adik'],
+    keyTokensId: ['sepeda', 'yang', 'dibeli', 'adik', 'rusak'],
+    keyTokensZh: ['弟弟', '自行车', '坏了'],
+    chunks: ['Sepeda yang', 'dibeli adik', 'itu rusak.'],
+    grammarPoint: '关系化第三人称动作的宾语时，必须用 yang + di- 动词 + 施事（不可写 *Sepeda yang adik membeli）。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-07',
+    level: TranslateLevel.intermediate,
+    topic: 'yang 关系化 · 二人称否定被动',
+    zh: '你还没回复的那条消息非常重要。',
+    idFormal: 'Pesan yang belum kamu balas itu sangat penting.',
+    idAlts: ['Pesan yang belum Anda balas itu sangat penting.'],
+    hints: ['pesan：消息', 'belum 放在 kamu 之前，动词去掉 mem-：balas'],
+    keyTokensId: ['pesan', 'yang', 'belum', 'kamu', 'balas', 'penting'],
+    keyTokensZh: ['消息', '回复', '重要'],
+    chunks: ['Pesan yang', 'belum kamu', 'balas itu', 'sangat penting.'],
+    grammarPoint: '结合 yang 关系化受事与二型被动否定前置：yang belum kamu balas。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-08',
+    level: TranslateLevel.advanced,
+    topic: 'yang 关系化 · 进行体被动',
+    zh: '我们正在讨论的问题相当复杂。',
+    idFormal: 'Masalah yang sedang kami bahas cukup rumit.',
+    idAlts: ['Masalah yang sedang kita bahas cukup rumit.'],
+    hints: ['masalah：问题', 'sedang 位于 kami 之前，去 mem-：bahas'],
+    keyTokensId: ['masalah', 'yang', 'sedang', 'kami', 'bahas', 'rumit'],
+    keyTokensZh: ['讨论', '问题', '复杂'],
+    chunks: ['Masalah yang', 'sedang kami', 'bahas', 'cukup rumit.'],
+    grammarPoint: '进行体 sedang 在二型被动关系从句中同样置前：yang sedang kami bahas。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-09',
+    level: TranslateLevel.intermediate,
+    topic: 'di- 有意被动 · 施事动作',
+    zh: '那间屋子的门是被工作人员故意锁上的。',
+    idFormal: 'Pintu ruangan itu sengaja dikunci oleh petugas.',
+    idAlts: ['Pintu ruang itu sengaja dikunci petugas.'],
+    hints: ['sengaja：故意', '有人有意施动用 di-：dikunci'],
+    keyTokensId: ['pintu', 'sengaja', 'dikunci', 'petugas'],
+    keyTokensZh: ['门', '工作人员', '故意', '锁上'],
+    chunks: ['Pintu ruangan itu', 'sengaja dikunci', 'oleh petugas.'],
+    grammarPoint: '强调明确施事者（petugas）有意实施的动作，用 di- 被动而非状态前缀 ter-。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-10',
+    level: TranslateLevel.intermediate,
+    topic: 'ter- 无意/结果状态被动',
+    zh: '我的房间钥匙不小心落在桌子上了。',
+    idFormal: 'Kunci kamar saya tertinggal di atas meja.',
+    idAlts: ['Kunci kamar saya tidak sengaja tertinggal di meja.'],
+    hints: ['tertinggal：无意落下/遗忘在某处', 'di atas meja 介词分写'],
+    keyTokensId: ['kunci', 'kamar', 'tertinggal', 'meja'],
+    keyTokensZh: ['钥匙', '落在', '桌子上'],
+    chunks: ['Kunci kamar saya', 'tertinggal', 'di atas meja.'],
+    grammarPoint: '非刻意发生或呈现结果状态用 ter-（tertinggal），不同于有意留下（ditinggalkan）。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-11',
+    level: TranslateLevel.advanced,
+    topic: '-i vs -kan · 收件人焦点',
+    zh: '丽娜给奶奶寄了一箱玛琅水果。',
+    idFormal: 'Rina mengirimi neneknya sekotak buah dari Malang.',
+    idAlts: ['Rina mengirimkan sekotak buah dari Malang kepada neneknya.'],
+    hints: ['紧跟动词后是收件人 neneknya → 用 -i（mengirimi）', '附着词 -nya 连写'],
+    keyTokensId: ['mengirimi', 'neneknya', 'buah', 'Malang'],
+    keyTokensZh: ['奶奶', '水果', '玛琅'],
+    chunks: ['Rina mengirimi', 'neneknya', 'sekotak buah', 'dari Malang.'],
+    grammarPoint: '焦点在收件人直接作宾语用 mengirimi + 人 + 物；焦点在物品移动用 mengirimkan + 物 + kepada + 人。',
+  ),
+  TranslationItem(
+    id: 'tr-vf-12',
+    level: TranslateLevel.advanced,
+    topic: '-i vs -kan · 处所对象焦点',
+    zh: '无资格的乘客不得占用爱心专座。',
+    idFormal: 'Penumpang yang tidak berhak dilarang menduduki kursi prioritas.',
+    idAlts: ['Penumpang yang tidak berhak tidak boleh menduduki kursi prioritas.'],
+    hints: ['menduduki：占用/坐上（处所对象）', 'mendudukkan 是致使「让某人坐下」'],
+    keyTokensId: ['penumpang', 'dilarang', 'menduduki', 'kursi', 'prioritas'],
+    keyTokensZh: ['乘客', '占用', '专座'],
+    chunks: ['Penumpang yang tidak berhak', 'dilarang menduduki', 'kursi prioritas.'],
+    grammarPoint: 'kursi 是「坐」的处所与目标对象，必须用 -i（menduduki）；致使他人坐下才用 mendudukkan。',
+  ),
+];

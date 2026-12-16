@@ -280,5 +280,44 @@ void main() {
       );
       expect(copyR.chrfScore, lessThanOrEqualTo(15.0));
     });
+
+    test('6. Voice & focus 12-item track & passive/yang EYD diagnostics', () {
+      expect(kVoiceFocusDrills.length, 12);
+      final curatedIds = kCuratedTranslations.map((e) => e.id).toSet();
+      final vfIds = <String>{};
+      for (final item in kVoiceFocusDrills) {
+        expect(vfIds.add(item.id), isTrue, reason: 'Duplicate ${item.id}');
+        expect(curatedIds.contains(item.id), isFalse);
+        expect(
+          runEydVDiagnostics(item.idFormal),
+          isEmpty,
+          reason: '${item.id} failed EYD V',
+        );
+        final sId2Zh = evaluateOfflineTranslation(
+            item, item.zh, TranslateDirection.id2zh);
+        expect(sId2Zh.missedTokens, isEmpty,
+            reason: '${item.id} self id2zh missed ${sId2Zh.missedTokens}');
+        final sZh2Id = evaluateOfflineTranslation(
+            item, item.idFormal, TranslateDirection.zh2id);
+        expect(sZh2Id.missedTokens, isEmpty,
+            reason: '${item.id} self zh2id missed ${sZh2Id.missedTokens}');
+        if (item.chunks.length >= 2) {
+          expect(shuffledChunksFor(item), isNot(equals(item.chunks)));
+        }
+      }
+
+      // Catch *sudah saya membaca (1st/2nd person passive retaining meN-)
+      final pMeN = runEydVDiagnostics('Buku itu sudah saya membaca.');
+      expect(pMeN.map((e) => e.rule), contains('一/二人称被动禁留 meN-'));
+
+      // Catch *yang saya menemui (yang relativizing patient without passive)
+      final yangAct = runEydVDiagnostics('Dokter yang saya menemui kemarin ramah.');
+      expect(yangAct.map((e) => e.rule), contains('yang 关系化须被动化'));
+
+      // Zero false positives on valid passive & valid active-subject yang
+      expect(runEydVDiagnostics('Buku itu sudah saya baca.'), isEmpty);
+      expect(runEydVDiagnostics('Dokter yang saya temui kemarin sangat ramah.'), isEmpty);
+      expect(runEydVDiagnostics('Orang yang menjadi dokter itu sangat ramah.'), isEmpty);
+    });
   });
 }

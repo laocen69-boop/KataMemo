@@ -5,6 +5,7 @@ import 'package:katamemo/db.dart';
 import 'package:katamemo/screens/speaking_lab_screen.dart';
 import 'package:katamemo/speaking_studio.dart';
 import 'package:katamemo/theme/k_colors.dart';
+import 'package:katamemo/translation_studio.dart' show runEydVDiagnostics;
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -143,6 +144,31 @@ void main() {
         'pesan nasi goreng terlalu pedas',
       );
       expect(stuffedR.score, lessThan(72.0));
+    });
+
+    test('6. Pragmatic speaking track (12 items) has clean Baku pairs & casual tolerance',
+        () {
+      expect(kPragmaticSpeakingDrills.length, 12);
+      final stdIds = kSpeakingDrills.map((e) => e.id).toSet();
+      final pgIds = <String>{};
+      for (final d in kPragmaticSpeakingDrills) {
+        expect(pgIds.add(d.id), isTrue, reason: 'Duplicate id ${d.id}');
+        expect(stdIds.contains(d.id), isFalse, reason: 'Collides with std ${d.id}');
+        expect(d.idBaku.trim(), isNotEmpty, reason: '${d.id} missing idBaku');
+        expect(
+          runEydVDiagnostics(d.idBaku),
+          isEmpty,
+          reason: '${d.id} idBaku failed EYD V',
+        );
+        final r = evaluateSpeakingTranscript(d, d.idModel);
+        expect(r.polarityMismatch, isFalse, reason: '${d.id} polarity');
+        expect(r.eydIssues, isEmpty, reason: '${d.id} casual EYD false hit');
+        expect(r.score, greaterThanOrEqualTo(98.0), reason: '${d.id} self score');
+        if (d.idAlt.isNotEmpty) {
+          final altR = evaluateSpeakingTranscript(d, d.idAlt);
+          expect(altR.polarityMismatch, isFalse, reason: '${d.id} idAlt polarity');
+        }
+      }
     });
   });
 }

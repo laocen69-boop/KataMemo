@@ -21,6 +21,7 @@ class SpeakingDrillItem {
   final String zhPrompt;
   final String idModel;
   final String idAlt;
+  final String idBaku;
   final List<String> keyPhrases;
   final String pronunciationTip;
   final String scenarioId;
@@ -33,6 +34,7 @@ class SpeakingDrillItem {
     required this.zhPrompt,
     required this.idModel,
     this.idAlt = '',
+    this.idBaku = '',
     required this.keyPhrases,
     required this.pronunciationTip,
     this.scenarioId = '',
@@ -460,6 +462,156 @@ const List<SpeakingDrillItem> kSpeakingDrills = [
   ),
 ];
 
+/// 12 句双言分轨「真实印尼语用与口语」专项（独立轨道，绝不混入默认 BIPA 1–7 标准轨）。
+/// 每句强制配套标准书面语 `idBaku`，覆盖高频话语语气词（kok/dong/deh/sih/loh/kan）、
+/// 称谓礼貌（Mas/Mbak/Kak/Pak/Ibu）与印尼社交/职场委婉语（basa-basi）。
+const List<SpeakingDrillItem> kPragmaticSpeakingDrills = [
+  SpeakingDrillItem(
+    id: 'sp-pg-01',
+    stage: 2,
+    topic: '语气词 · kok / sih',
+    register: 'casual',
+    zhPrompt: '小哥，怎么还没到呀？',
+    idModel: 'Kok belum sampai sih, Mas?',
+    idAlt: 'Mas, kok belum tiba sih?',
+    idBaku: 'Mengapa Anda belum tiba, Mas?',
+    keyPhrases: ['kok', 'belum sampai', 'sih'],
+    pronunciationTip: 'kok 读短促收喉塞音 /koʔ/ 表惊讶纳闷；句尾 sih 轻读缓和反问语气，称呼年轻男性用 Mas 亲切自然。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-02',
+    stage: 2,
+    topic: '语气词 · dong',
+    register: 'casual',
+    zhPrompt: '姐/哥，麻烦帮忙顺手查一下嘛。',
+    idModel: 'Bantu cek sebentar dong, Kak.',
+    idAlt: 'Tolong bantu periksa sebentar dong, Kak.',
+    idBaku: 'Tolong bantu periksa sebentar, Kak.',
+    keyPhrases: ['bantu', 'sebentar', 'dong'],
+    pronunciationTip: 'dong 放句尾表亲切催促或撒娇请求；Kak（Kakak 缩略）男女通用，适合对同辈或略年长者使用。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-03',
+    stage: 2,
+    topic: '语气词 · deh',
+    register: 'casual',
+    zhPrompt: '好吧，那就听你的。',
+    idModel: 'Ya sudah, ikut kamu deh.',
+    idAlt: 'Baiklah, ikut rencana kamu deh.',
+    idBaku: 'Baiklah, saya mengikuti keputusan Anda.',
+    keyPhrases: ['ya sudah', 'ikut', 'deh'],
+    pronunciationTip: 'deh 读作 /dɛh/，放句尾表示让步妥协或干脆拍板决定（好吧 / 那就这样吧）。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-04',
+    stage: 3,
+    topic: '语气词 · sih 缓和转折',
+    register: 'casual',
+    zhPrompt: '这家咖啡馆是有点贵啦，不过咖啡真的很好喝。',
+    idModel: 'Kafenya agak mahal sih, tapi kopinya enak banget.',
+    idAlt: 'Tempat ini agak mahal sih, tapi rasa kopinya enak sekali.',
+    idBaku: 'Kafe tersebut agak mahal, tetapi kopinya sangat enak.',
+    keyPhrases: ['mahal', 'sih', 'kopinya'],
+    pronunciationTip: '「形容词 + sih, tapi ...」是印尼日常最高频的委婉转折框架；banget（非常）仅限口语，书面换 sangat。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-05',
+    stage: 2,
+    topic: '语气词 · loh 善意提醒',
+    register: 'casual',
+    zhPrompt: '小心点呀，地板刚拖过，很滑哦！',
+    idModel: 'Hati-hati ya, lantainya baru dipel, licin loh!',
+    idAlt: 'Hati-hati ya, lantainya masih basah dan licin loh!',
+    idBaku: 'Harap berhati-hati, lantainya baru saja dipel sehingga licin.',
+    keyPhrases: ['hati-hati', 'lantainya', 'licin loh'],
+    pronunciationTip: 'loh（也拼作 lho）尾音略拖长表善意提醒或意外；dipel（被拖地）来自借词 pel，前缀 di- 连写。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-06',
+    stage: 2,
+    topic: '语气词 · kan 确认共识',
+    register: 'casual',
+    zhPrompt: '我们三点在大堂见面，对吧？',
+    idModel: 'Kita ketemu jam tiga di lobi, kan?',
+    idAlt: 'Kita bertemu jam tiga di lobi, kan?',
+    idBaku: 'Kita akan bertemu pukul tiga di lobi, bukan?',
+    keyPhrases: ['jam tiga', 'di lobi', 'kan'],
+    pronunciationTip: 'kan 源自 bukan，放句末略升调向对方确认共识；口语常说 ketemu，书面规范须用 bertemu。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-07',
+    stage: 1,
+    topic: '称谓礼貌 · Mbak 点单',
+    register: 'casual',
+    zhPrompt: '美女/小姐姐，来一杯冰甜茶，少放点糖哈。',
+    idModel: 'Mbak, es teh manisnya satu ya, gulanya sedikit saja.',
+    idAlt: 'Mbak, pesan es teh manis satu ya, gulanya dikit aja.',
+    idBaku: 'Mbak, saya memesan satu gelas es teh manis dengan sedikit gula.',
+    keyPhrases: ['Mbak', 'es teh manisnya', 'sedikit'],
+    pronunciationTip: 'Mbak 读作 /mbaʔ/（词尾喉塞音，不要读成重爆破 k），爪哇与雅加达地区称呼年轻女性极常用。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-08',
+    stage: 3,
+    topic: '称谓礼貌 · Pak 职场请教',
+    register: 'neutral',
+    zhPrompt: '打扰您一下，张总/先生，我可以请教一下明天开会的时间安排吗？',
+    idModel: 'Maaf mengganggu waktunya, Pak, boleh saya tanya soal jadwal rapat besok?',
+    idAlt: 'Permisi Pak, mohon izin bertanya mengenai jadwal rapat besok.',
+    idBaku: 'Mohon maaf mengganggu waktu Bapak, izinkan saya bertanya mengenai jadwal rapat besok.',
+    keyPhrases: ['mengganggu', 'Pak', 'jadwal rapat'],
+    pronunciationTip: '职场对上级或年长男性务必加 Pak / Bapak，绝不用 kamu；先用 Maaf mengganggu waktunya 缓冲再开口。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-09',
+    stage: 4,
+    topic: '委婉拒绝 · basa-basi',
+    register: 'casual',
+    zhPrompt: '哇，太感谢您的邀请/提议了，回头我再联系您哈。',
+    idModel: 'Wah, terima kasih banyak tawarannya, nanti saya kabari lagi ya.',
+    idAlt: 'Terima kasih banyak tawarannya ya, nanti saya beri kabar lagi.',
+    idBaku: 'Terima kasih banyak atas tawarannya, saya akan memberi kabar kembali nanti.',
+    keyPhrases: ['terima kasih', 'tawarannya', 'kabari'],
+    pronunciationTip: '印尼文化重视留面子（basa-basi），很少直接生硬说「不要」，常先感谢再用 nanti saya kabari lagi 温和缓冲。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-10',
+    stage: 4,
+    topic: '职场群聊 · 委婉催进度',
+    register: 'casual',
+    zhPrompt: '您好，打扰跟进一下昨天的文件，大概什么时候能弄好呀？',
+    idModel: 'Halo Kak, izin menanyakan soal dokumen kemarin, kira-kira kapan bisa beres ya?',
+    idAlt: 'Halo Kak, izin cek progres dokumen kemarin, kira-kira kapan selesai ya?',
+    idBaku: 'Halo, izinkan saya menindaklanjuti dokumen kemarin; kira-kira kapan dapat diselesaikan?',
+    keyPhrases: ['izin', 'dokumen kemarin', 'kira-kira kapan'],
+    pronunciationTip: '印尼职场 WhatsApp 催进度高频用「izin + 动词」开头加 kira-kira + 句尾 ya，礼貌且不带压迫感。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-11',
+    stage: 3,
+    topic: '日常出行 · 报晚点',
+    register: 'casual',
+    zhPrompt: '堵车堵死啦，我估计要迟到十分钟哈。',
+    idModel: 'Macet banget nih, kayaknya saya agak telat sepuluh menit ya.',
+    idAlt: 'Jalannya macet sekali nih, sepertinya saya terlambat sepuluh menit ya.',
+    idBaku: 'Lalu lintas sangat macet, sepertinya saya akan terlambat sepuluh menit.',
+    keyPhrases: ['macet', 'nih', 'sepuluh menit'],
+    pronunciationTip: 'nih 放分句尾带「你看眼下这情况」的现场感；口语 kayaknya / telat 对应书面 sepertinya / terlambat。',
+  ),
+  SpeakingDrillItem(
+    id: 'sp-pg-12',
+    stage: 3,
+    topic: '日常道歉 · 体谅对方',
+    register: 'casual',
+    zhPrompt: '哎呀，真不好意思让你等这么久。',
+    idModel: 'Aduh, maaf banget ya bikin kamu nunggu lama.',
+    idAlt: 'Maaf sekali ya sudah membuat kamu menunggu lama.',
+    idBaku: 'Saya mohon maaf sebesar-besarnya karena membuat Anda menunggu lama.',
+    keyPhrases: ['maaf', 'kamu', 'lama'],
+    pronunciationTip: 'Aduh 表达懊恼关切；口语 bikin（使）与 nunggu（等）对应书面 membuat 与 menunggu，仅限熟人朋友间使用。',
+  ),
+];
+
 const Set<String> _kSpeakNegators = {
   'tidak',
   'bukan',
@@ -555,7 +707,11 @@ SpeakingEvalReport evaluateSpeakingTranscript(
     }
   }
 
-  final eyd = runEydVDiagnostics(clean);
+  final rawEyd = runEydVDiagnostics(clean);
+  // 口语语域专项允许地道口语词（如 banget / bikin / nggak / kayaknya），但仍拦截附着词与 di/ke 分连写错误
+  final eyd = item.register == 'casual'
+      ? rawEyd.where((e) => e.rule != 'KBBI / EYD V 规范词形').toList()
+      : rawEyd;
   if (eyd.isNotEmpty) {
     score = math.max(0.0, score - math.min(18.0, eyd.length * 6.0));
   }

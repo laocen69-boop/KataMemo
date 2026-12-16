@@ -513,6 +513,36 @@ extension _StudyTypingDone on _StudyScreenState {
                     ],
                   ],
                 ),
+                if (!c.empty && _plan.finished > 0) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    key: const Key('done.microStoryRecent'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MicroStoryScreen(
+                          initialSource: MicroStorySource.recent,
+                        ),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: k.tint.withValues(alpha: 0.45),
+                      foregroundColor: k.deep,
+                      side: BorderSide(color: k.brand.withValues(alpha: 0.35)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: Icon(Icons.auto_awesome_outlined,
+                        size: 16, color: k.deep),
+                    label: const Text(
+                      '今日刚学词 → 一键微情景串烧',
+                      style: TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   alignment: WrapAlignment.center,

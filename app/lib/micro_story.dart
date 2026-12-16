@@ -35,11 +35,12 @@ class MicroStoryResult {
   });
 }
 
-/// 构造生成「难词 + 薄弱语法」微情景短文的提示词。
+/// 构造生成「难词 / 近期在学词 + 薄弱语法」微情景短文的提示词。
 String buildMicroStoryPrompt({
   required List<({String word, String zh})> targetWords,
   String learnerWeakSpots = '',
   int bipaLevel = 3,
+  String sourceLabel = '最容易遗忘',
 }) {
   final wordLines = [
     for (final w in targetWords)
@@ -50,7 +51,7 @@ String buildMicroStoryPrompt({
       : '\n请同时针对以下学生薄弱点设计 1-2 处自然用法示范：\n${learnerWeakSpots.trim()}\n';
 
   return '''你是印尼语教学专家（严格遵守 EYD V 与 KBBI VI 规范，难度控制在 BIPA $bipaLevel）。
-请把下面这组学生最容易遗忘的印尼语目标词，自然地串进一篇 **80–130 词** 的连贯日常微情景短文里：
+请把下面这组学生$sourceLabel的印尼语目标词，自然地串进一篇 **80–130 词** 的连贯日常微情景短文里：
 $wordLines
 $weakBlock
 要求：

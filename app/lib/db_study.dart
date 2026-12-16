@@ -749,4 +749,22 @@ extension AppDbStudy on AppDb {
     ''', [sinceMs, limit]);
     return rows.map(WordCard.fromDb).toList();
   }
+
+  /// 近期学习/复习过的去重词卡（过去 [days] 天内任意评分，按最近学习时间降序）。
+  /// 用于跨模块词汇复现（微情景串烧「今日/近期词」与听/说/译工坊「含在学词」匹配）。
+  Future<List<WordCard>> recentStudiedCards(
+      {int days = 7, int limit = 80}) async {
+    final d = await db;
+    final sinceMs =
+        DateTime.now().subtract(Duration(days: days)).millisecondsSinceEpoch;
+    final rows = await d.rawQuery('''
+      SELECT w.* FROM words w
+      JOIN study_log l ON l.card_id = w.id
+      WHERE w.enabled = 1 AND l.ts >= ?
+      GROUP BY w.id
+      ORDER BY MAX(l.ts) DESC
+      LIMIT ?
+    ''', [sinceMs, limit]);
+    return rows.map(WordCard.fromDb).toList();
+  }
 }
