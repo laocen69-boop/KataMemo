@@ -1,3 +1,7 @@
+// 由 .agents/skills/indonesian-tutor/build.py 从 kb/*.md 生成，不要手改。
+// 改内容：改 kb/ 下的主题文件，再跑 build.py。
+
+/// 已迁移到单一来源的知识库条目（与 ai_skill.dart 里的手写条目合并成 kIndoReference）。
 const Map<String, String> kIndoReferenceGen = {
   'me-词缀 meN- 鼻音化 脱落':
       '**要点**：八条音变规则 → 语法意义 → 口语省略。me-词缀（语法书也写作 meN-，N 代表随词根变化的鼻音）加在词根前会发生鼻音化，加了词缀的词叫接续词。八条规则：① l'
@@ -567,16 +571,20 @@ const Map<String, String> kIndoReferenceGen = {
       'diharapkan hadir tepat waktu → Peserta ujian diharapkan hadir tepat waktu；*Dalam rapat itu'
       ' membahas anggaran → Rapat itu membahas anggaran（或改被动 Dalam rapat itu dibahas anggaran）；②*'
       '*连词叠用与错位**：*Meskipun/Walaupun …, tetapi/namun … 删掉后半的 tetapi/namun；*Karena …, maka/sehingg'
-      'a … 留一个；namun 是句间连词，只能放句首加逗号，不能放在句中逗号后代 tetapi；③**同义冗余**：Saya ini adalah → Saya adalah；ban'
-      'yak juga para mahasiswa → banyak mahasiswa；sangat sukar sekali → sangat sukar/sukar sekali'
-      '；agar supaya / demi untuk / sejak dari / adalah merupakan 各留一个；Faktor … yang menjadi penye'
-      'bab kejadian asma → Faktor lain yang menyebabkan asma；Tidak adanya penyediaan dana → Tidak'
-      ' ada dana。把名词化还原为动词；介词 di 分写、di- 前缀连写；dari pada → daripada；*menoton → menonton；allergen → '
-      'alergen、stress → stres、mahkluk → makhluk。指代：首次用名字，后续 ia/dia/-nya；ia 在句中不大写。标点：yaitu 后不加逗号；'
-      '三项并列 dan 前加逗号；Namun 句首后加逗号；问号前不留空格；避免逗号拼接。外来/口语：lockdown → karantina wilayah、physical dist'
-      'ancing → menjaga jarak fisik、hand sanitizer → pembersih tangan、rapid test → tes cepat；正式写作'
-      '避免 gue/lo、nggak、banget。批改顺序：先确认原意，按影响理解排序，一次最多 3 处；口语合法说法只标（口语），不强行改成书面语；规则不确定先查 KBBI/EYD。'
-      '编辑练习与更多例子见 kalimat-efektif.md。',
+      'a … 留一个；namun 是句间连词，只能放句首加逗号，不能放在句中逗号后代 tetapi；③**同义冗余与公文套话病句**：Saya ini adalah → Saya ada'
+      'lah；banyak juga para mahasiswa → banyak mahasiswa；sangat sukar sekali → sangat sukar/sukar'
+      ' sekali；agar supaya / demi untuk / sejak dari / adalah merupakan 各留一个；*Kepada Yth. Bapak .'
+      '.. → Yth. Bapak ...（Kepada 与 Yth. 语义重复，且正式信头不叠写 *Yth. Bapak Direktur yang terhormat）；*Wakt'
+      'u dan tempat kami persilakan → Bapak/Ibu ... kami persilakan（请的是人，不是时间和地点）；Faktor … yang m'
+      'enjadi penyebab kejadian asma → Faktor lain yang menyebabkan asma；Tidak adanya penyediaan '
+      'dana → Tidak ada dana。把名词化还原为动词；介词 di 分写、di- 前缀连写；dari pada → daripada；*menoton → menonton'
+      '；allergen → alergen、stress → stres、mahkluk → makhluk。④**口语改正式书面语对照**：正式公文与邮件禁用口语缩略与俚语，应做语域'
+      '转换——bikin → membuat、kasih → memberikan、bilang → menyampaikan/mengatakan、pake → menggunakan'
+      '、gimana → bagaimana、udah → sudah/telah、gak/nggak → tidak、aja → saja、banget → sangat/sekali'
+      '、gue/lo → saya/Anda。指代：首次用名字，后续 ia/dia/-nya；ia 在句中不大写。标点：yaitu 后不加逗号；三项并列 dan 前加逗号；Namun 句'
+      '首后加逗号；问号前不留空格；避免逗号拼接。外来/口语：lockdown → karantina wilayah、physical distancing → menjaga jara'
+      'k fisik、hand sanitizer → pembersih tangan、rapid test → tes cepat。批改顺序：先确认原意，按影响理解排序，一次最多 3'
+      ' 处；口语合法说法只标（口语），不强行改成书面语；规则不确定先查 KBBI/EYD。编辑练习与更多例子见 kalimat-efektif.md。',
   '汉印 高频易混 迁移坑':
       '1. 「会 / 能」四分：bisa（最通用，表能力或许可，口语和半正式皆宜）/ dapat（与 bisa 同义，书面与公文更常用；注意 dapat 作及物动词另有「获得」义）/ m'
       'ampu（具备财力、体力或客观条件去承担，如 mampu membeli rumah；不能用来问许可「我能进来吗」）/ pandai 或 mahir（通过学习掌握某项技艺，如「她很'
@@ -689,8 +697,8 @@ const Map<String, String> kIndoReferenceGen = {
       'ongkol 的上义词；同一上义词下的并列词称同下义（kohiponimi）。依据：Tata Bahasa Indonesia Praktis untuk Umum（2006）第 '
       '2.5 节。',
   '拼写 标点 分写 分行 缩略 正字法':
-      '以下整理自 PUEBI 2015；现行规范是 EYD 第五版（2022），两版细节差异未核：没核过的就说没核，不要给出具体差异条目、官网网址或法规文号。字母 a、e、i、o、u 与'
-      ' diftong ai、au、ei、oi；q、x 只用于人名与专业术语。大写：句首、人名（含绰号）、宗教与神、头衔与尊称（带名字时）、民族与语言、节日与历史事件、地理专名、机关团体'
+      '现行正字法规范为 EYD 第五版（EYD V，2022，承接 PUEBI 2015）。字母 a、e、i、o、u；双元音 ai、au、ei、oi；EYD V 另增单元音字母组合（mo'
+      'noftong）eu（见于部分地方借词）；q、x 只用于人名与专业术语。大写：句首、人名（含绰号）、宗教与神、头衔与尊称（带名字时）、民族与语言、节日与历史事件、地理专名、机关团体'
       '与文件的实词；年、月、日名也大写（hari Senin、bulan Desember、hari Lebaran、Jumat、Ramadan），但 hari / bulan / ta'
       'hun 这三个类名本身小写。种名、度量单位与泛指的职务小写。称谓与亲属词分两种：作称呼语或指称某一位时大写（Kapan Bapak berangkat?、Bapak Budi、Bu'
       ' Ani、Surat ini ditujukan u.p. Bapak Direktur），泛指时小写（ibu saya、para guru）。同一个写法作日名大写、作普通名词小写'
@@ -698,10 +706,16 @@ const Map<String, String> kIndoReferenceGen = {
       '义则照大写（KBBI 的词头就写成 Se.nin、Jum.at、A.had、Ra.ma.dan）。分写：词缀与基词连写；粘着词素与后词连写；重叠用连字符（anak-anak）；复合'
       '词分写，但可能误解时用连字符；组合词（复合词、词组）只加前缀或只加后缀时，词缀只和相邻的那个词连写，其余仍分写：bertepuk tangan、berterima kasih（be'
       'r- 只连 terima，kasih 分写）、garis bawahi、sebar luaskan；前后缀都加时整个连写：menggarisbawahi、dilipatgandak'
-      'an、penghancurleburan。mengucapkan terima kasih 是动宾短语，分写；terima kasih 本身分写，terimakasih 是不规范写'
-      '法。di、ke、dari 分写；-lah、-kah、-tah 连写；pun 分写，连词中的 pun 连写（meskipun）。缩略：人名与头衔的缩写加句点（A.H. Nasutio'
-      'n）；机关与专名的首字母缩略大写无句点（PBB、NKRI）；一般三字母以上的缩写加句点（dll.）；计量单位不加句点（cm、kg）。数字：句首用文字；一两个词能说明的数用文字，度量'
-      '、金额、地址用数字；法律文件数字与文字并用。标点：逗号分列举、连词前、从属子句之后；分号代替连词；冒号接列举；引号用于直接引语与篇名；单引号用于释义。',
+      'an、penghancurleburan。mengucapkan terima kasih 是动宾短语，分写；terima kasih 本身分写，*terimakasih 是不规范'
+      '写法。di、ke、dari 介词分写，di- 被动前缀连写；-lah、-kah、-tah、-nya、-ku、-mu 连写不加连字符（仅全大写缩写如 KTP-nya 加连字符）；pu'
+      'n 分写，连词中的 pun 连写（meskipun、walaupun）。缩略：人名与头衔的缩写加句点（A.H. Nasution）；机关与专名的首字母缩略大写无句点（PBB、NKR'
+      'I）；一般三字母以上的缩写加句点（dll.、Yth.）；计量单位不加句点（cm、kg）。数字与金额：句首用文字；一两个词能说明的数用文字，度量、金额、地址用数字；法律文件数字与文字'
+      '并用；印尼盾写 Rp50.000,00（Rp 后不加句点也不加空格，千位用句点，小数用逗号）。标点（EYD V 高频细则）：①对照连词 sedangkan、melainkan、te'
+      'tapi 前必须加逗号（Saya membaca, sedangkan dia menulis.）；②主句在前时，从属连词 bahwa、karena、agar、supaya、seh'
+      'ingga 前不加逗号（Dia tahu bahwa rapat ditunda.），从句前置时从句后必须加逗号（Meskipun hujan, rapat tetap berja'
+      'lan.）；③三项及以上并列在 dan 前加逗号；句间连词（Namun, / Oleh karena itu, / Selain itu,）放句首后加逗号；④书信标点：抬头用 Yt'
+      'h. Bapak/Ibu ...（不加 Kepada），致意 Dengan hormat, 与落款 Hormat saya, 末尾均加逗号；⑤分号代替并列连词；冒号接列举；引号用于'
+      '直接引语与篇名；单引号用于释义。',
   '术语 istilah 造词 意译 借词 pemadanan':
       '术语（istilah）要求单义、准确、简短、褒义、好读，并合乎印尼语构词。为外语概念定名有三条路：意译（penerjemahan，如 supermarket → pasar swa'
       'layan；可不必一词对一词，肯定对肯定，尽量保留词类）、造新词（perekaan，如 factoring → anjak piutang）、借入（penyerapan：改拼写与读'
@@ -912,6 +926,7 @@ const Map<String, String> kIndoReferenceGen = {
       'bungan Koordinatif、§10.2 Hubungan Subordinatif、§10.3 Pelesapan；KBBI VI。',
 };
 
+/// 检索触发词：学生原话里出现这些词时也命中对应条目（键 → 触发词）。
 const Map<String, List<String>> kIndoReferenceTriggers = {
   'me-词缀 meN- 鼻音化 脱落': ['menyapu', 'memperbaiki', 'mempelajari', 'mentertawakan', 'menertawakan', 'memengaruhi', 'mempengaruhi', 'menyukseskan', 'mensukseskan', 'menyosialisasikan', 'mensosialisasikan', 'mengkritik', 'mentransfer', 'memproduksi', 'mengebom', 'membom', 'mengetik', 'mengkaji', 'mengaji', 'mempunyai', '鼻音', '同化'],
   '语态 被动 主动 对象语态 di- ter- ke-an oleh': ['被动句', '主动句', 'dibaca saya', 'kuambil', 'dibacanya', 'terlempar', 'kehujanan', 'ketahuan', '施动者', '受事主语'],
@@ -952,7 +967,7 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   '句子构成 论元 附加语 Syn-O 检验': ['论元', '附加语', 'LFG'],
   '小学 拼写 大写 标点': ['小学', '拼写教学'],
   '小学 词缀 词素 复合词 重叠': ['小学课本'],
-  '有效句 编辑 写作': ['kalimat efektif', '改作文', '润色', '语病', '病句', '缺主语', '无主句', 'Bagi peserta', 'Dalam rapat'],
+  '有效句 编辑 写作': ['kalimat efektif', '改作文', '润色', '语病', '病句', '缺主语', '无主句', 'Bagi peserta', 'Dalam rapat', '口语改书面', '正式化', '公文润色', 'Kepada Yth', '书信格式', 'bikin 正式', 'kasih 正式'],
   '汉印 高频易混 迁移坑': ['bisa dapat mampu', 'mampu pandai', 'sebaiknya seharusnya', 'merasa mengira', 'menyuruh meminta', 'salah keliru', 'meminjam meminjamkan', 'bertanya menanyakan', '会和能', '觉得怎么说', '让怎么说', '借给和向人借'],
   '小学 文本 教学 K13': ['Kurikulum 2013', '文本教学'],
   '研究 思路 方法': ['证据等级', '论文'],
@@ -965,7 +980,7 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   'saling 相互 反身 相互动词': ['saling', '互相', '反身', 'diri sendiri'],
   '信息结构 tema rema 焦点 语篇 衔接': ['tema rema', '焦点', '衔接', '语篇'],
   '语义关系 同义 反义 同形异义 上下义': ['同义词', '反义词', '同形词', '上下义'],
-  '拼写 标点 分写 分行 缩略 正字法': ['大写', '标点', '分写', '连写', '逗号', 'EYD', 'PUEBI', '星期 大写', '月份 大写', 'hari Senin 大写', 'Bapak 大写', '称呼 大写', 'berterima kasih', 'bertanggung jawab', 'menggarisbawahi', 'memberitahukan', 'ketidaktahuan', '复合词加词缀'],
+  '拼写 标点 分写 分行 缩略 正字法': ['大写', '标点', '分写', '连写', '逗号', 'EYD', 'EYD V', 'PUEBI', '标点符号', '书信标点', 'Rp 写法', '星期 大写', '月份 大写', 'hari Senin 大写', 'Bapak 大写', '称呼 大写', 'berterima kasih', 'bertanggung jawab', 'menggarisbawahi', 'memberitahukan', 'ketidaktahuan', '复合词加词缀', 'sedangkan 逗号', 'bahwa 逗号', 'melainkan 逗号'],
   '术语 istilah 造词 意译 借词 pemadanan': ['术语', '专业词', '译名', 'padanan', '本土替换词', '官方对应词', 'daring', 'luring', 'unduh', 'unggah', 'tautan', 'tetikus', 'surel', 'siniar', 'hoaks', 'podcast', 'mouse', 'email', 'link'],
   '公文 商标 招牌 外语 法规 Perpres 官方': ['招牌', '商标', '公文', '法规'],
   '语用 言外之意 言语行为 会话准则 礼貌': ['言外之意', '暗示', '礼貌', '含意', '预设', '指示语', 'deiksis'],
@@ -983,6 +998,7 @@ const Map<String, List<String>> kIndoReferenceTriggers = {
   '复句 并列句 主从复句 从句': ['并列句', '联合复句', '主从复句', '偏正复句', '主句', 'meskipun tetapi', 'walaupun tetapi', 'kalimat majemuk', 'induk kalimat', 'anak kalimat'],
 };
 
+/// 离线 Doc2Query 口语问法扩展（键 → 学生常见大白话问法，零运行期算力破除语义鸿沟）。
 const Map<String, List<String>> kIndoReferenceQueries = {
   '语态 被动 主动 对象语态 di- ter- ke-an oleh': ['为什么书放前面我不加di', '我读了这本书怎么说被动', '为什么不能说dibaca saya', '体标记放代词前面还是后面'],
   'me-kan me-i -kan -i 致使 为动 着落点': ['什么时候加kan什么时候加i', '给别人买东西用什么后缀', '动词后面加kan和i的区别'],
@@ -995,11 +1011,12 @@ const Map<String, List<String>> kIndoReferenceQueries = {
   '语序 定语后置 名词短语 修饰顺序 关系从句 系词 adalah': ['形容词放名词前面还是后面', '为什么不能说dia adalah cantik', '我出生的城市怎么说不用di mana'],
   'yang 结构 名物化 yang 的用法 关系词': ['cara yang belajar 对吗'],
   '拟声词 象声词 动物叫声': ['gemuruh 是什么词'],
+  '有效句 编辑 写作': ['Kepada Yth 为什么算冗余', '口语 bikin nggak udah 怎么改成正式书面语'],
   '汉印 高频易混 迁移坑': ['会做菜用bisa还是pandai', '太感谢了能不能说terlalu', '只剩五分钟怎么说', '我以为他走了怎么说'],
   '高频近义 实词 辨析': ['melihat和menatap有什么区别', 'membuat和mengerjakan做作业用哪个', 'mengucapkan和menyampaikan怎么区分', 'rakyat masyarakat warga区别'],
   '词素 基词 逆生 缩略 首字母': ['infix el er em 中缀'],
   '高频近义 动作与频率 辨析': ['mengambil和membawa有什么区别', 'berhenti和menghentikan怎么选', 'segera和langsung区别', 'selesai和berakhir区别'],
-  '拼写 标点 分写 分行 缩略 正字法': ['复合词加前缀分写还是连写', '为什么berterima kasih分写而menggarisbawahi连写'],
+  '拼写 标点 分写 分行 缩略 正字法': ['复合词加前缀分写还是连写', '为什么berterima kasih分写而menggarisbawahi连写', 'EYD V 逗号在 sedangkan 和 bahwa 前怎么用', '印尼盾 Rp 金额格式怎么写'],
   '术语 istilah 造词 意译 借词 pemadanan': ['online download link email 对应的官方标准印尼语词是什么'],
   '发音 语音 元音 辅音 音节 重音 清浊': ['e 有几种读法'],
   '数词 量词 序数 时间表达': ['星期一到星期天印尼语', '2025年印尼语怎么读', '1998年印尼语怎么读'],

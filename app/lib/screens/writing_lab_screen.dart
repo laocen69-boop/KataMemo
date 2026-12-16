@@ -6,13 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../ai_chat.dart';
+import '../ai_polish_rag.dart';
 import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
+import '../grammar/grammar_edit.dart' show kGScopeWriting;
 import '../theme/k_colors.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/tappable_text.dart';
 import '../writing_studio.dart';
 import 'ai_settings_screen.dart';
+import 'grammar/grammar_edits_screen.dart';
+import 'grammar/grammar_hub_screen.dart';
 import 'word_detail_screen.dart';
 
 class WritingLabScreen extends StatefulWidget {
@@ -331,22 +335,52 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       _aiRawError = null;
     });
 
+    final offlineReport = isFree ? _freeReport : _guidedReport;
+    final genreLabel = isFree
+        ? '${_genreLabel(_freeGenre)}（${_registerLabel(_freeRegister)}）'
+        : _genreLabel(_currentTask.genre);
+    final registerLabel = isFree
+        ? _registerLabel(_freeRegister)
+        : _registerLabel(_currentTask.register);
+    await app.writing.ensureLoaded();
+    if (!mounted || reqId != _aiReqId) return;
+
+    final extraSignals = <String>[
+      genreLabel,
+      registerLabel,
+      if (offlineReport != null) ...[
+        for (final n in offlineReport.normIssues) n.rule,
+        for (final e in offlineReport.eydIssues) e.rule,
+      ],
+      if (offlineReport == null ||
+          (offlineReport.normIssues.isEmpty &&
+              offlineReport.eydIssues.isEmpty)) ...[
+        'kalimat efektif',
+        'kata baku',
+      ],
+    ];
+    final refCtx = buildLocalPolishContext(
+      queryText: text,
+      extraSignals: extraSignals,
+      writingDoc: app.writing.ready ? app.writing.doc : null,
+      genreHint: genreLabel,
+    );
+
     final prompt = buildWritingAiPrompt(
       isFree ? null : _currentTask,
       text,
-      genreLabel: isFree
-          ? '${_genreLabel(_freeGenre)}（${_registerLabel(_freeRegister)}）'
-          : _genreLabel(_currentTask.genre),
-      offlineReport: isFree ? _freeReport : _guidedReport,
+      genreLabel: genreLabel,
+      offlineReport: offlineReport,
       learnerWeakSpots:
           app.aiMemoryEnabled ? app.learnerMemory.toPromptBlock() : '',
+      referenceContext: refCtx,
     );
 
     final buf = StringBuffer();
     final completer = Completer<void>();
     _aiSub = aiChatStream(
       config: app.aiConfig,
-      system: '你是严谨的印尼语 BIPA 写作考官与 Badan Bahasa 公文编辑，只输出合法 JSON。',
+      system: kWritingPolishSystemPrompt,
       history: [AiMessage('user', prompt)],
     ).listen(
       (chunk) {
@@ -437,11 +471,6 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final dueCount = _progress.dueReviewCount(
-      kWritingTasks.map((t) => t.id),
-      nowMs,
-    );
 
     return Scaffold(
       backgroundColor: k.bg,
@@ -449,39 +478,44 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
         backgroundColor: k.bg,
         elevation: 0,
         title: const Text('应用文写作与评估工坊'),
+        titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
-          if (dueCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Center(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => setState(() {
-                    _tab = 0;
-                    _dueOnly = true;
-                    _wrongOnly = false;
-                    _taskIdx = 0;
-                    _guidedReport = null;
-                    _guidedAiEval = null;
-                    _restoreDraftForCurrentTask();
-                  }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: k.tint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '待复习 $dueCount',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: k.brand,
-                      ),
-                    ),
-                  ),
+          if (_tab == 0)
+            Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: k.tint,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '已掌握 ${_progress.doneIds.length}/${kWritingTasks.length}',
+                key: const ValueKey('wr-mastered-count'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: k.deep,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+            )
+          else if (_tab == 2)
+            IconButton(
+              key: const ValueKey('wr-guide-edits'),
+              tooltip: '我的写作笔记',
+              icon: Icon(Icons.edit_note_outlined, size: 22, color: k.deep),
+              onPressed: () {
+                final app = context.read<AppState>();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => GrammarEditsScreen(
+                      repo: app.writing,
+                      scope: kGScopeWriting,
+                    ),
+                  ),
+                );
+              },
             ),
         ],
       ),
@@ -490,20 +524,30 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: SegmentedPillBar(
-              labels: const ['分级实战', '自由审校'],
+              labels: const ['分级实战', '自由审校', '写作指南'],
               activeIndex: _tab,
               itemKeys: const [
                 ValueKey('wr-tab-guided'),
                 ValueKey('wr-tab-free'),
+                ValueKey('wr-tab-guide'),
               ],
-              onChanged: (i) => setState(() {
-                _tab = i;
-                _aiRawError = null;
-              }),
+              onChanged: (i) {
+                setState(() {
+                  _tab = i;
+                  _aiRawError = null;
+                });
+                if (i == 2) {
+                  unawaited(context.read<AppState>().writing.ensureLoaded());
+                }
+              },
             ),
           ),
           Expanded(
-            child: _tab == 0 ? _buildGuidedTab(k) : _buildFreeTab(k),
+            child: _tab == 0
+                ? _buildGuidedTab(k)
+                : _tab == 1
+                    ? _buildFreeTab(k)
+                    : const GrammarHubScreen(writing: true, embedded: true),
           ),
         ],
       ),
@@ -521,7 +565,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
-          _buildFilterChips(k, dueCount, wrongCount),
+          _buildStageFilterBar(k, dueCount, wrongCount),
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(20),
@@ -549,6 +593,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     }
 
     final task = _currentTask;
+    final safeIdx = _taskIdx.clamp(0, tasks.length - 1);
     final isDone = _progress.doneIds.contains(task.id);
     final isWrong = _progress.wrongIds.contains(task.id);
     final live = _countStats(_inputCtrl.text);
@@ -556,42 +601,8 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        _buildFilterChips(k, dueCount, wrongCount),
-        if (!_dueOnly && !_wrongOnly) ...[
-          const SizedBox(height: 6),
-          // BIPA 1-7 chips
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var s = 1; s <= 7; s++)
-                ChoiceChip(
-                  label: Text('BIPA $s'),
-                  selected: _stage == s,
-                  onSelected: (_) => _selectStage(s),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 8),
-        // Task selector chips
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (var i = 0; i < tasks.length; i++)
-              ChoiceChip(
-                label: Text(
-                  '${i + 1}. ${tasks[i].title}'
-                  '${_progress.doneIds.contains(tasks[i].id) ? " ✓" : ""}'
-                  '${_progress.wrongIds.contains(tasks[i].id) ? " !" : ""}',
-                ),
-                selected: _taskIdx == i,
-                onSelected: (_) => _selectTask(i),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        _buildStageFilterBar(k, dueCount, wrongCount),
+        const SizedBox(height: 10),
         // Task prompt card
         Container(
           padding: const EdgeInsets.all(14),
@@ -615,6 +626,51 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
                       ),
                     ),
                   ),
+                  if (tasks.length > 1) ...[
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      icon: const Icon(Icons.chevron_left, size: 19),
+                      onPressed: () => _selectTask(
+                        (safeIdx - 1 + tasks.length) % tasks.length,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => _showTaskPickerSheet(k, tasks),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: k.bg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${safeIdx + 1}/${tasks.length}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: k.text,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      icon: const Icon(Icons.chevron_right, size: 19),
+                      onPressed: () => _selectTask((safeIdx + 1) % tasks.length),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  _badge(k, 'BIPA ${task.stage}', k.tint, k.deep),
+                  const SizedBox(width: 6),
                   _badge(k, _genreLabel(task.genre), k.tint, k.brand),
                   const SizedBox(width: 6),
                   _badge(k, _registerLabel(task.register), k.bg, k.t2),
@@ -817,41 +873,130 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     );
   }
 
-  Widget _buildFilterChips(KColors k, int dueCount, int wrongCount) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        ChoiceChip(
-          label: const Text('全部'),
-          selected: !_dueOnly && !_wrongOnly,
-          onSelected: (_) => _selectStage(_stage),
+  Widget _buildStageFilterBar(KColors k, int dueCount, int wrongCount) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var s = 1; s <= 7; s++) ...[
+            _pill(
+              k,
+              'BIPA $s',
+              !_dueOnly && !_wrongOnly && _stage == s,
+              () => _selectStage(s),
+            ),
+            const SizedBox(width: 6),
+          ],
+          _pill(
+            k,
+            '待复习 ($dueCount)',
+            _dueOnly,
+            () => setState(() {
+              if (_dueOnly) {
+                _dueOnly = false;
+              } else {
+                _dueOnly = true;
+                _wrongOnly = false;
+              }
+              _taskIdx = 0;
+              _guidedReport = null;
+              _guidedAiEval = null;
+              _restoreDraftForCurrentTask();
+            }),
+          ),
+          const SizedBox(width: 6),
+          _pill(
+            k,
+            '错题本 ($wrongCount)',
+            _wrongOnly,
+            () => setState(() {
+              if (_wrongOnly) {
+                _wrongOnly = false;
+              } else {
+                _wrongOnly = true;
+                _dueOnly = false;
+              }
+              _taskIdx = 0;
+              _guidedReport = null;
+              _guidedAiEval = null;
+              _restoreDraftForCurrentTask();
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(KColors k, String label, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? k.tint : k.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? k.brand : k.border,
+            width: active ? 1.0 : 0.6,
+          ),
         ),
-        ChoiceChip(
-          label: Text('待复习 ($dueCount)'),
-          selected: _dueOnly,
-          onSelected: (_) => setState(() {
-            _dueOnly = true;
-            _wrongOnly = false;
-            _taskIdx = 0;
-            _guidedReport = null;
-            _guidedAiEval = null;
-            _restoreDraftForCurrentTask();
-          }),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? k.deep : k.t2,
+          ),
         ),
-        ChoiceChip(
-          label: Text('错题本 ($wrongCount)'),
-          selected: _wrongOnly,
-          onSelected: (_) => setState(() {
-            _wrongOnly = true;
-            _dueOnly = false;
-            _taskIdx = 0;
-            _guidedReport = null;
-            _guidedAiEval = null;
-            _restoreDraftForCurrentTask();
-          }),
+      ),
+    );
+  }
+
+  Future<void> _showTaskPickerSheet(KColors k, List<WritingTask> tasks) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: k.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          itemCount: tasks.length,
+          separatorBuilder: (_, __) => Divider(height: 1, color: k.line),
+          itemBuilder: (_, i) {
+            final t = tasks[i];
+            final selected = i == _taskIdx;
+            final done = _progress.doneIds.contains(t.id);
+            final wrong = _progress.wrongIds.contains(t.id);
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${i + 1}. ${t.title}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? k.deep : k.text,
+                ),
+              ),
+              subtitle: Text(
+                'BIPA ${t.stage} · ${_genreLabel(t.genre)}',
+                style: TextStyle(fontSize: 12, color: k.t3),
+              ),
+              trailing: done
+                  ? Icon(Icons.check_circle, size: 18, color: k.brand)
+                  : wrong
+                      ? Icon(Icons.error_outline, size: 18, color: k.orange)
+                      : null,
+              onTap: () {
+                Navigator.pop(ctx);
+                _selectTask(i);
+              },
+            );
+          },
         ),
-      ],
+      ),
     );
   }
 

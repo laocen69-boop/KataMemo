@@ -212,10 +212,12 @@ Budi''';
       expect(find.text('应用文写作与评估工坊'), findsOneWidget);
       expect(find.byKey(const ValueKey('wr-tab-guided')), findsOneWidget);
       expect(find.byKey(const ValueKey('wr-tab-free')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wr-tab-guide')), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('wr-input')),
         200,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.enterText(
         find.byKey(const ValueKey('wr-input')),
@@ -250,13 +252,16 @@ Budi''';
 
       // Draft preservation across task switching
       await tester.scrollUntilVisible(
-        find.text('2. 给朋友的致谢便条'),
-        -200,
+        find.byIcon(Icons.chevron_right),
+        -300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('2. 给朋友的致谢便条'));
+      await tester.ensureVisible(find.byIcon(Icons.chevron_right));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1. 个人自我介绍卡'));
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+      expect(find.text('给朋友的致谢便条'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('wr-input')),

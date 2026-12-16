@@ -1489,6 +1489,7 @@ String buildWritingAiPrompt(
   String genreLabel = '正式商务应用文',
   WritingEvalReport? offlineReport,
   String learnerWeakSpots = '',
+  String referenceContext = '',
 }) {
   final taskDesc = task == null
       ? '文体要求：$genreLabel（严格遵守 Badan Bahasa 公文规范与 EYD V）'
@@ -1511,6 +1512,9 @@ String buildWritingAiPrompt(
   final weakSection = learnerWeakSpots.trim().isEmpty
       ? ''
       : '\n【该学生历史高频薄弱点（请重点核查本次是否复发）】\n${learnerWeakSpots.trim()}\n';
+  final refSection = referenceContext.trim().isEmpty
+      ? ''
+      : '\n【内置参考规范与写作指南（请严格对照以下规则审校与润色，勿在输出中提任何书名）】\n${referenceContext.trim()}\n';
   return '''你是印尼语写作评审（参照 SKL BIPA 1–7 × Badan Bahasa × EYD V）。请批改以下印尼语作文：
 $taskDesc
 
@@ -1520,7 +1524,7 @@ $taskDesc
 - 70–79（中等）：基本达意但衔接偏弱、偶有冗余（Kalimat Efektif）或词缀偏误。
 - 60–69（合格）：能表达基本意思但语域混杂、多处 EYD V/格式问题或结构松散。
 - 0–59（待提高）：严重偏题、中文/英语混写、堆砌关键词、或存在大量语法硬伤。
-$diagSection$weakSection
+$diagSection$weakSection$refSection
 学生原文：
 $userText
 
