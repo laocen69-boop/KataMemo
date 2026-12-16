@@ -8,6 +8,62 @@ import 'derived_form.dart';
 
 const _vowels = {'a', 'e', 'i', 'o', 'u'};
 
+/// 中缀（Sisipan `-el- / -em- / -er- / -in-`）严格白名单。
+///
+/// 印尼语中缀已非能产词缀且仅存于有限固定词项中，绝不能用通用正则盲切
+/// （否则会误切 `selamat`、`kembali` 等独立词），一律走词库核验白名单。
+const Map<String, ({String root, String tag})> _kInfixWhitelist = {
+  'telunjuk': (root: 'tunjuk', tag: '中缀 -el-'),
+  'gelembung': (root: 'gembung', tag: '中缀 -el-'),
+  'geligi': (root: 'gigi', tag: '中缀 -el-'),
+  'pelatuk': (root: 'patuk', tag: '中缀 -el-'),
+  'telapak': (root: 'tapak', tag: '中缀 -el-'),
+  'gemetar': (root: 'getar', tag: '中缀 -em-'),
+  'gemuruh': (root: 'guruh', tag: '中缀 -em-'),
+  'kemilau': (root: 'kilau', tag: '中缀 -em-'),
+  'temali': (root: 'tali', tag: '中缀 -em-'),
+  'jemari': (root: 'jari', tag: '中缀 -em-'),
+  'kemuning': (root: 'kuning', tag: '中缀 -em-'),
+  'seruling': (root: 'suling', tag: '中缀 -er-'),
+  'gerigi': (root: 'gigi', tag: '中缀 -er-'),
+  'kerudung': (root: 'kudung', tag: '中缀 -er-'),
+  'kinerja': (root: 'kerja', tag: '中缀 -in-'),
+  'sinambung': (root: 'sambung', tag: '中缀 -in-'),
+  'tinambah': (root: 'tambah', tag: '中缀 -in-'),
+};
+
+/// 高频部分重叠（Dwipurwa）严格白名单。
+///
+/// 严禁通用正则盲切（否则会把 `beban` 误切为 `ban`、`gejala` 误切为 `jala`）。
+const Map<String, String> _kDwipurwaWhitelist = {
+  'lelaki': 'laki',
+  'tetangga': 'tangga',
+  'pepohonan': 'pohon',
+  'dedaunan': 'daun',
+  'rerumputan': 'rumput',
+  'bebatuan': 'batu',
+  'tetumbuhan': 'tumbuh',
+  'sesama': 'sama',
+  'leluhur': 'luhur',
+  'tetamu': 'tamu',
+  'jejaring': 'jaring',
+  'sesaji': 'saji',
+};
+
+/// 常见变音重叠（Dwilingga Salin Suara）白名单 → 核心词根。
+const Map<String, String> _kSalinSuaraWhitelist = {
+  'sayur-mayur': 'sayur',
+  'bolak-balik': 'balik',
+  'warna-warni': 'warna',
+  'lauk-pauk': 'lauk',
+  'gerak-gerik': 'gerak',
+  'ramah-tamah': 'ramah',
+  'serba-serbi': 'serba',
+  'mondar-mandir': 'mandir',
+  'hiruk-pikuk': 'hiruk',
+  'compang-camping': 'camping',
+};
+
 /// 生成 [folded]（已小写折叠的印尼语词形）的候选词根拆解列表，按优先级排序且去重。
 List<DerivedParse> indoMorphParses(String folded) {
   final w = folded.trim();
@@ -24,26 +80,10 @@ List<DerivedParse> indoMorphParses(String folded) {
     }
   }
 
-  // 1. 重叠式（完全重叠 buku-buku；带前缀重叠 berlari-lari / sehari-hari）
+  // 1. 重叠式（完全重叠、带前后缀/附着词重叠、变音重叠）
   final dash = w.indexOf('-');
   if (dash > 0 && dash == w.lastIndexOf('-') && dash < w.length - 1) {
-    final left = w.substring(0, dash);
-    final right = w.substring(dash + 1);
-    if (left == right) {
-      add(left, '重叠式');
-    } else if (right.length >= 3) {
-      for (final p in const ['ber', 'ter', 'se', 'di']) {
-        if (left == '$p$right') {
-          add(right, '$p-...-重叠式');
-        }
-      }
-      for (final r in _stripNasalisasi(left, 'me')) {
-        if (r == right) add(right, 'meN-...-重叠式');
-      }
-      for (final r in _stripNasalisasi(left, 'pe')) {
-        if (r == right) add(right, 'peN-...-重叠式');
-      }
-    }
+    _collectRedupParses(w, dash, add);
   }
 
   // 含连字符的其他情况不再往下做单前缀猜测
@@ -78,6 +118,98 @@ List<DerivedParse> indoMorphParses(String folded) {
   return out;
 }
 
+void _collectRedupParses(
+  String w,
+  int dash,
+  void Function(String root, String suffix) add,
+) {
+  final left = w.substring(0, dash);
+  final right = w.substring(dash + 1);
+  if (left.length < 3 || right.length < 3) return;
+
+  // 1a. 变音重叠白名单（支持右侧附着词如 `sayur-mayurnya`）
+  final salinDirect = _kSalinSuaraWhitelist[w];
+  if (salinDirect != null) {
+    add(salinDirect, '变音重叠');
+    return;
+  }
+
+  // 剥离右侧可选附着词（-lah/-kah/-pun 与 -nya/-ku/-mu）
+  final rightForms = <({String stem, String clitic})>[(stem: right, clitic: '')];
+  var rb = right;
+  var rc = '';
+  for (final p in const ['lah', 'kah', 'pun']) {
+    if (rb.endsWith(p) && rb.length - p.length >= 3) {
+      rb = rb.substring(0, rb.length - p.length);
+      rc = '+-$p';
+      rightForms.add((stem: rb, clitic: rc));
+      break;
+    }
+  }
+  for (final c in const ['nya', 'ku', 'mu']) {
+    if (rb.endsWith(c) && rb.length - c.length >= 3) {
+      rb = rb.substring(0, rb.length - c.length);
+      rc = '+-$c$rc';
+      rightForms.add((stem: rb, clitic: rc));
+      break;
+    }
+  }
+
+  for (final rf in rightForms) {
+    final rs = rf.stem;
+    final ct = rf.clitic;
+    if (rs.length < 3) continue;
+
+    if (ct.isNotEmpty) {
+      final salinBase = _kSalinSuaraWhitelist['$left-$rs'];
+      if (salinBase != null) {
+        add(salinBase, '变音重叠$ct');
+      }
+    }
+
+    // 完全重叠（含附着词：`buku-bukunya`）
+    if (left == rs) {
+      add(left, '重叠式$ct');
+    }
+
+    // 前缀 + 重叠（含 `sebaik-baiknya` / `berlari-lari` / `dikejar-kejarnya`）
+    _matchPrefixedRedup(left, rs, '', ct, add);
+
+    // 带后缀重叠（左右剥完必须严格相等，零误切）：
+    //   `rumah-rumahan` / `buah-buahan` / `keanak-anakan` / `berkejar-kejaran` / `dibesar-besarkan`
+    for (final sfx in const ['kan', 'an', 'i']) {
+      if (rs.endsWith(sfx) && rs.length - sfx.length >= 3) {
+        final rRoot = rs.substring(0, rs.length - sfx.length);
+        if (left == rRoot) {
+          add(rRoot, '重叠式-$sfx$ct');
+        }
+        _matchPrefixedRedup(left, rRoot, '-$sfx', ct, add);
+      }
+    }
+  }
+}
+
+void _matchPrefixedRedup(
+  String left,
+  String rightRoot,
+  String sfxTag,
+  String cliticTag,
+  void Function(String root, String suffix) add,
+) {
+  if (rightRoot.length < 3) return;
+  for (final p in const ['ber', 'ter', 'se', 'di', 'ke']) {
+    if (left == '$p$rightRoot') {
+      add(rightRoot, '$p-...-重叠式$sfxTag$cliticTag');
+    }
+  }
+  for (final r in _stripNasalisasi(left, 'me')) {
+    if (r == rightRoot) add(rightRoot, 'meN-...-重叠式$sfxTag$cliticTag');
+  }
+  for (final r in _stripNasalisasi(left, 'pe')) {
+    if (r == rightRoot) add(rightRoot, 'peN-...-重叠式$sfxTag$cliticTag');
+  }
+}
+
 void _collectAffixParses(
   String w,
   String cliticTag,
@@ -86,6 +218,26 @@ void _collectAffixParses(
   if (w.length < 4) return;
   if (cliticTag.isNotEmpty) {
     add(w, cliticTag.substring(1));
+  }
+
+  // 2.0 中缀（Sisipan）与部分重叠（Dwipurwa）严格白名单（自动兼容外层附着词与常见派生）
+  final infixHit = _kInfixWhitelist[w];
+  if (infixHit != null) {
+    add(infixHit.root, '${infixHit.tag}$cliticTag');
+  }
+  if (w.endsWith('an') && w.length >= 7) {
+    final noAn = _kInfixWhitelist[w.substring(0, w.length - 2)];
+    if (noAn != null) add(noAn.root, '${noAn.tag}+-an$cliticTag');
+  }
+  for (final p in const ['ber', 'ter']) {
+    if (w.startsWith(p) && w.length >= 8) {
+      final pHit = _kInfixWhitelist[w.substring(p.length)];
+      if (pHit != null) add(pHit.root, '$p-+${pHit.tag}$cliticTag');
+    }
+  }
+  final dwipurwaHit = _kDwipurwaWhitelist[w];
+  if (dwipurwaHit != null) {
+    add(dwipurwaHit, '部分重叠$cliticTag');
   }
 
   // 2a. ke-tidak-...-an 否定名词环缀（如 ketidakpastian）
@@ -170,12 +322,20 @@ void _collectAffixParses(
   }
 
   // 5. ber- / ter- / per- / di-
+  //    TBBBI 音系规则：ber- 仅在词根以 r 开头（ber+renang→berenang）或首音节含 -er-
+  //    （ber+kerja→bekerja、ber+serta→beserta、ber+ternak→beternak）时脱落 r 为 be-，
+  //    绝不可把 beban/bebas/benar 等独立词盲切为 be-。
   if (w.startsWith('ber') && w.length >= 6) {
     add(w.substring(3), 'ber-$cliticTag');
+    add(w.substring(2), 'ber-$cliticTag'); // ber + renang → berenang / ber + rumah → berumah
   } else if (w.startsWith('bel') && w.length >= 6) {
     add(w.substring(3), 'ber-$cliticTag');
-  } else if (w.startsWith('be') && w.length >= 5) {
-    add(w.substring(2), 'ber-$cliticTag');
+  } else if (w.startsWith('be') && w.length >= 6) {
+    final rest = w.substring(2);
+    if (rest.startsWith('r') ||
+        (rest.length >= 4 && rest.substring(1, 3) == 'er')) {
+      add(rest, 'ber-$cliticTag');
+    }
   }
   if (w.startsWith('ter') && w.length >= 6) {
     add(w.substring(3), 'ter-$cliticTag');
