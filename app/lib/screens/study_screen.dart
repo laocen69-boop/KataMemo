@@ -3,7 +3,7 @@ library;
 import 'dart:async' show Timer, unawaited;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart'
     show SchedulerBinding, SchedulerPhase, TickerCanceled;
@@ -1057,8 +1057,7 @@ class _StudyScreenState extends State<StudyScreen>
               ),
               ),
             ),
-            if (!_previewMode &&
-                (kIsWeb || MediaQuery.sizeOf(context).width >= 720))
+            if (!_previewMode && MediaQuery.sizeOf(context).width >= 720)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
