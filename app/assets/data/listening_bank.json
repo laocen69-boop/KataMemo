@@ -225,82 +225,82 @@
     {
       "id": "ls-b1-12",
       "stage": 1,
-      "idText": "Semua warga Kota Vatikan beragama Katolik Roma.",
+      "idText": "Saya mau minum teh hangat tanpa gula.",
       "audioAsset": "audio_listen/ls-b1-12.mp3",
-      "durationSec": 1.85,
-      "speakerGender": "female",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "宗教文化",
-      "zh": "梵蒂冈城的所有居民都信仰罗马天主教。",
+      "durationSec": 2.85,
+      "speakerGender": "male",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "日常饮食",
+      "zh": "我想喝不加糖的热茶。",
       "distractorsZh": [
-        "梵蒂冈城只有少数居民信仰罗马天主教。",
-        "梵蒂冈城的居民信仰多种不同的宗教。",
-        "梵蒂冈城的游客都信仰罗马天主教。"
+        "我想买一杯加冰的甜咖啡。",
+        "他正在厨房里准备晚饭。",
+        "这家店今天不卖热茶。"
       ],
-      "clozeWord": "warga",
-      "grammarNote": "beragama＝ber- + agama，“信仰……宗教”；semua＝所有。"
+      "clozeWord": "hangat",
+      "grammarNote": "tanpa + 名词表示「不带/不加…」，如 tanpa gula（无糖）。"
     },
     {
       "id": "ls-b1-13",
       "stage": 1,
-      "idText": "Kebanyakan televisi dibuat untuk menyenangkan publik pada umumnya.",
+      "idText": "Rumah saya tidak jauh dari stasiun kereta.",
       "audioAsset": "audio_listen/ls-b1-13.mp3",
-      "durationSec": 1.94,
-      "speakerGender": "female",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "社会生活",
-      "zh": "大多数电视节目都是为了取悦普通大众而制作的。",
+      "durationSec": 3.16,
+      "speakerGender": "male",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "出行方位",
+      "zh": "我家离火车站不远。",
       "distractorsZh": [
-        "大多数电视节目都是为专业学者制作的。",
-        "少数电视节目是为了批评普通大众而制作的。",
-        "大多数电影都是为了取悦儿童而制作的。"
+        "我的学校就在地铁站对面。",
+        "我们今天坐公交车去机场。",
+        "他每天骑车去市中心上班。"
       ],
-      "clozeWord": "publik",
-      "grammarNote": "dibuat untuk …＝“为……而制作”；pada umumnya＝一般而言、普遍的。"
+      "clozeWord": "stasiun",
+      "grammarNote": "jauh dari 表示「离…远」，否定用 tidak jauh dari。"
     },
     {
       "id": "ls-b1-14",
       "stage": 1,
-      "idText": "Pilot tersebut diidentifikasi sebagai Pemimpin Skuadron Dilokrit Pattavee.",
+      "idText": "Besok pagi kami akan pergi ke pasar bersama.",
       "audioAsset": "audio_listen/ls-b1-14.mp3",
-      "durationSec": 1.85,
-      "speakerGender": "female",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "新闻报道",
-      "zh": "该飞行员被确认是中队长迪洛克里特·帕塔维。",
+      "durationSec": 3.3,
+      "speakerGender": "male",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "日常计划",
+      "zh": "明天早上我们会一起去市场。",
       "distractorsZh": [
-        "该飞行员否认自己是中队长迪洛克里特·帕塔维。",
-        "该乘客被确认是机长迪洛克里特·帕塔维。",
-        "该飞行员在报告中被列为失踪人员。"
+        "昨天下午他们刚从超市回来。",
+        "我今晚要在家整理行李。",
+        "周末她打算一个人去海边。"
       ],
-      "clozeWord": "diidentifikasi",
-      "grammarNote": "diidentifikasi sebagai …＝“被确认为……”，di- 被动式。"
+      "clozeWord": "pasar",
+      "grammarNote": "kami（排除听话人「我们」）+ akan 表示将来计划。"
     },
     {
       "id": "ls-b1-15",
       "stage": 1,
-      "idText": "Piquet Jr. dipecat setelah Grand Prix Hongaria 2009.",
+      "idText": "Tolong buka jendela karena ruangan ini panas.",
       "audioAsset": "audio_listen/ls-b1-15.mp3",
-      "durationSec": 1.73,
-      "speakerGender": "female",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "体育新闻",
-      "zh": "小皮奎特在2009年匈牙利大奖赛后被解雇。",
+      "durationSec": 3.14,
+      "speakerGender": "male",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "日常请求",
+      "zh": "请把窗户打开，因为这个房间很热。",
       "distractorsZh": [
-        "小皮奎特在2009年匈牙利大奖赛前宣布退役。",
-        "小皮奎特在2009年匈牙利大奖赛中获得冠军。",
-        "老皮奎特在2009年匈牙利大奖赛后被解雇。"
+        "请关上空调，外面开始下雨了。",
+        "门已经锁好了，可以出发了。",
+        "这间教室非常安静而且凉快。"
       ],
-      "clozeWord": "dipecat",
-      "grammarNote": "dipecat＝被解雇（di- + pecat）；setelah＝在……之后。"
+      "clozeWord": "jendela",
+      "grammarNote": "tolong + 动词原形用于礼貌请求他人做某事，karena 引出原因。"
     },
     {
       "id": "ls-b2-01",
@@ -1665,22 +1665,22 @@
     {
       "id": "ls-b6-09",
       "stage": 6,
-      "idText": "Dibangun oleh orang-orang Mesir pada abad ketiga SM, Piramida Agung merupakan salah satu dari banyak struktur piramida besar yang dibangun untuk menghormati Firaun yang telah meninggal dunia.",
+      "idText": "Piramida Agung Giza dibangun oleh bangsa Mesir kuno sekitar abad kedua puluh enam sebelum Masehi sebagai makam bagi Firaun Khufu.",
       "audioAsset": "audio_listen/ls-b6-09.mp3",
-      "durationSec": 12.24,
+      "durationSec": 9.0,
       "speakerGender": "male",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "历史文明",
-      "zh": "由古埃及人在公元前三世纪建造的大金字塔，是为纪念已故法老而建造的众多大型金字塔建筑之一。",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "世界历史",
+      "zh": "吉萨大金字塔由古埃及人约在公元前26世纪建造，作为法老胡夫的陵墓。",
       "distractorsZh": [
-        "由古希腊人在公元三世纪建造的大金字塔，是为纪念在世国王而建造的唯一一座大型建筑。",
-        "由古埃及人在公元前三世纪建造的大金字塔，是为举行宗教节庆而建造的城市广场。",
-        "由古罗马人在公元前三世纪建造的大金字塔，是为纪念已故皇帝而建造的众多建筑之一。"
+        "古希腊神庙由雅典工匠在公元前三世纪扩建，用作城邦议事厅。",
+        "亚历山大图书馆在罗马帝国时期被建成，用以收藏航海图志。",
+        "巴比伦空中花园建于公元前二世纪，是波斯王室的避暑行宫。"
       ],
-      "clozeWord": "Firaun",
-      "grammarNote": "Dibangun oleh …＝被……建造（分词式开头）；untuk menghormati＝为了纪念、尊敬；SM＝公元前。"
+      "clozeWord": "dibangun",
+      "grammarNote": "被动式 dibangun oleh 强调建造主体；sebelum Masehi (SM) 为「公元前」。"
     },
     {
       "id": "ls-b6-10",
@@ -1745,22 +1745,22 @@
     {
       "id": "ls-b6-13",
       "stage": 6,
-      "idText": "Ini tidak sendirian, eksperimentasi, dan sebuah eksperimen adalah tes yang digunakan untuk menghilangkan satu atau lebih dari kemungkinan hipotesis, mengajukan pertanyaan, dan membuat pengamatan juga memandu penelitian ilmiah.",
+      "idText": "Dalam metode ilmiah, eksperimen yang terkendali dirancang untuk menguji hipotesis secara objektif serta memastikan hasilnya dapat diulang oleh peneliti lain.",
       "audioAsset": "audio_listen/ls-b6-13.mp3",
-      "durationSec": 18.6,
+      "durationSec": 10.58,
       "speakerGender": "male",
-      "source": "Google FLEURS",
-      "license": "CC-BY 4.0",
-      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
-      "topic": "科学方法",
-      "zh": "这并不孤立，实验以及实验——一种用来排除一个或多个可能假设、提出问题并进行观察的测试——同样指引着科学研究。",
+      "source": "Piper Neural TTS",
+      "license": "MIT",
+      "attribution": "Piper Neural TTS (id_ID-news_tts-medium, MIT)",
+      "topic": "科学研究",
+      "zh": "在科学方法中，对照实验旨在客观检验假设，并确保其结果能够被其他研究者重复验证。",
       "distractorsZh": [
-        "实验是用来证实所有假设成立的唯一手段，与观察和提问无关。",
-        "科学研究只依赖观察，实验会妨碍研究者提出问题。",
-        "实验是一种用来增加可能假设数量的测试，但它并不指引科学研究。"
+        "在文学批评中，田野调查只用来记录口头传说，无需任何实验验证。",
+        "随机抽样往往依赖主观印象，无法在不同实验室之间复现数据。",
+        "工程标准要求先公布商业结论，再由市场反馈决定理论是否正确。"
       ],
       "clozeWord": "hipotesis",
-      "grammarNote": "menghilangkan＝排除；memandu＝指引；长句以 dan 并列多个动词短语。"
+      "grammarNote": "terkendali（受控的）与 dapat diulang（可重复的）为学术被动表达。"
     },
     {
       "id": "ls-b6-14",
