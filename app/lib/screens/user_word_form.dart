@@ -6,9 +6,9 @@ Future<bool?> openUserWordForm(BuildContext context,
     context: context,
     isScrollControlled: true,
 
-    backgroundColor: Theme.of(context).cardColor,
+    backgroundColor: context.k.surface,
     constraints:
-        BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.82),
+        BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
     shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     builder: (_) => _UserWordFormSheet(
@@ -982,6 +982,8 @@ class _UserWordFormSheetState extends State<_UserWordFormSheet> {
 
             Flexible(
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -995,17 +997,35 @@ class _UserWordFormSheetState extends State<_UserWordFormSheet> {
                                 fontSize: 17, fontWeight: FontWeight.w600)),
                         const Spacer(),
                         TextButton(
-                          onPressed: _resetAll,
+                          onPressed: () async {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (d) => AlertDialog(
+                                title: const Text('重置表单？'),
+                                content: const Text('当前未保存的输入内容将被还原。'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(d, false),
+                                    child: const Text('取消'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(d, true),
+                                    child: Text('重置',
+                                        style: TextStyle(color: d.k.danger)),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok == true) _resetAll();
+                          },
                           style: TextButton.styleFrom(
                             foregroundColor: context.k.nT2,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(44, 40),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
+                                horizontal: 10, vertical: 6),
                           ),
                           child: const Text('重置',
-                              style: TextStyle(fontSize: 12)),
+                              style: TextStyle(fontSize: 12.5)),
                         ),
                         if (_isEdit)
                           IconButton(
@@ -1140,13 +1160,6 @@ class _UserWordFormSheetState extends State<_UserWordFormSheet> {
                     const SizedBox(height: 8),
                     _addBlockButton(),
 
-                    if (_error.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(_error,
-                          style:
-                              TextStyle(fontSize: 12.5, color: context.k.red2)),
-                    ],
-
                     if (_dup != null) ...[
                       const SizedBox(height: 12),
                       Container(
@@ -1202,38 +1215,56 @@ class _UserWordFormSheetState extends State<_UserWordFormSheet> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: OutlinedButton(
-
-                          onPressed: _busy
-                              ? null
-                              : () async {
-                                  final nav = Navigator.of(context);
-                                  await _discardDraft();
-                                  if (!mounted) return;
-                                  nav.pop(false);
-                                },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: context.k.nSlate2,
-                            side: BorderSide(color: context.k.g300),
+                      if (_error.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            _error,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: context.k.danger,
+                            ),
                           ),
-                          child: const Text('取消'),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
 
-                          onPressed: _busy ? null : _save,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: context.k.brand,
-                            foregroundColor: Colors.white,
+                              onPressed: _busy
+                                  ? null
+                                  : () async {
+                                      final nav = Navigator.of(context);
+                                      await _discardDraft();
+                                      if (!mounted) return;
+                                      nav.pop(false);
+                                    },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: context.k.nSlate2,
+                                side: BorderSide(color: context.k.g300),
+                              ),
+                              child: const Text('取消'),
+                            ),
                           ),
-                          child: Text(_isEdit ? '保存修改' : '保存'),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton(
+
+                              onPressed: _busy ? null : _save,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: context.k.brand,
+                                foregroundColor: context.k.onbrand,
+                              ),
+                              child: Text(_isEdit ? '保存修改' : '保存'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

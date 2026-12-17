@@ -338,7 +338,7 @@ class _StatsScreenState extends State<StatsScreen>
   Widget _page(List<Widget> children) => RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 84),
           children: children,
         ),
       );
@@ -351,7 +351,7 @@ class _StatsScreenState extends State<StatsScreen>
           onRefresh: _load,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 84),
             child: Column(
               children: [
                 SizedBox(height: h, child: _trendCard()),
@@ -970,7 +970,7 @@ class _StatsScreenState extends State<StatsScreen>
           Text(
             '每根柱子 = 距上次复习的天数落在该档时，复习答「困难」'
             '的比例。\n'
-            '分母是该档的**复习次数**：一个词一天只算一次、'
+            '分母是该档的「复习次数」：一个词一天只算一次、'
             '取当天第一次作答，第一次出现的那天算新学不算复习。\n'
             '同一档里忘得早的词不会被漏掉——'
             '这就是你自己实测出来的遗忘曲线。',

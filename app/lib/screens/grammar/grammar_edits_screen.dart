@@ -241,7 +241,7 @@ class _GrammarEditsScreenState extends State<GrammarEditsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: orphan
-                ? const Color(0xFFF5E3C2)
+                ? k.gWarnBg
                 : (chip == '笔记' ? k.mntint : k.tint),
             borderRadius: BorderRadius.circular(4),
           ),
@@ -249,7 +249,7 @@ class _GrammarEditsScreenState extends State<GrammarEditsScreen> {
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: orphan ? k.brown : k.deep)),
+                  color: orphan ? k.gWarn : k.deep)),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -266,18 +266,38 @@ class _GrammarEditsScreenState extends State<GrammarEditsScreen> {
               ),
           ]),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         InkWell(
           onTap: jump,
-          child: Text(orphan ? '查看' : '跳转',
-              style: TextStyle(fontSize: 12, color: k.deep)),
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(orphan ? '查看' : '跳转',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: k.deep)),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 10),
         InkWell(
           key: ValueKey('g-del-${r.blockKey}'),
           onTap: reset,
-          child: Text(chip == '笔记' || orphan ? '删除' : '恢复',
-              style: TextStyle(fontSize: 12, color: k.t3)),
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(chip == '笔记' || orphan ? '删除' : '恢复',
+                    style: TextStyle(fontSize: 12.5, color: k.t2)),
+              ),
+            ),
+          ),
         ),
       ]),
     );

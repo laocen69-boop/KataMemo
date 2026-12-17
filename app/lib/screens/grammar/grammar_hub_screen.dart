@@ -124,7 +124,7 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
         _maybeLoad(repo);
         if (widget.embedded) {
           return ColoredBox(
-            color: context.k.bg,
+            color: widget.writing ? context.k.nBg : context.k.bg,
             child: _body(context, repo),
           );
         }
@@ -164,7 +164,7 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
     final last = _last == null ? null : repo.pageById[_last];
     final hot = repo.pagesOf(d.hot);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 84),
       children: [
         _searchBar(context, repo),
         if (last != null) ...[

@@ -86,11 +86,13 @@ class _AiQuizCardState extends State<AiQuizCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isCorrect ? '回答正确' : '再想想 · 正确答案是 ${labels[item.answerIndex]}',
+                    isCorrect
+                        ? '回答正确'
+                        : '再想想 · 正确答案是 ${item.answerIndex >= 0 && item.answerIndex < labels.length ? labels[item.answerIndex] : '${item.answerIndex + 1}'}',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isCorrect ? k.brand : k.danger,
+                      color: isCorrect ? k.deep : k.danger,
                     ),
                   ),
                   if (item.explanation.isNotEmpty) ...[
@@ -186,7 +188,7 @@ class _AiQuizCardState extends State<AiQuizCard> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: answered && isCorrectOption ? Colors.white : k.t2,
+                  color: answered && isCorrectOption ? k.onbrand : k.t2,
                 ),
               ),
             ),

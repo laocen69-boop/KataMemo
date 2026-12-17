@@ -156,13 +156,13 @@ final List<CoachTourDef> kCoachTours = [
         anchorId: 'study.card',
         titleBuilder: (_) => '正面看词 · 点击翻面',
         descriptionBuilder: (_) =>
-            '先回忆词义与读音，轻点卡片或按空格/回车翻面查看完整释义、例句，并可使用助记、编辑与 AI 讲词。',
+            '先回忆词义与读音，轻点卡片翻面查看完整释义、例句，并可使用助记、编辑与 AI 讲词。',
       ),
       CoachStepSpec(
         anchorId: 'study.ratings',
         titleBuilder: (_) => '如实评分 · FSRS-6 智能排期',
         descriptionBuilder: (_) =>
-            '根据回忆难易选择「困难 / 模糊 / 记得 / 轻松」，算法会自动计算最佳复习间隔；右滑可撤销上一张。',
+            '根据回忆难易从左到右选择「轻松 / 记得 / 模糊 / 困难」，算法会自动计算最佳复习间隔；右滑可撤销上一张。',
       ),
     ],
   ),
@@ -831,16 +831,14 @@ class _KataCoachTourOverlayState extends State<_KataCoachTourOverlay>
                                       onPressed: _prev,
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
+                                          horizontal: 12,
+                                          vertical: 8,
                                         ),
-                                        minimumSize: const Size(0, 34),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
+                                        minimumSize: const Size(44, 44),
                                       ),
                                       child: const Text(
                                         '上一步',
-                                        style: TextStyle(fontSize: 12),
+                                        style: TextStyle(fontSize: 12.5),
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -848,15 +846,13 @@ class _KataCoachTourOverlayState extends State<_KataCoachTourOverlay>
                                   FilledButton(
                                     onPressed: _next,
                                     style: FilledButton.styleFrom(
-                                      backgroundColor: kSpeakGreen,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: k.brand,
+                                      foregroundColor: k.onbrand,
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
+                                        horizontal: 16,
+                                        vertical: 10,
                                       ),
-                                      minimumSize: const Size(0, 34),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                      minimumSize: const Size(44, 44),
                                       shape: RoundedRectangleBorder(
                                         borderRadius:
                                             BorderRadius.circular(999),

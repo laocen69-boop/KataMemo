@@ -4,6 +4,7 @@ import 'dart:async' show Completer, StreamSubscription, unawaited;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:provider/provider.dart';
@@ -605,7 +606,9 @@ Saya mau berangkat ke kantor naik kereta api.''';
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('浏览器限制读取剪贴板，请直接在输入框内 Ctrl+V 粘贴')),
+            content: Text(kIsWeb
+                ? '浏览器限制读取剪贴板，请直接在输入框内粘贴'
+                : '无法读取剪贴板，请直接在输入框内长按粘贴')),
       );
       return;
     }
@@ -1263,7 +1266,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: k.brand,
-                        foregroundColor: Colors.white,
+                        foregroundColor: k.onbrand,
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -1491,7 +1494,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
             child: FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: k.brand,
-                foregroundColor: Colors.white,
+                foregroundColor: k.onbrand,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1940,16 +1943,15 @@ Saya mau berangkat ke kantor naik kereta api.''';
                     ),
                   ),
                   SizedBox(
-                    width: 32,
-                    height: 32,
+                    width: 44,
+                    height: 44,
                     child: _ctl.text.isNotEmpty
                         ? IconButton(
                             padding: EdgeInsets.zero,
                             tooltip: '清空输入',
-                            visualDensity: VisualDensity.compact,
                             onPressed: () => setState(() => _ctl.clear()),
                             icon: Icon(Icons.clear_rounded,
-                                size: 18, color: k.t3),
+                                size: 20, color: k.t3),
                           )
                         : null,
                   ),
@@ -1961,6 +1963,8 @@ Saya mau berangkat ke kantor naik kereta api.''';
                 maxLines: 7,
                 minLines: 5,
                 onChanged: (_) => setState(() {}),
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 style: TextStyle(fontSize: 14, height: 1.55, color: k.text),
                 decoration: InputDecoration(
                   hintText: '在此粘贴印尼语新闻、SRT/VTT 字幕或 LRC 歌词…',
@@ -2013,11 +2017,12 @@ Saya mau berangkat ke kantor naik kereta api.''';
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
+                height: 46,
                 child: FilledButton.icon(
                   key: const ValueKey('reader-analyze-btn'),
                   style: FilledButton.styleFrom(
                     backgroundColor: k.brand,
-                    foregroundColor: Colors.white,
+                    foregroundColor: k.onbrand,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

@@ -265,27 +265,30 @@ class _WordListsTabState extends State<WordListsTab> {
           ]),
         Positioned(
           right: 18,
-          bottom: 30,
-          child: GestureDetector(
-            key: const Key('wordlist.fab'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _createList,
-            child: Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: kSpeakGreen,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          bottom: 20,
+          child: SafeArea(
+            top: false,
+            child: GestureDetector(
+              key: const Key('wordlist.fab'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _createList,
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: k.brand,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.add, size: 28, color: k.onbrand),
               ),
-              alignment: Alignment.center,
-              child: const Icon(Icons.add, size: 28, color: Colors.white),
             ),
           ),
         ),

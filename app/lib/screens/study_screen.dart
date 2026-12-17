@@ -419,6 +419,11 @@ class _StudyScreenState extends State<StudyScreen>
     _hdrCollapsed.dispose();
     _backScrolled.dispose();
 
+    _editZhCtl.dispose();
+    _editQzCtl.dispose();
+    _editExCtl.dispose();
+    _editDvCtl.dispose();
+    _editMnCtl.dispose();
     _typeCtl.dispose();
     _typeFocus.dispose();
     _flashCtrl.dispose();
@@ -994,7 +999,7 @@ class _StudyScreenState extends State<StudyScreen>
             : BoxDecoration(color: context.k.bg),
         child: SafeArea(
         top: false,
-        bottom: false,
+        bottom: app.studyFocusMode,
         child: Column(
           children: [
             _studyHeader(app, card, item, spelling: spelling),
@@ -1011,7 +1016,9 @@ class _StudyScreenState extends State<StudyScreen>
                   if ((d.primaryVelocity ?? 0) > 280) _undoLast();
                 },
 
-                onTap: (_flipped || _typeCorrect == false) ? null : _flip,
+                onTap: (_flipped || _typeCorrect == false || spelling)
+                    ? null
+                    : _flip,
 
                 child: ValueListenableBuilder<bool>(
                   valueListenable: _backScrolled,

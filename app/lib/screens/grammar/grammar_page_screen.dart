@@ -535,11 +535,25 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
   }
 
   Future<void> _deleteNote(GEditRow n) async {
-    await context
-        .read<AppState>()
-        .db
-        .deleteGrammarEdit(_scope, widget.page.id, n.blockKey);
+    final db = context.read<AppState>().db;
+    await db.deleteGrammarEdit(_scope, widget.page.id, n.blockKey);
     await _reloadEdits();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('已删除笔记'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () {
+              unawaited(db.saveGrammarEdit(n).then((_) {
+                if (mounted) unawaited(_reloadEdits());
+              }));
+            },
+          ),
+        ),
+      );
   }
 
   String get _effectiveText {
@@ -743,14 +757,25 @@ class _GrammarPageScreenState extends State<GrammarPageScreen> {
             ),
             InkWell(
               key: ValueKey('g-note-edit-${n.blockKey}'),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => _editNote(n),
-              child: Icon(Icons.edit_outlined, size: 14, color: context.k.t3),
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child: Icon(Icons.edit_outlined, size: 17, color: context.k.t2),
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             InkWell(
               key: ValueKey('g-note-del-${n.blockKey}'),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => _deleteNote(n),
-              child: Icon(Icons.delete_outline, size: 14, color: context.k.t3),
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child:
+                    Icon(Icons.delete_outline, size: 17, color: context.k.t2),
+              ),
             ),
           ]),
           Padding(

@@ -542,19 +542,19 @@ class _MyWordsTabState extends State<MyWordsTab> {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: kSpeakGreen,
+                color: context.k.brand,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add, size: 19, color: Colors.white),
-                  SizedBox(width: 6),
+                  Icon(Icons.add, size: 19, color: context.k.onbrand),
+                  const SizedBox(width: 6),
                   Text('新建一个词',
                       style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white)),
+                          color: context.k.onbrand)),
                 ],
               ),
             ),

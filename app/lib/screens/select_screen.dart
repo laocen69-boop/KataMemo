@@ -1268,7 +1268,7 @@ class _SelectScreenState extends State<SelectScreen> {
 
         key: _homeListKey,
         controller: _homeScroll,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 84),
         children: [
 
           CoachAnchor(id: 'core.search', child: _searchRow(padded: false)),

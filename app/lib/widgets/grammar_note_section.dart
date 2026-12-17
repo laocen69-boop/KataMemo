@@ -181,10 +181,10 @@ class GrammarNoteSection extends StatelessWidget {
 
                 if (n.tag.isNotEmpty && n.tag != '用法') ...[
                   Text(n.tag,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF2E7D62))),
+                          color: context.k.hl2)),
                   const SizedBox(width: 5),
                 ],
                 Expanded(

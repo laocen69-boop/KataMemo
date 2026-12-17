@@ -15,7 +15,6 @@ import 'screens/home_shell.dart';
 import 'theme/k_colors.dart';
 import 'version.dart' show kAppName, kOpenTheme;
 import 'widgets/ai_widgets.dart' show AiFloatingBall, kRootNavKey;
-import 'widgets/speak_button.dart' show kSpeakGreen;
 
 /// 全局主字体：Plus Jakarta Sans（印尼官方数字视觉常用字体，SIL OFL 1.1），
 /// 音标（IPA）与中文依次回退至 Noto Sans 与系统字体。
@@ -85,6 +84,9 @@ class _AppBody extends StatelessWidget {
         if (child == null) return const SizedBox.shrink();
         final mq = MediaQuery.of(context);
         final dark = Theme.of(context).brightness == Brightness.dark;
+        KColors.current = kOpenTheme
+            ? (dark ? KColorsBlue.dark : KColorsBlue.light)
+            : (dark ? KColors.dark : KColors.light);
         final bool wideWeb = kIsWeb && mq.size.width > 500;
         final double targetW = wideWeb ? 420.0 : mq.size.width;
         const designW = 390.0;
@@ -197,11 +199,9 @@ class _AppBody extends StatelessWidget {
         ? (dark ? KColorsBlue.dark : KColorsBlue.light)
         : (dark ? KColors.dark : KColors.light);
 
-    KColors.current = k;
-
     final base = dark ? const ColorScheme.dark() : const ColorScheme.light();
     final scheme = base.copyWith(
-      primary: kSpeakGreen,
+      primary: k.brand,
       onPrimary: k.onbrand,
       secondary: k.deep,
       onSecondary: k.onbrand,
@@ -210,7 +210,7 @@ class _AppBody extends StatelessWidget {
       secondaryContainer: k.tint,
       onSecondaryContainer: k.deep,
 
-      inversePrimary: kSpeakGreen,
+      inversePrimary: k.brand,
 
       surfaceTint: Colors.transparent,
     );
@@ -229,6 +229,14 @@ class _AppBody extends StatelessWidget {
         scrolledUnderElevation: 0,
         centerTitle: true,
         toolbarHeight: 56,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: k.text,
+          letterSpacing: 0.2,
+          fontFamily: kAppFontFamily,
+          fontFamilyFallback: kAppFontFallback,
+        ),
         shape: Border(bottom: BorderSide(color: k.line, width: 0.5)),
       ),
       cardTheme: CardThemeData(

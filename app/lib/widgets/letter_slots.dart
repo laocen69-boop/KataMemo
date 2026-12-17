@@ -45,9 +45,9 @@ class LetterSlots extends StatelessWidget {
           ink = k.deep;
         } else if (has || inTarget) {
 
-          fill = const Color(0x1AD96A5A);
-          line = const Color(0xFFD96A5A);
-          ink = const Color(0xFFB4443A);
+          fill = k.danger.withValues(alpha: 0.12);
+          line = k.danger;
+          ink = k.danger;
         }
       } else if (has) {
         fill = k.mntint;

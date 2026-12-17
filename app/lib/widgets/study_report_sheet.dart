@@ -338,7 +338,9 @@ class _ReportPalette {
   factory _ReportPalette.of(StudyReportTheme theme, KColors k) =>
       switch (theme) {
         StudyReportTheme.emerald => _ReportPalette(
-            headerColors: [k.deep, k.brand],
+            headerColors: k.shadowOn
+                ? [k.deep, k.brand]
+                : const [Color(0xFF1A5A46), Color(0xFF2B7A62)],
             surface: k.surface,
             cardBg: k.alt,
             highlightBg: k.tint.withValues(alpha: 0.55),
@@ -708,35 +710,16 @@ class StudyReportCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 15),
-                Row(
-                  children: [
-                    Text(
-                      '近 14 天活跃轨迹（${data.active14Days}/14 天）',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: p.textMuted,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: p.cardBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${data.active14Days}/14 天',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: p.accent,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  '近 14 天活跃轨迹（${data.active14Days}/14 天）',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: p.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(

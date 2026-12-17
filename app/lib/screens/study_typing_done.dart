@@ -120,14 +120,15 @@ extension _StudyTypingDone on _StudyScreenState {
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.done,
-                  onSubmitted: (_) {
-                    _checkTyping(card);
-
-                    _typeFocus.requestFocus();
+                  onSubmitted: (_) async {
+                    await _checkTyping(card);
+                    if (mounted && _typeCorrect != false) {
+                      _typeFocus.requestFocus();
+                    }
                   },
                   style: const TextStyle(fontSize: 17),
                   decoration: InputDecoration(
-                    hintText: '输入印尼语，回车提交',
+                    hintText: '输入印尼语拼写',
                     hintStyle: TextStyle(fontSize: 13.5, color: k.g400),
                     isDense: true,
                     filled: true,

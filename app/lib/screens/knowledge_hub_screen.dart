@@ -114,9 +114,9 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> {
             ? [
                 IconButton(
                   key: const ValueKey('library-dict'),
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.all(8),
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                   icon: Icon(Icons.menu_book_outlined, size: 20, color: k.t2),
                   tooltip: '本地词典',
                   onPressed: () => Navigator.push(
@@ -126,9 +126,9 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> {
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    minimumSize: const Size(0, 40),
                   ),
                   onPressed: () => Navigator.push(
                     context,
@@ -149,9 +149,9 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> {
                 TextButton(
                   key: const ValueKey('knowledge-writing-guide'),
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    minimumSize: const Size(0, 40),
                   ),
                   onPressed: () => Navigator.push(
                     context,
@@ -170,9 +170,9 @@ class _KnowledgeHubScreenState extends State<KnowledgeHubScreen> {
                 ),
                 IconButton(
                   key: const ValueKey('gram-my-edits'),
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.all(8),
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                   tooltip: '我的修改与笔记',
                   icon: Icon(Icons.edit_note_outlined, size: 21, color: k.deep),
                   onPressed: () {

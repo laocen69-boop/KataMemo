@@ -275,6 +275,7 @@ class AiContextHub {
   static final List<(Object, AiChatContext Function())> _stack = [];
 
   static final ValueNotifier<int> sheetsOpen = ValueNotifier<int>(0);
+  static final ValueNotifier<bool> homePillVisible = ValueNotifier<bool>(false);
 
   static void push(Object owner, AiChatContext Function() build) {
     _stack.removeWhere((e) => identical(e.$1, owner));
@@ -456,7 +457,13 @@ class _AiFloatingBallState extends State<AiFloatingBall> {
       valueListenable: AiContextHub.sheetsOpen,
       builder: (context, open, _) {
         if (open > 0 || keyboard) return const SizedBox.shrink();
-        return LayoutBuilder(builder: (context, box) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: AiContextHub.homePillVisible,
+          builder: (context, homePill, _) {
+            final onRootHome =
+                !(kRootNavKey.currentState?.canPop() ?? false);
+            if (homePill && onRootHome) return const SizedBox.shrink();
+            return LayoutBuilder(builder: (context, box) {
           final app = context.read<AppState>();
           final pad = MediaQuery.paddingOf(context);
           final minY = pad.top + 8, maxY = box.maxHeight - pad.bottom - _size - 72;
@@ -529,6 +536,8 @@ class _AiFloatingBallState extends State<AiFloatingBall> {
             ],
           );
         });
+          },
+        );
       },
     );
   }

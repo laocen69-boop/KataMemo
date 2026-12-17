@@ -358,14 +358,18 @@ class _MnemonicImageEditorState extends State<MnemonicImageEditor> {
             right: 0,
             top: 0,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: _busy ? null : () => _remove(rel),
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.close, size: 15, color: Colors.white),
                 ),
-                child: const Icon(Icons.close, size: 14, color: Colors.white),
               ),
             ),
           ),
@@ -412,19 +416,43 @@ class _MnemonicSectionState extends State<MnemonicSection> {
                         color: isDefault ? context.k.nT2 : context.k.g700)),
                 const Spacer(),
                 if (isDefault == false && widget.card.mnemonicDefault != null)
-                  GestureDetector(
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
                     onTap: () async {
-
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('恢复默认助记？'),
+                          content: const Text('将清空你自定义编写的助记文字，恢复为系统默认助记。'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('取消'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: Text('恢复',
+                                  style: TextStyle(color: c.k.danger)),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok != true || !context.mounted) return;
                       await context
                           .read<AppState>()
                           .db
                           .saveMnemonic(widget.card.id, '');
                       widget.onChanged();
                     },
-                    child: Text('恢复默认',
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            color: Theme.of(context).colorScheme.primary)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 8),
+                      child: Text('恢复默认',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: context.k.deep)),
+                    ),
                   ),
               ],
             ),

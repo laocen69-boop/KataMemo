@@ -602,6 +602,8 @@ class _WordListDetailScreenState extends State<WordListDetailScreen>
                           )
                         : ListView.builder(
                             controller: _scroll,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                             itemCount: entries.length,
                             itemBuilder: (ctx, i) {
@@ -783,7 +785,7 @@ class _WordListDetailScreenState extends State<WordListDetailScreen>
       decoration: BoxDecoration(
         color: k.tint,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCDE6D9), width: 0.5),
+        border: Border.all(color: k.brand.withValues(alpha: 0.35), width: 0.6),
       ),
       child: Row(children: [
         GestureDetector(
@@ -794,14 +796,23 @@ class _WordListDetailScreenState extends State<WordListDetailScreen>
             _seqActive = false;
           }),
           behavior: HitTestBehavior.opaque,
-          child: Container(
-            width: 20,
-            height: 20,
-            decoration:
-                const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text('×',
-                style: TextStyle(fontSize: 13, color: k.deep)),
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Center(
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: k.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: k.line, width: 0.6),
+                ),
+                alignment: Alignment.center,
+                child: Text('×',
+                    style: TextStyle(fontSize: 14, color: k.deep)),
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -832,18 +843,19 @@ class _WordListDetailScreenState extends State<WordListDetailScreen>
         onTap: () => setState(() => _filter = value),
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
+          height: 34,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             color: on ? k.tint : k.surface,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(17),
             border: Border.all(
                 color: on ? k.brand : k.g200,
                 width: on ? 1 : 0.5),
           ),
           child: Text('$label $n',
               style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   fontWeight: on ? FontWeight.w600 : FontWeight.w500,
                   color: on ? k.deep : k.nT2)),
         ),
@@ -1071,14 +1083,14 @@ class _WordListDetailScreenState extends State<WordListDetailScreen>
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.info_outline,
-                      size: 15, color: Colors.white70),
+                  Icon(Icons.info_outline,
+                      size: 15, color: context.k.surface.withValues(alpha: 0.8)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(msg,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.white,
+                            color: context.k.surface,
                             height: 1.3)),
                   ),
                 ]),

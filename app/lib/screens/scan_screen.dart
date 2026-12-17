@@ -715,29 +715,31 @@ class _PasteTextDialogState extends State<PasteTextDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('粘贴文本抓词'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: TextField(
-          controller: _controller,
-          autofocus: true,
-          minLines: 5,
-          maxLines: 10,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: context.k.alt,
-            hintText: '每行一个词，或直接粘贴整段课文；词后跟中文释义也可以。',
-            hintStyle: TextStyle(color: context.k.faint),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: context.k.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: context.k.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: context.k.brand, width: 1.4),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: double.maxFinite,
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            minLines: 5,
+            maxLines: 10,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: context.k.alt,
+              hintText: '每行一个词，或直接粘贴整段课文；词后跟中文释义也可以。',
+              hintStyle: TextStyle(color: context.k.faint),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.k.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.k.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.k.brand, width: 1.4),
+              ),
             ),
           ),
         ),

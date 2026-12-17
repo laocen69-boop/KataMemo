@@ -192,27 +192,29 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('助记 · ${card.word}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: ctl,
-              maxLines: 4,
-              maxLength: 200,
-              decoration: InputDecoration(
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctl,
+                maxLines: 4,
+                maxLength: 200,
+                decoration: InputDecoration(
 
-                hintText: 'makanan = makan（吃）+ -an → 吃的东西\n'
-                    'kantor（办公室）← 荷兰语 kantoor\n'
-                    'dokter（医生）≈ 英语 doctor',
-                hintStyle: TextStyle(color: context.k.faint),
-                hintMaxLines: 3,
+                  hintText: 'makanan = makan（吃）+ -an → 吃的东西\n'
+                      'kantor（办公室）← 荷兰语 kantoor\n'
+                      'dokter（医生）≈ 英语 doctor',
+                  hintStyle: TextStyle(color: context.k.faint),
+                  hintMaxLines: 3,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
 
-            MnemonicTemplates(controller: ctl),
-          ],
+              MnemonicTemplates(controller: ctl),
+            ],
+          ),
         ),
         actions: [
           TextButton(

@@ -75,7 +75,10 @@ extension _StudyHeader on _StudyScreenState {
     final k = context.k;
 
     final double scrH = MediaQuery.sizeOf(context).height;
-    final double stripMaxH = scrH - 380 < 120 ? 120 : scrH - 380;
+    final double kbH = MediaQuery.viewInsetsOf(context).bottom;
+    final double availH = scrH - kbH - 380;
+    final double stripMaxH =
+        kbH > 0 ? availH.clamp(72.0, 220.0) : (availH < 120 ? 120 : availH);
 
     final double lineH =
         kbbiOn ? 15.5 * 1.45 : (mlines > 3 ? 16 * 1.35 : 18 * 1.3);
@@ -345,16 +348,16 @@ extension _StudyHeader on _StudyScreenState {
                     ),
 
                     if (promptFront)
-                      SizedBox(
-
+                      ConstrainedBox(
                         key: const Key('study.promptBlock'),
-                        height: 68,
+                        constraints: const BoxConstraints(minHeight: 68),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
 
                           onTap: () => _typeFocus.requestFocus(),
                           child: Container(
                             width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 6),
                             decoration: BoxDecoration(
                               color: k.surface,
                               border: Border.all(color: k.brand, width: 0.8),

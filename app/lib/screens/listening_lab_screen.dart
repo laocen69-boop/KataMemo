@@ -1473,13 +1473,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: k.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: k.border, width: 0.6),
-          ),
+        StudioCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1551,23 +1545,26 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 ),
                 const SizedBox(height: 8),
               ],
-              FilledButton.icon(
-                key: const ValueKey('ls-free-generate'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: k.brand,
-                  foregroundColor: k.onbrand,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+              SizedBox(
+                height: 46,
+                child: FilledButton.icon(
+                  key: const ValueKey('ls-free-generate'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: k.brand,
+                    foregroundColor: k.onbrand,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _freeGenerating ? null : _generateFreeSession,
+                  icon: _freeGenerating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.auto_awesome, size: 18),
+                  label: Text(_freeGenerating ? '正在生成全新听力…' : '生成全新听力'),
                 ),
-                onPressed: _freeGenerating ? null : _generateFreeSession,
-                icon: _freeGenerating
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome, size: 18),
-                label: Text(_freeGenerating ? '正在生成全新听力…' : '生成全新听力'),
               ),
               if (_freeError != null) ...[
                 const SizedBox(height: 8),
@@ -1727,25 +1724,34 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     VoidCallback onTap, {
     Key? key,
   }) {
-    return GestureDetector(
+    return Material(
       key: key,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? k.tint : k.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? k.brand : k.border,
-            width: active ? 1.0 : 0.6,
-          ),
+      color: active ? k.tint : k.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: active ? k.brand : k.border,
+          width: active ? 1.0 : 0.6,
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? k.deep : k.t2,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Center(
+              widthFactor: 1.0,
+              heightFactor: 1.0,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? k.deep : k.t2,
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -59,6 +59,9 @@ class SegmentedPillBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     curve: Curves.easeOut,
+                    constraints: BoxConstraints(
+                      minHeight: compact ? 34 : 38,
+                    ),
                     padding: EdgeInsets.symmetric(
                       vertical: effectiveVerticalPadding,
                       horizontal: compact ? 6 : 0,

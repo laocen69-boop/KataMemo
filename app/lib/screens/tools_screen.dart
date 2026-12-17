@@ -149,11 +149,10 @@ class _ToolsScreenState extends State<ToolsScreen> {
                   onPressed: () => _openSkill(rec.kind),
                   style: FilledButton.styleFrom(
                     backgroundColor: k.orange2,
-                    foregroundColor: Colors.white,
+                    foregroundColor: k.onbrand,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    minimumSize: const Size(0, 40),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
                     ),
@@ -269,15 +268,16 @@ class _ToolsScreenState extends State<ToolsScreen> {
           const SizedBox(height: 8),
           CoachAnchor(
             id: 'tools.assets',
-            child: Container(
-              decoration: BoxDecoration(
-                color: k.surface,
+            child: Material(
+              color: k.surface,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
+                side: BorderSide(
                   color: k.line.withValues(alpha: 0.75),
                   width: 0.6,
                 ),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   _ToolListRow(

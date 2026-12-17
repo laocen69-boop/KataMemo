@@ -140,6 +140,63 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
         children: _finished ? _summary(context) : _question(context),
       ),
+      bottomNavigationBar: _bottomActionBar(context),
+    );
+  }
+
+  Widget? _bottomActionBar(BuildContext context) {
+    if (_finished) return null;
+    if (!_supported) {
+      return Container(
+        decoration: BoxDecoration(
+          color: context.k.surface,
+          border: Border(top: BorderSide(color: context.k.line, width: 0.5)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton(
+                onPressed: _next,
+                child: Text('跳过',
+                    style: TextStyle(fontSize: 14, color: context.k.deep)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_picked == null) return null;
+    return Container(
+      decoration: BoxDecoration(
+        color: context.k.surface,
+        border: Border(top: BorderSide(color: context.k.line, width: 0.5)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton(
+              onPressed: _next,
+              style: FilledButton.styleFrom(
+                backgroundColor: context.k.brand,
+                foregroundColor: context.k.onbrand,
+              ),
+              child: Text(
+                _i >= widget.drills.length - 1 ? '完成' : '下一题',
+                style:
+                    const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -176,14 +233,6 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 44,
-          child: OutlinedButton(
-            onPressed: _next,
-            child: Text('跳过',
-                style: TextStyle(fontSize: 13, color: context.k.deep)),
-          ),
-        ),
       ] else ...[
         Text(d.q,
             style: TextStyle(
@@ -196,41 +245,42 @@ class _DrillRunnerScreenState extends State<DrillRunnerScreen>
         if (_picked != null) ...[
           const SizedBox(height: 14),
           _whyCard(context, d),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 44,
-            child: FilledButton(
-              onPressed: _next,
-              style: FilledButton.styleFrom(
-                  backgroundColor: context.k.brand,
-                  foregroundColor: context.k.onbrand),
-              child: Text(_i >= widget.drills.length - 1 ? '完成' : '下一题',
-                  style: const TextStyle(
-                      fontSize: 13.5, fontWeight: FontWeight.w600)),
-            ),
-          ),
         ],
       ],
     ];
   }
 
-  Widget _progressBar(BuildContext context) => Row(
-        children: [
-          for (var j = 0; j < widget.drills.length; j++)
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(right: j == widget.drills.length - 1 ? 0 : 3),
-                child: Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: j <= _i ? context.k.brand : context.k.ring,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+  Widget _progressBar(BuildContext context) {
+    if (widget.drills.length > 20) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: LinearProgressIndicator(
+          value: (_i + 1) / widget.drills.length,
+          minHeight: 4,
+          backgroundColor: context.k.ring,
+          valueColor: AlwaysStoppedAnimation<Color>(context.k.brand),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        for (var j = 0; j < widget.drills.length; j++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                  right: j == widget.drills.length - 1 ? 0 : 3),
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: j <= _i ? context.k.brand : context.k.ring,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-        ],
-      );
+          ),
+      ],
+    );
+  }
 
   Widget _option(BuildContext context, GQuiz d, int j) {
     final answered = _picked != null;

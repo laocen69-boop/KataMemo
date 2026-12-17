@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../open_url.dart';
 import '../theme/k_colors.dart';
 
 class _CjkStrong extends md.InlineSyntax {
@@ -148,8 +149,14 @@ class AiMarkdown extends StatelessWidget {
     final base = TextStyle(fontSize: 14.5, height: 1.6, color: k.text);
     return MarkdownBody(
       data: normalizeMarkdownTables(data),
+      selectable: true,
       softLineBreak: true,
       inlineSyntaxes: [_CjkStrong()],
+      onTapLink: (_, href, __) {
+        if (href != null && href.isNotEmpty) {
+          openExternalUrl(href);
+        }
+      },
       styleSheet: MarkdownStyleSheet(
         p: base,
         h1: base.copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: k.deep),

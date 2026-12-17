@@ -10,7 +10,6 @@ import '../version.dart';
 import '../widgets/day_stats_sheet.dart';
 import '../widgets/first_notice.dart';
 import '../widgets/postpone_sheet.dart' show showPostponeSheet;
-import '../widgets/speak_button.dart' show kSpeakGreen;
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -202,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
                             color: _todaySigned
-                                ? kSpeakGreen
+                                ? context.k.brand
                                 : context.k.nFaint2.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -215,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     : Icons.timelapse_rounded,
                                 size: 13.5,
                                 color: _todaySigned
-                                    ? Colors.white
+                                    ? context.k.onbrand
                                     : context.k.nT2,
                               ),
                               const SizedBox(width: 4),
@@ -223,7 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _todaySigned ? '今日已签到' : '任务进行中',
                                 style: TextStyle(
                                   color: _todaySigned
-                                      ? Colors.white
+                                      ? context.k.onbrand
                                       : context.k.nT2,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -690,15 +689,16 @@ class _MonthCalendar extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: signed
-                            ? kSpeakGreen
+                            ? context.k.brand
                             : studied
-                                ? kSpeakGreen.withValues(alpha: 0.18)
+                                ? context.k.brand.withValues(alpha: 0.18)
                                 : (isToday
-                                    ? kSpeakGreen.withValues(alpha: 0.12)
+                                    ? context.k.brand.withValues(alpha: 0.12)
                                     : Colors.transparent),
                         border: !signed && isToday
                             ? Border.all(
-                                color: kSpeakGreen, width: studied ? 1.0 : 1.5)
+                                color: context.k.brand,
+                                width: studied ? 1.0 : 1.5)
                             : null,
                       ),
                       alignment: Alignment.center,
@@ -707,9 +707,9 @@ class _MonthCalendar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           color: signed
-                              ? Colors.white
+                              ? context.k.onbrand
                               : (studied || isToday
-                                  ? kSpeakGreen
+                                  ? context.k.deep
                                   : context.k.text),
                           fontWeight: signed || studied || isToday
                               ? FontWeight.w600

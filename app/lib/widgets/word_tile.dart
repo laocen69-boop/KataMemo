@@ -246,12 +246,12 @@ class WordTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF8E8EE0).withValues(alpha: 0.15),
+                        color: context.k.q4.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: Text(hint!,
-                          style: const TextStyle(
-                              fontSize: 10, color: Color(0xFF6A6AC4))),
+                          style: TextStyle(
+                              fontSize: 10, color: context.k.q4)),
                     ),
                   ],
 

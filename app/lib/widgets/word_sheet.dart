@@ -546,19 +546,19 @@ class _WordSheetState extends State<WordSheet> {
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
                         child: Text('${card.affixType} · ${card.word}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFB26A00))),
+                                color: context.k.gWarn)),
                       ),
                     if (card.fullName != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
                         child: Text('简写专名 · ${card.fullName}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF6A7AD8))),
+                                color: context.k.q4)),
                       ),
                   ],
                 ),

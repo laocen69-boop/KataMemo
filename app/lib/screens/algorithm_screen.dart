@@ -244,39 +244,41 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('导入个性化参数'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                    '把优化器输出的 21 个数字粘贴到这里（逗号、空格、换行分隔，'
-                    '或 JSON 数组都行）。',
-                    style: TextStyle(fontSize: 13)),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: ctl,
-                  minLines: 4,
-                  maxLines: 8,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: ctx.k.alt,
-                    hintText: '0.212, 1.2931, …',
-                    hintStyle: TextStyle(color: ctx.k.faint),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: ctx.k.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: ctx.k.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: ctx.k.brand, width: 1.4),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                      '把优化器输出的 21 个数字粘贴到这里（逗号、空格、换行分隔，'
+                      '或 JSON 数组都行）。',
+                      style: TextStyle(fontSize: 13)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: ctl,
+                    minLines: 4,
+                    maxLines: 8,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: ctx.k.alt,
+                      hintText: '0.212, 1.2931, …',
+                      hintStyle: TextStyle(color: ctx.k.faint),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: ctx.k.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: ctx.k.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: ctx.k.brand, width: 1.4),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -446,36 +448,38 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
           title: const Text('设置同步码'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '同步码同时用于生成云端存储桶与本地加密密钥。更换浏览器或手机后输入同一同步码即可恢复全部进度。',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                key: const ValueKey('sync-code-input'),
-                controller: ctl,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  hintText: 'KM-XXXX-XXXX-XXXX',
-                  errorText: err,
-                  isDense: true,
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '同步码同时用于生成云端存储桶与本地加密密钥。更换浏览器或手机后输入同一同步码即可恢复全部进度。',
+                  style: TextStyle(fontSize: 12),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                key: const ValueKey('sync-code-gen'),
-                onPressed: () {
-                  ctl.text = generateSyncCode();
-                  setDlg(() => err = null);
-                },
-                icon: const Icon(Icons.casino_outlined, size: 16),
-                label: const Text('随机生成新同步码'),
-              ),
-            ],
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('sync-code-input'),
+                  controller: ctl,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    hintText: 'KM-XXXX-XXXX-XXXX',
+                    errorText: err,
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  key: const ValueKey('sync-code-gen'),
+                  onPressed: () {
+                    ctl.text = generateSyncCode();
+                    setDlg(() => err = null);
+                  },
+                  icon: const Icon(Icons.casino_outlined, size: 16),
+                  label: const Text('随机生成新同步码'),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(

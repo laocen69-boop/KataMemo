@@ -11,7 +11,7 @@ import '../native_channel.dart';
 import '../platform/io_shim.dart' show Platform;
 import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat;
-import '../widgets/ai_widgets.dart' show openGeneralAi;
+import '../widgets/ai_widgets.dart' show AiContextHub, openGeneralAi;
 import '../widgets/first_notice.dart';
 import '../widgets/kata_coach_tour.dart';
 import '../widgets/k_polish.dart';
@@ -219,6 +219,7 @@ class _HomeShellState extends State<HomeShell> {
       kNativeChannel.setMethodCallHandler(null);
     }
     _app.removeListener(_onAppChanged);
+    AiContextHub.homePillVisible.value = false;
     _studyActive.dispose();
     _studyTick.dispose();
     _libraryTick.dispose();
@@ -232,7 +233,13 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final hideNav = _tab == 0 &&
         context.select<AppState, bool>((a) => a.studyFocusMode);
-    final showAiFab = kAiChat && (_tab == 1 || _tab == 2 || _tab == 3);
+    final aiFabOn = context.select<AppState, bool>((a) => a.aiFab);
+    final showAiFab = kAiChat && aiFabOn && (_tab == 1 || _tab == 2 || _tab == 3);
+    if (AiContextHub.homePillVisible.value != showAiFab) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AiContextHub.homePillVisible.value = showAiFab;
+      });
+    }
 
     return PopScope(
       canPop: false,
@@ -454,45 +461,48 @@ class _AiFloatingPill extends StatelessWidget {
         scale: 0.94,
         haptic: true,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                k.deep.withValues(alpha: 0.92),
-                k.brand.withValues(alpha: 0.92),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  k.deep.withValues(alpha: 0.94),
+                  k.brand.withValues(alpha: 0.94),
+                ],
+              ),
+              border: Border.all(
+                color: k.onbrand.withValues(alpha: 0.22),
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: k.deep.withValues(alpha: 0.24),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
               ],
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.28),
-              width: 0.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: k.deep.withValues(alpha: 0.24),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.auto_awesome, size: 17, color: Colors.white),
-              SizedBox(width: 5),
-              Text(
-                '问 AI',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.auto_awesome, size: 17, color: k.onbrand),
+                const SizedBox(width: 5),
+                Text(
+                  '问 AI',
+                  style: TextStyle(
+                    color: k.onbrand,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

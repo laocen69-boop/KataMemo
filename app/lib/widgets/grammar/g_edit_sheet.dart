@@ -180,46 +180,57 @@ class _GBlockEditSheetState extends State<_GBlockEditSheet> {
       top: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(headLabel,
-                      style: const TextStyle(
-                          fontSize: 16.5, fontWeight: FontWeight.w700)),
-                ),
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: k.nSlate2,
-                    side: BorderSide(color: k.g300),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(headLabel,
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w700)),
                   ),
-                  child: const Text('取消'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _canSave
-                      ? () => Navigator.pop(
-                            context,
-                            GEditSheetResult(
-                              text: _ctl.text,
-                              headingText: _headCtl?.text.trim(),
-                            ),
-                          )
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: k.brand,
-                    foregroundColor: k.onbrand,
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: k.nSlate2,
+                      side: BorderSide(color: k.g300),
+                    ),
+                    child: const Text('取消'),
                   ),
-                  child: const Text('保存'),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _canSave
+                        ? () => Navigator.pop(
+                              context,
+                              GEditSheetResult(
+                                text: _ctl.text,
+                                headingText: _headCtl?.text.trim(),
+                              ),
+                            )
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                    ),
+                    child: const Text('保存'),
+                  ),
+                ],
+              ),
             ),
+            Divider(height: 1, color: k.line),
+            Flexible(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
             if (_headCtl != null) ...[
               const SizedBox(height: 12),
               TextField(
@@ -318,10 +329,13 @@ class _GBlockEditSheetState extends State<_GBlockEditSheet> {
                       style: TextStyle(fontSize: 13, color: k.danger)),
                 ),
               ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    ),
     );
   }
 }
@@ -374,74 +388,87 @@ class _GNoteSheetState extends State<_GNoteSheet> {
       top: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(widget.isNew ? '添加笔记' : '我的笔记',
-                      style: const TextStyle(
-                          fontSize: 16.5, fontWeight: FontWeight.w700)),
-                ),
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: k.nSlate2,
-                    side: BorderSide(color: k.g300),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(widget.isNew ? '添加笔记' : '我的笔记',
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w700)),
                   ),
-                  child: const Text('取消'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: ok
-                      ? () => Navigator.pop(context, _ctl.text.trim())
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: k.brand,
-                    foregroundColor: k.onbrand,
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: k.nSlate2,
+                      side: BorderSide(color: k.g300),
+                    ),
+                    child: const Text('取消'),
                   ),
-                  child: const Text('保存'),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: ok
+                        ? () => Navigator.pop(context, _ctl.text.trim())
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                    ),
+                    child: const Text('保存'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Text('只存本机，显示在这一页末尾；换词库重导不丢。',
-                style: TextStyle(fontSize: 12, height: 1.5, color: k.faint)),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _ctl,
-              onChanged: (_) => setState(() {}),
-              minLines: 3,
-              maxLines: 8,
-              autofocus: widget.isNew,
-              style: TextStyle(fontSize: 14, height: 1.6, color: k.text),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: k.g100,
-                hintText: '如：老师课上补充…',
-                hintStyle: TextStyle(color: k.faint),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: k.g300),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: k.g300),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: k.brand),
+            Divider(height: 1, color: k.line),
+            Flexible(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('只存本机，显示在这一页末尾；换词库重导不丢。',
+                        style: TextStyle(fontSize: 12, height: 1.5, color: k.faint)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _ctl,
+                      onChanged: (_) => setState(() {}),
+                      minLines: 3,
+                      maxLines: 8,
+                      autofocus: widget.isNew,
+                      style: TextStyle(fontSize: 14, height: 1.6, color: k.text),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: k.g100,
+                        hintText: '如：老师课上补充…',
+                        hintStyle: TextStyle(color: k.faint),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: k.g300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: k.g300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: k.brand),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
       ),
-    ),
     );
   }
 }

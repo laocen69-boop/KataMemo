@@ -491,13 +491,15 @@ class _WordListScreenState extends State<WordListScreen>
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.info_outline,
-                      size: 15, color: Colors.white70),
+                  Icon(Icons.info_outline,
+                      size: 15, color: context.k.surface.withValues(alpha: 0.8)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(msg,
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Colors.white, height: 1.3)),
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            color: context.k.surface,
+                            height: 1.3)),
                   ),
                 ]),
               ),

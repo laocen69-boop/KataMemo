@@ -1059,13 +1059,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: k.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: k.border, width: 0.6),
-          ),
+        StudioCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1111,6 +1105,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
         const SizedBox(height: 12),
         Wrap(
           spacing: 6,
+          runSpacing: 6,
           children: [
             _chip(k, '全部场景 (${kAiRoleplayScenarios.length})',
                 _roleplayFilter == 'all', () {
@@ -1155,24 +1150,33 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   }
 
   Widget _chip(KColors k, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? k.tint : k.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? k.brand : k.border,
-            width: active ? 1.0 : 0.6,
-          ),
+    return Material(
+      color: active ? k.tint : k.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: active ? k.brand : k.border,
+          width: active ? 1.0 : 0.6,
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? k.deep : k.t2,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Center(
+              widthFactor: 1.0,
+              heightFactor: 1.0,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? k.deep : k.t2,
+                ),
+              ),
+            ),
           ),
         ),
       ),

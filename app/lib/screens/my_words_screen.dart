@@ -18,7 +18,6 @@ import '../export_dir.dart';
 import '../models.dart';
 import '../platform/io_shim.dart';
 import '../widgets/segmented_pill_bar.dart';
-import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/swipe_reveal_row.dart';
 import '../widgets/word_list_actions.dart';
 import '../widgets/word_search.dart';

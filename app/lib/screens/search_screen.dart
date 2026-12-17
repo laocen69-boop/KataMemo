@@ -450,7 +450,8 @@ class _SearchScreenState extends State<SearchScreen> {
                   : (_tab == 0 ? _wordResults() : _bookResults()),
             ),
 
-            if (_tab == 0) _bottomPill(),
+            if (_tab == 0 && _query.isNotEmpty && _results.isNotEmpty)
+              _bottomPill(),
           ],
         ),
       ),
@@ -505,20 +506,28 @@ class _SearchScreenState extends State<SearchScreen> {
                                 Tooltip(
                                   message: '复制搜索词',
                                   child: InkWell(
+                                    borderRadius: BorderRadius.circular(16),
                                     onTap: () => copyText(context, v.text,
                                         label: '已复制搜索词'),
                                     child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 4),
+                                      padding: const EdgeInsets.all(8),
                                       child: Icon(Icons.copy,
                                           size: 18, color: context.k.g400),
                                     ),
                                   ),
                                 ),
-                                InkWell(
-                                  onTap: _reset,
-                                  child: Icon(Icons.cancel,
-                                      size: 18, color: context.k.g400),
+                                const SizedBox(width: 2),
+                                Tooltip(
+                                  message: '清空',
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: _reset,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: Icon(Icons.cancel,
+                                          size: 18, color: context.k.g400),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -622,6 +631,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         Expanded(
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [for (final t in _history) _historyRow(t)],
           ),
         ),
@@ -1067,6 +1077,8 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 )
               : ListView.builder(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: visible.length + (_localDictHits.isNotEmpty ? 1 : 0),
                   itemBuilder: (ctx, i) {
                     if (i >= visible.length) {
@@ -1209,6 +1221,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final app = context.read<AppState>();
     return ListView.separated(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(12),
       itemCount: _bookHits.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),

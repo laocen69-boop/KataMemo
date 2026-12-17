@@ -1233,7 +1233,10 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               GestureDetector(
                 key: ValueKey('ai.$tag.preset'),
@@ -1242,7 +1245,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                   draft.model.text = presetModel;
                 }),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: k.alt,
                     borderRadius: BorderRadius.circular(14),
@@ -1251,8 +1255,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                       style: TextStyle(fontSize: 11.5, color: k.deep)),
                 ),
               ),
-              const Spacer(),
-              if (!isAsr) ...[
+              if (!isAsr)
                 OutlinedButton.icon(
                   key: const ValueKey('ai.tts.test'),
                   onPressed: () async {
@@ -1283,8 +1286,6 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                   icon: const Icon(Icons.volume_up_outlined, size: 16),
                   label: const Text('试听'),
                 ),
-                const SizedBox(width: 8),
-              ],
               FilledButton(
                 key: ValueKey('ai.$tag.save'),
                 onPressed: () => save(enabledOverride: true),
@@ -1418,7 +1419,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                   ),
                 ),
                 const SizedBox(width: 8),
-                Switch(
+                KSwitch(
                   key: const ValueKey('ai.memory.switch'),
                   value: on,
                   onChanged: app.setAiMemoryEnabled,
@@ -1838,12 +1839,12 @@ class _AiSettingsScreenState extends State<AiSettingsScreen>
                 return Text(
                   ok
                       ? '已用 AI 设置里的 $reuse Key，不用再填。'
-                      : '还没填 $reuse 的 Key：先在上面「选择服务商」里选 $reuse 并填好 Key。',
+                      : '还没填 $reuse 的 Key：先在「模型配置」页选 $reuse 并填好 Key。',
                   key: const ValueKey('ai.search.dsHint'),
                   style: TextStyle(
                       fontSize: 12.5,
                       height: 1.5,
-                      color: ok ? k.t2 : const Color(0xFFD9534F)),
+                      color: ok ? k.t2 : k.danger),
                 );
               }),
             ],

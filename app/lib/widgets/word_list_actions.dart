@@ -147,8 +147,8 @@ Future<WordListActionOutcome> showWordListActionsSheet(
                 child: const Text('取消')),
             TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('删除',
-                    style: TextStyle(color: Color(0xFFD96A5A)))),
+                child: Text('删除',
+                    style: TextStyle(color: ctx.k.danger))),
           ],
         ),
       );
@@ -163,7 +163,8 @@ Future<WordListActionOutcome> showWordListActionsSheet(
 
 Widget _item(BuildContext context, String text, String value, IconData icon,
     {bool danger = false}) {
-  final fg = danger ? const Color(0xFFD96A5A) : context.k.nT1;
+  final k = context.k;
+  final fg = danger ? k.danger : k.nT1;
   return GestureDetector(
     onTap: () => Navigator.pop(context, value),
     behavior: HitTestBehavior.opaque,
@@ -175,12 +176,14 @@ Widget _item(BuildContext context, String text, String value, IconData icon,
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: danger ? const Color(0xFFFBEFED) : context.k.nPanel3,
+            color: danger
+                ? k.danger.withValues(alpha: 0.12)
+                : k.nPanel3,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Icon(icon,
               size: 17,
-              color: danger ? const Color(0xFFD96A5A) : context.k.nT2),
+              color: danger ? k.danger : k.nT2),
         ),
         const SizedBox(width: 11),
         Expanded(

@@ -1,6 +1,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../theme/k_colors.dart';
 
@@ -248,12 +249,12 @@ class _PairListEditorState extends State<PairListEditor> {
                     if (widget.reorderable && _rows.length > 1) ...[
                       InkWell(
                         onTap: i > 0 ? () => _move(i, -1) : null,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                         child: Padding(
-                          padding: const EdgeInsets.all(3),
+                          padding: const EdgeInsets.all(8),
                           child: Icon(
                             Icons.arrow_upward,
-                            size: 15,
+                            size: 16,
                             color: i > 0 ? k.t2 : k.g300,
                           ),
                         ),
@@ -261,23 +262,24 @@ class _PairListEditorState extends State<PairListEditor> {
                       InkWell(
                         onTap:
                             i + 1 < _rows.length ? () => _move(i, 1) : null,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                         child: Padding(
-                          padding: const EdgeInsets.all(3),
+                          padding: const EdgeInsets.all(8),
                           child: Icon(
                             Icons.arrow_downward,
-                            size: 15,
+                            size: 16,
                             color: i + 1 < _rows.length ? k.t2 : k.g300,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 6),
                     ],
                     InkWell(
                       onTap: () => _removeRow(i),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       child: Padding(
-                        padding: const EdgeInsets.all(3),
-                        child: Icon(Icons.close, size: 15, color: k.t3),
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(Icons.close, size: 16, color: k.t3),
                       ),
                     ),
                   ],
@@ -289,6 +291,10 @@ class _PairListEditorState extends State<PairListEditor> {
                     onChanged: (_) => _syncBack(),
                     minLines: 1,
                     maxLines: 3,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+                    ],
                     style: TextStyle(fontSize: 13.5, color: k.text),
                     decoration: softFieldDeco(
                       context,
@@ -302,6 +308,10 @@ class _PairListEditorState extends State<PairListEditor> {
                     onChanged: (_) => _syncBack(),
                     minLines: 1,
                     maxLines: 3,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+                    ],
                     style: TextStyle(fontSize: 13.5, color: k.text),
                     decoration: softFieldDeco(
                       context,
@@ -317,6 +327,10 @@ class _PairListEditorState extends State<PairListEditor> {
                         child: TextField(
                           controller: _rows[i].$1,
                           onChanged: (_) => _syncBack(),
+                          textInputAction: TextInputAction.next,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+                          ],
                           style: TextStyle(fontSize: 13.5, color: k.text),
                           decoration: softFieldDeco(
                             context,
@@ -331,6 +345,10 @@ class _PairListEditorState extends State<PairListEditor> {
                         child: TextField(
                           controller: _rows[i].$2,
                           onChanged: (_) => _syncBack(),
+                          textInputAction: TextInputAction.next,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+                          ],
                           style: TextStyle(fontSize: 13.5, color: k.text),
                           decoration: softFieldDeco(
                             context,

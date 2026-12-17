@@ -27,8 +27,9 @@ class SpeakButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? kSpeakGreen;
+    final tint = color ?? context.k.brand;
     final icon = Icon(Icons.volume_up_rounded, size: iconSize, color: tint);
+    final minHit = iconSize <= 18 ? 38.0 : 44.0;
 
     return Tooltip(
       message: '朗读',
@@ -60,7 +61,15 @@ class SpeakButton extends StatelessWidget {
                 ),
                 child: icon,
               )
-            : Padding(padding: const EdgeInsets.all(6), child: icon),
+            : ConstrainedBox(
+                constraints:
+                    BoxConstraints(minWidth: minHit, minHeight: minHit),
+                child: Center(
+                  widthFactor: 1.0,
+                  heightFactor: 1.0,
+                  child: Padding(padding: const EdgeInsets.all(6), child: icon),
+                ),
+              ),
       ),
     );
   }

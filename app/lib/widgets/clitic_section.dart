@@ -64,10 +64,10 @@ class CliticSection extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(c.form,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF2E7D62))),
+                      color: context.k.hl2)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(c.zh,
