@@ -212,10 +212,10 @@ class _WordListScreenState extends State<WordListScreen>
     if (q.isEmpty) return;
     setState(() => _searching = true);
     final app = context.read<AppState>();
-    final r = await app.db.searchAll(q, filter: widget.book.filter, limit: 300);
-
-    final lv = await loadLevels(app.db, r);
-    final planned = await app.db.plannedIds([for (final w in r) w.id]);
+    final r = await app.db.searchAll(q,
+        filter: widget.book.filter, limit: kIsWeb ? 100 : 300);
+    final lv = r.isEmpty ? const <String, ({int state, double stability, int reps, int lapses})>{} : await loadLevels(app.db, r);
+    final planned = r.isEmpty ? const <String>{} : await app.db.plannedIds([for (final w in r) w.id]);
     if (!mounted) return;
     setState(() {
       _query = q;

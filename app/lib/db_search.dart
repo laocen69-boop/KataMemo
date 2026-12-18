@@ -45,6 +45,15 @@ extension AppDbSearch on AppDb {
     ];
   }
 
+  static String? _nextPrefix(String s) {
+    if (s.isEmpty) return null;
+    final last = s.codeUnitAt(s.length - 1);
+    if (last >= 0xFFFF) return null;
+    return '${s.substring(0, s.length - 1)}${String.fromCharCode(last + 1)}';
+  }
+
+  static const int _kExampleFallbackThreshold = 30;
+
   Future<List<WordCard>> searchAll(String query,
       {Map<String, dynamic>? filter, int limit = 200}) async {
     final d = await db;
@@ -52,41 +61,36 @@ extension AppDbSearch on AppDb {
         query.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
     if (keys.isEmpty) return const [];
 
-    final (fw, fa) = AppDb.buildFilter(filter);
-    final parts = <String>[];
-    final args = <Object?>[...fa];
-    for (final k in keys) {
-      final raw = AppDb._escLike(k);
+    final k0 = keys.first;
+    final folded0 = AppDb.fold(k0);
+    final hasAscii0 =
+        RegExp(r'[0-9a-zA-Z]').hasMatch(k0) && folded0.isNotEmpty;
 
-      if (RegExp(r'[0-9a-zA-Z]').hasMatch(k) && AppDb.fold(k).isNotEmpty) {
-        parts.add(r"(id LIKE ? ESCAPE '\' OR word LIKE ? ESCAPE '\' "
-            r"OR zh LIKE ? ESCAPE '\' "
-            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
-            r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
-        args.addAll([
-          '%${AppDb._escLike(AppDb.fold(k))}%',
-          '%$raw%',
-          '%$raw%',
-          '%$raw%',
-          '%$raw%',
-        ]);
-      } else {
-        parts.add(r"(zh LIKE ? ESCAPE '\' "
-            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
-            r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
-        args.addAll(['%$raw%', '%$raw%', '%$raw%']);
+    if (filter == null &&
+        keys.length == 1 &&
+        hasAscii0 &&
+        !k0.startsWith('-') &&
+        !k0.startsWith("'") &&
+        RegExp(r'^[a-zA-Z0-9\u00C0-\u024F-]+$').hasMatch(k0)) {
+      final hi = _nextPrefix(folded0);
+      if (hi != null) {
+        final fastRows = await d.rawQuery(
+          'SELECT id FROM words '
+          'WHERE enabled = 1 AND id >= ? AND id < ? '
+          'ORDER BY (id != ?), (rank IS NULL), rank ASC, word ASC LIMIT ?',
+          [folded0, hi, folded0, limit],
+        );
+        if (fastRows.length >= limit) {
+          return wordsByIds([for (final r in fastRows) r['id'] as String]);
+        }
       }
     }
-    final where = parts.join(' AND ');
 
-    final k0 = keys.first;
-    final hasAscii0 =
-        RegExp(r'[0-9a-zA-Z]').hasMatch(k0) && AppDb.fold(k0).isNotEmpty;
-    final f0 = hasAscii0 ? AppDb._escLike(AppDb.fold(k0)) : '\u0000';
+    final (fw, fa) = AppDb.buildFilter(filter);
+    final f0 = hasAscii0 ? AppDb._escLike(folded0) : '\u0000';
     final r0 = hasAscii0 ? AppDb._escLike(k0) : '\u0000';
-
     final z0 = AppDb._escLike(k0);
-    args.addAll([
+    final orderArgs = <Object?>[
       f0,
       '$f0%',
       '$r0%',
@@ -97,24 +101,93 @@ extension AppDbSearch on AppDb {
       '$z0%',
       '%$z0%',
       '%$z0%',
-    ]);
+    ];
+    const orderSql = r"ORDER BY CASE WHEN id = ? THEN 0 "
+        r"WHEN id LIKE ? ESCAPE '\' THEN 1 "
+        r"WHEN word LIKE ? ESCAPE '\' THEN 2 "
+        r"WHEN zh = ? THEN 3 "
+        r"WHEN (zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\') THEN 4 "
+        r"WHEN zh LIKE ? ESCAPE '\' THEN 5 "
+        r"WHEN zh LIKE ? ESCAPE '\' THEN 6 "
+        r"WHEN COALESCE(search_aliases,'') LIKE ? ESCAPE '\' THEN 7 "
+        'ELSE 8 END, '
+        '  (rank IS NULL), rank ASC, word ASC LIMIT ?';
 
-    final rows = await d.rawQuery(
+    final partsFast = <String>[];
+    final argsFast = <Object?>[...fa];
+    for (final k in keys) {
+      final raw = AppDb._escLike(k);
+      final kf = AppDb.fold(k);
+      if (RegExp(r'[0-9a-zA-Z]').hasMatch(k) && kf.isNotEmpty) {
+        partsFast.add(r"(id LIKE ? ESCAPE '\' OR word LIKE ? ESCAPE '\' "
+            r"OR zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\')");
+        argsFast.addAll([
+          '%${AppDb._escLike(kf)}%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+        ]);
+      } else {
+        partsFast.add(r"(zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\')");
+        argsFast.addAll(['%$raw%', '%$raw%']);
+      }
+    }
+    final whereFast = partsFast.join(' AND ');
+
+    if (filter == null) {
+      final idRows = await d.rawQuery(
+        'SELECT id FROM words '
+        'WHERE enabled = 1 AND $whereFast $orderSql',
+        [...argsFast, ...orderArgs, limit],
+      );
+      if (idRows.length >= limit ||
+          idRows.length >= _kExampleFallbackThreshold) {
+        return wordsByIds([for (final r in idRows) r['id'] as String]);
+      }
+    } else {
+      final rows = await d.rawQuery(
+        'SELECT * FROM words '
+        'WHERE enabled = 1 AND $fw AND $whereFast $orderSql',
+        [...argsFast, ...orderArgs, limit],
+      );
+      if (rows.length >= limit || rows.length >= _kExampleFallbackThreshold) {
+        return rows.map(WordCard.fromDb).toList();
+      }
+    }
+
+    final partsFull = <String>[];
+    final argsFull = <Object?>[...fa];
+    for (final k in keys) {
+      final raw = AppDb._escLike(k);
+      final kf = AppDb.fold(k);
+      if (RegExp(r'[0-9a-zA-Z]').hasMatch(k) && kf.isNotEmpty) {
+        partsFull.add(r"(id LIKE ? ESCAPE '\' OR word LIKE ? ESCAPE '\' "
+            r"OR zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
+            r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
+        argsFull.addAll([
+          '%${AppDb._escLike(kf)}%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+          '%$raw%',
+        ]);
+      } else {
+        partsFull.add(r"(zh LIKE ? ESCAPE '\' "
+            r"OR COALESCE(search_aliases,'') LIKE ? ESCAPE '\' "
+            r"OR COALESCE(examples,'') LIKE ? ESCAPE '\')");
+        argsFull.addAll(['%$raw%', '%$raw%', '%$raw%']);
+      }
+    }
+    final whereFull = partsFull.join(' AND ');
+    final fullRows = await d.rawQuery(
       'SELECT * FROM words '
-      'WHERE enabled = 1 AND $fw AND $where '
-      r"ORDER BY CASE WHEN id = ? THEN 0 "
-      r"WHEN id LIKE ? ESCAPE '\' THEN 1 "
-      r"WHEN word LIKE ? ESCAPE '\' THEN 2 "
-      r"WHEN zh = ? THEN 3 "
-      r"WHEN (zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\' OR zh LIKE ? ESCAPE '\') THEN 4 "
-      r"WHEN zh LIKE ? ESCAPE '\' THEN 5 "
-      r"WHEN zh LIKE ? ESCAPE '\' THEN 6 "
-      r"WHEN COALESCE(search_aliases,'') LIKE ? ESCAPE '\' THEN 7 "
-      'ELSE 8 END, '
-      '  (rank IS NULL), rank ASC, word ASC LIMIT ?',
-      [...args, limit],
+      'WHERE enabled = 1 AND $fw AND $whereFull $orderSql',
+      [...argsFull, ...orderArgs, limit],
     );
-    return rows.map(WordCard.fromDb).toList();
+    return fullRows.map(WordCard.fromDb).toList();
   }
 
   Future<WordCard?> searchWords(String q, {bool prefixFallback = false}) async {

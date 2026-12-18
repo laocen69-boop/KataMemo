@@ -79,8 +79,11 @@ class _SearchScreenState extends State<SearchScreen> {
   int _seq = 0;
 
   bool _recorded = false;
+  bool _inFlight = false;
+  String? _pendingQuery;
+  bool _pendingRecord = false;
 
-  static const kLiveSearchDelay = Duration(milliseconds: 250);
+  static const kLiveSearchDelay = Duration(milliseconds: kIsWeb ? 320 : 220);
 
   @override
   void initState() {
@@ -170,14 +173,25 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _resolveHistory() async {
-
     if (_tab == 1 || _history.isEmpty) return;
     final app = context.read<AppState>();
-    final m = <String, WordCard>{};
+    final keyByTerm = <String, String>{};
+    final keys = <String>{};
     for (final t in _history) {
-      final c = await app.db.searchWords(t);
-      if (c != null) m[t] = c;
+      final k = AppDb.fold(t.trim().toLowerCase());
+      if (k.isNotEmpty) {
+        keyByTerm[t] = k;
+        keys.add(k);
+      }
     }
+    final cards = keys.isEmpty
+        ? const <WordCard>[]
+        : await app.db.wordsByIds(keys.toList());
+    final byId = {for (final c in cards) c.id: c};
+    final m = <String, WordCard>{
+      for (final e in keyByTerm.entries)
+        if (byId[e.value] != null) e.key: byId[e.value]!,
+    };
     if (!mounted) return;
     setState(() => _histCards = m);
     await _loadMeta(m.values.toList());
@@ -311,6 +325,8 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     _seq++;
     _recorded = false;
+    _pendingQuery = null;
+    _pendingRecord = false;
     _ctl.clear();
     setState(() {
       _query = '';
@@ -334,6 +350,16 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _run(String v, {bool record = true}) async {
     final q = v.trim();
     if (q.isEmpty) return;
+    if (_tab == 0 && _inFlight) {
+      _pendingQuery = q;
+      _pendingRecord = _pendingRecord || record;
+      if (q != _query) _recorded = false;
+      setState(() {
+        _query = q;
+        _searching = true;
+      });
+      return;
+    }
     final seq = ++_seq;
     if (q != _query) _recorded = false;
     setState(() {
@@ -342,49 +368,62 @@ class _SearchScreenState extends State<SearchScreen> {
     });
     final app = context.read<AppState>();
     if (_tab == 0) {
-      final sw = Stopwatch()..start();
-      final r = await app.db.searchAll(q, limit: kSearchLimit);
-      final tQuery = sw.elapsedMilliseconds;
-      final results = await Future.wait([
-        loadLevels(app.db, r),
-        app.db.plannedIds([for (final e in r) e.id]),
-        app.db
-            .dictLookup(AppDb.fold(q))
-            .then((l) => l.take(5).toList())
-            .catchError((_) => <DictHit>[]),
-      ]);
-      final lv = results[0] as SrsLevelMap;
-      final planned = results[1] as Set<String>;
-      final localHits = results[2] as List<DictHit>;
-      var suggestions = const <String>[];
-      if (r.isEmpty && RegExp(r'^[a-zA-Z]{3,24}$').hasMatch(q)) {
-        try {
-          var idx = _spellIndex;
-          if (idx == null) {
-            final d = await app.db.db;
-            final rows = await d.rawQuery(
-              "SELECT id FROM words WHERE tier IN ('t1','t2','t3','t4','t5') AND enabled=1 ORDER BY rank LIMIT 6000",
-            );
-            idx = SymSpellIndex([for (final row in rows) row['id'] as String]);
-            _spellIndex = idx;
-          }
-          suggestions = idx.suggest(q, maxResults: 5);
-        } catch (_) {}
-      }
-      perfLog('search', sw, 'q=$q n=${r.length} query=${tQuery}ms');
-      if (!mounted || seq != _seq) return;
-      final ids = {for (final e in r) e.id};
-      setState(() {
-        _results = r;
-        _localDictHits = localHits;
-        _spellSuggestions = suggestions;
-        _levels = {..._levels, ...lv};
-        _planned = {..._planned, ...planned};
-        _dropped.removeAll(planned);
-        _searching = false;
+      _inFlight = true;
+      try {
+        final sw = Stopwatch()..start();
+        const limit = kIsWeb ? 100 : kSearchLimit;
+        final r = await app.db.searchAll(q, limit: limit);
+        final tQuery = sw.elapsedMilliseconds;
+        final results = await Future.wait([
+          r.isEmpty ? Future.value(const <String, ({int state, double stability, int reps, int lapses})>{}) : loadLevels(app.db, r),
+          r.isEmpty ? Future.value(const <String>{}) : app.db.plannedIds([for (final e in r) e.id]),
+          app.db
+              .dictLookup(AppDb.fold(q))
+              .then((l) => l.take(5).toList())
+              .catchError((_) => <DictHit>[]),
+        ]);
+        final lv = results[0] as SrsLevelMap;
+        final planned = results[1] as Set<String>;
+        final localHits = results[2] as List<DictHit>;
+        var suggestions = const <String>[];
+        if (r.isEmpty && RegExp(r'^[a-zA-Z]{3,24}$').hasMatch(q)) {
+          try {
+            var idx = _spellIndex;
+            if (idx == null) {
+              final d = await app.db.db;
+              final rows = await d.rawQuery(
+                "SELECT id FROM words WHERE tier IN ('t1','t2','t3','t4','t5') AND enabled=1 ORDER BY rank LIMIT 6000",
+              );
+              idx = SymSpellIndex([for (final row in rows) row['id'] as String]);
+              _spellIndex = idx;
+            }
+            suggestions = idx.suggest(q, maxResults: 5);
+          } catch (_) {}
+        }
+        perfLog('search', sw, 'q=$q n=${r.length} query=${tQuery}ms');
+        if (!mounted || seq != _seq) return;
+        final ids = {for (final e in r) e.id};
+        setState(() {
+          _results = r;
+          _localDictHits = localHits;
+          _spellSuggestions = suggestions;
+          _levels = {..._levels, ...lv};
+          _planned = {..._planned, ...planned};
+          _dropped.removeAll(planned);
+          _searching = _pendingQuery != null;
 
-        _sel.removeWhere((id) => !ids.contains(id));
-      });
+          _sel.removeWhere((id) => !ids.contains(id));
+        });
+      } finally {
+        _inFlight = false;
+        final next = _pendingQuery;
+        final nextRec = _pendingRecord;
+        _pendingQuery = null;
+        _pendingRecord = false;
+        if (mounted && next != null && next.isNotEmpty) {
+          unawaited(_run(next, record: nextRec));
+        }
+      }
     } else {
       final hits = _matchBooks(q);
       if (!mounted || seq != _seq) return;
@@ -450,7 +489,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   : (_tab == 0 ? _wordResults() : _bookResults()),
             ),
 
-            if (_tab == 0 && _query.isNotEmpty && _results.isNotEmpty)
+            if (_tab == 0 && MediaQuery.viewInsetsOf(context).bottom == 0)
               _bottomPill(),
           ],
         ),
@@ -1004,7 +1043,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final visible = _visibleResults();
 
-    final truncated = _results.length >= kSearchLimit;
+    final truncated = _results.length >= (kIsWeb ? 100 : kSearchLimit);
     final total = truncated ? '前 ${_results.length} 个' : '${_results.length} 个';
     final head = _filter != 'all'
         ? '显示 ${visible.length} / $total'

@@ -43,7 +43,7 @@ const String kGrammarEditDdl = '''
 
 const int kDataVersion = 315417044;
 
-const int kSchemaVersion = 30;
+const int kSchemaVersion = 31;
 
 typedef TodayPlan = ({
 
@@ -337,6 +337,8 @@ class AppDb {
     await db.execute('CREATE INDEX idx_words_rank ON words(rank)');
 
     await db.execute('CREATE INDEX idx_words_word_class ON words(word_class)');
+    await db.execute(
+        'CREATE INDEX idx_words_search ON words(enabled, zh, search_aliases, id, word, rank)');
 
     await db.execute('CREATE INDEX idx_log_card ON study_log(card_id)');
 
@@ -437,6 +439,8 @@ class AppDb {
     await addCol('phrase_tier');
     await addCol('phrase_kind');
     await addCol('search_aliases');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_words_search ON words(enabled, zh, search_aliases, id, word, rank)');
 
     await addCol('zh_pos');
 

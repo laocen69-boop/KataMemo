@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,6 +26,8 @@ class _WordPickScreenState extends State<WordPickScreen> {
   String _query = '';
   Timer? _debounce;
   int _seq = 0;
+  bool _inFlight = false;
+  String? _pendingQuery;
 
   @override
   void dispose() {
@@ -35,15 +38,16 @@ class _WordPickScreenState extends State<WordPickScreen> {
 
   void _onChanged(String v) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () {
+    _debounce = Timer(const Duration(milliseconds: kIsWeb ? 320 : 220), () {
       _runSearch(v);
     });
   }
 
   Future<void> _runSearch(String raw) async {
     final q = raw.trim();
-    final seq = ++_seq;
     if (q.isEmpty) {
+      _seq++;
+      _pendingQuery = null;
       setState(() {
         _query = '';
         _results = const [];
@@ -51,15 +55,31 @@ class _WordPickScreenState extends State<WordPickScreen> {
       });
       return;
     }
+    if (_inFlight) {
+      _pendingQuery = q;
+      setState(() => _searching = true);
+      return;
+    }
+    final seq = ++_seq;
     setState(() => _searching = true);
-    final app = context.read<AppState>();
-    final r = await app.db.searchAll(q, limit: 50);
-    if (!mounted || seq != _seq) return;
-    setState(() {
-      _query = q;
-      _results = r;
-      _searching = false;
-    });
+    _inFlight = true;
+    try {
+      final app = context.read<AppState>();
+      final r = await app.db.searchAll(q, limit: 50);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _query = q;
+        _results = r;
+        _searching = _pendingQuery != null;
+      });
+    } finally {
+      _inFlight = false;
+      final next = _pendingQuery;
+      _pendingQuery = null;
+      if (mounted && next != null && next.isNotEmpty) {
+        unawaited(_runSearch(next));
+      }
+    }
   }
 
   void _toggle(WordCard w) {
@@ -159,6 +179,8 @@ class _WordPickScreenState extends State<WordPickScreen> {
                       ),
                     )
                   : ListView.builder(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
                       itemCount: _results.length,
                       itemBuilder: (_, i) {
