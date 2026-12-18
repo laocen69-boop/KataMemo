@@ -23,6 +23,7 @@ import '../widgets/speak_button.dart' show SpeakButton, kSpeakGreen;
 import '../widgets/word_search.dart';
 import '../perf_log.dart';
 import '../spell_suggest.dart';
+import '../zh_to_id.dart';
 import 'my_words_screen.dart' show openUserWordForm;
 import '../widgets/word_tile.dart';
 import 'scan_screen.dart';
@@ -58,6 +59,8 @@ class _SearchScreenState extends State<SearchScreen> {
   String _sort = 'relevance';
 
   List<WordCard> _results = const [];
+  List<({WordCard card, String note})> _commonPicks = const [];
+  bool _examplesExpanded = false;
   List<DictHit> _localDictHits = const [];
   List<String> _spellSuggestions = const [];
   static SymSpellIndex? _spellIndex;
@@ -215,6 +218,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final app = context.read<AppState>();
     final allCards = <WordCard>[
       ..._results,
+      for (final p in _commonPicks) p.card,
       ..._histCards.values,
     ];
     if (allCards.isEmpty) return;
@@ -331,6 +335,8 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _query = '';
       _results = const [];
+      _commonPicks = const [];
+      _examplesExpanded = false;
       _localDictHits = const [];
       _bookHits = const [];
       _searching = false;
@@ -372,11 +378,35 @@ class _SearchScreenState extends State<SearchScreen> {
       try {
         final sw = Stopwatch()..start();
         const limit = kIsWeb ? 100 : kSearchLimit;
-        final r = await app.db.searchAll(q, limit: limit);
+        final isZhQuery = RegExp(r'[\u4e00-\u9fff]').hasMatch(q);
+        final searchFuture = app.db.searchAll(q, limit: limit);
+        final picksFuture = isZhQuery
+            ? ZhToIdIndex.instance.ensureLoaded().then((_) async {
+                final raw = ZhToIdIndex.instance.lookup(q);
+                if (raw.isEmpty) return const <({WordCard card, String note})>[];
+                final cs =
+                    await app.db.wordsByIds([for (final e in raw) e.id]);
+                final byId = {for (final c in cs) c.id: c};
+                return [
+                  for (final e in raw)
+                    if (byId[e.id] != null) (card: byId[e.id]!, note: e.note),
+                ];
+              })
+            : Future.value(const <({WordCard card, String note})>[]);
+        final r = await searchFuture;
+        final picks = await picksFuture;
         final tQuery = sw.elapsedMilliseconds;
+        final allMetaCards = <WordCard>[
+          ...r,
+          for (final p in picks) p.card,
+        ];
         final results = await Future.wait([
-          r.isEmpty ? Future.value(const <String, ({int state, double stability, int reps, int lapses})>{}) : loadLevels(app.db, r),
-          r.isEmpty ? Future.value(const <String>{}) : app.db.plannedIds([for (final e in r) e.id]),
+          allMetaCards.isEmpty
+              ? Future.value(const <String, ({int state, double stability, int reps, int lapses})>{})
+              : loadLevels(app.db, allMetaCards),
+          allMetaCards.isEmpty
+              ? Future.value(const <String>{})
+              : app.db.plannedIds([for (final e in allMetaCards) e.id]),
           app.db
               .dictLookup(AppDb.fold(q))
               .then((l) => l.take(5).toList())
@@ -400,11 +430,13 @@ class _SearchScreenState extends State<SearchScreen> {
             suggestions = idx.suggest(q, maxResults: 5);
           } catch (_) {}
         }
-        perfLog('search', sw, 'q=$q n=${r.length} query=${tQuery}ms');
+        perfLog('search', sw, 'q=$q n=${r.length} picks=${picks.length} query=${tQuery}ms');
         if (!mounted || seq != _seq) return;
-        final ids = {for (final e in r) e.id};
+        final ids = {for (final e in allMetaCards) e.id};
         setState(() {
           _results = r;
+          _commonPicks = picks;
+          _examplesExpanded = false;
           _localDictHits = localHits;
           _spellSuggestions = suggestions;
           _levels = {..._levels, ...lv};
@@ -962,10 +994,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _wordResults() {
 
-    if (_searching && _results.isEmpty) {
+    if (_searching && _results.isEmpty && _commonPicks.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_results.isEmpty) {
+    if (_results.isEmpty && _commonPicks.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -1042,12 +1074,177 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
     final visible = _visibleResults();
+    final filteredPicks = [
+      for (final p in _commonPicks)
+        if (_filter == 'all' ||
+            (_filter == 'new'
+                ? !_enrolledOf(p.card)
+                : _enrolledOf(p.card)))
+          p,
+    ];
+    final isZh = RegExp(r'[\u4e00-\u9fff]').hasMatch(_query);
+    final collapseExamples = isZh && _sort == 'relevance';
+    final pickIds = {for (final p in filteredPicks) p.card.id};
+    final nonEx = <WordCard>[];
+    final exOnly = <WordCard>[];
+    for (final w in visible) {
+      if (pickIds.contains(w.id)) continue;
+      if (collapseExamples && matchHint(w, _query) == '例句') {
+        exOnly.add(w);
+      } else {
+        nonEx.add(w);
+      }
+    }
+    if (_sort == 'relevance' && exOnly.length > 1) {
+      exOnly.sort((a, b) {
+        final ra = a.rank ?? (1 << 30);
+        final rb = b.rank ?? (1 << 30);
+        return ra.compareTo(rb);
+      });
+    }
+    final autoShowEx = filteredPicks.isEmpty && nonEx.isEmpty;
+    final showExList = autoShowEx || _examplesExpanded;
+    final totalShown = filteredPicks.length + nonEx.length + exOnly.length;
 
     final truncated = _results.length >= (kIsWeb ? 100 : kSearchLimit);
-    final total = truncated ? '前 ${_results.length} 个' : '${_results.length} 个';
+    final rawTotal = _results.length +
+        _commonPicks
+            .where((p) => !_results.any((r) => r.id == p.card.id))
+            .length;
+    final total = truncated ? '前 $rawTotal 个' : '$rawTotal 个';
     final head = _filter != 'all'
-        ? '显示 ${visible.length} / $total'
-        : (truncated ? '显示前 ${_results.length} 个' : '命中 ${_results.length} 个');
+        ? '显示 $totalShown / $total'
+        : (truncated ? '显示前 $rawTotal 个' : '命中 $rawTotal 个');
+    const commonTiers = {'t1', 't2', 't3', 't4'};
+    final hasCommonHit = filteredPicks.isNotEmpty ||
+        nonEx.any((w) => commonTiers.contains(w.tier));
+    final showLowHitAi = kAiChat &&
+        isZh &&
+        (!hasCommonHit || (filteredPicks.length + nonEx.length) < 6);
+    final listItems = <Widget>[];
+    if (filteredPicks.isNotEmpty) {
+      listItems.add(Padding(
+        key: const ValueKey('search.commonPicksHeader'),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: Row(
+          children: [
+            Icon(Icons.verified_outlined, size: 15, color: context.k.brand),
+            const SizedBox(width: 5),
+            Text(
+              '印尼人常用表达',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: context.k.deep,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '按日常常用度推荐',
+              style: TextStyle(fontSize: 11, color: context.k.nFaint2),
+            ),
+          ],
+        ),
+      ));
+      for (final p in filteredPicks) {
+        final isCommon = commonTiers.contains(p.card.tier);
+        final tag = p.note.isNotEmpty
+            ? (isCommon ? '常用 · ${p.note}' : p.note)
+            : (isCommon ? '常用' : '推荐');
+        listItems.add(_buildWordTile(p.card, hintOverride: tag));
+      }
+      if (nonEx.isNotEmpty) {
+        listItems.add(Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          child: Text(
+            '更多词库匹配（${nonEx.length}）',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: context.k.nT2,
+            ),
+          ),
+        ));
+      }
+    }
+    for (final w in nonEx) {
+      final h = matchHint(w, _query);
+      final isCommon = commonTiers.contains(w.tier);
+      listItems.add(_buildWordTile(
+        w,
+        hintOverride: isCommon ? '常用 · $h' : h,
+      ));
+    }
+    if (exOnly.isNotEmpty) {
+      if (!autoShowEx) {
+        listItems.add(InkWell(
+          key: const ValueKey('search.examplesToggle'),
+          onTap: () => setState(() => _examplesExpanded = !_examplesExpanded),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: context.k.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: context.k.line, width: 0.6),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.format_quote_rounded,
+                    size: 16, color: context.k.nT2),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '例句中提到（${exOnly.length}）',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.k.nT2,
+                    ),
+                  ),
+                ),
+                Text(
+                  _examplesExpanded ? '收起' : '展开',
+                  style: TextStyle(fontSize: 12, color: context.k.deep),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  _examplesExpanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: context.k.deep,
+                ),
+              ],
+            ),
+          ),
+        ));
+      }
+      if (showExList) {
+        for (final w in exOnly) {
+          listItems.add(_buildWordTile(w, hintOverride: '例句'));
+        }
+      }
+    }
+    if (_localDictHits.isNotEmpty) {
+      listItems.add(_localDictSection());
+    }
+    if (showLowHitAi) {
+      listItems.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+        child: Center(
+          child: AiAskChip(
+            key: const ValueKey('search.lowHitAskAi'),
+            label:
+                '没找到地道说法？问 AI 推荐「${_query.length > 10 ? '${_query.substring(0, 10)}…' : _query}」',
+            onTap: () => openGeneralAi(
+              context,
+              draft: '「$_query」在印尼语里最地道的常用表达有哪些？请按正式/日常/口语区分，并各给一句例句。',
+            ),
+          ),
+        ),
+      ));
+    }
     return Column(
       children: [
 
@@ -1102,14 +1299,14 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ),
         Expanded(
-          child: visible.isEmpty
+          child: totalShown == 0
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       _filter == 'new'
-                          ? '这 ${_results.length} 个结果都已加入记忆'
-                          : '这 ${_results.length} 个结果都还没加入记忆',
+                          ? '这 $rawTotal 个结果都已加入记忆'
+                          : '这 $rawTotal 个结果都还没加入记忆',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: context.k.nT2),
                     ),
@@ -1118,43 +1315,37 @@ class _SearchScreenState extends State<SearchScreen> {
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  itemCount: visible.length + (_localDictHits.isNotEmpty ? 1 : 0),
-                  itemBuilder: (ctx, i) {
-                    if (i >= visible.length) {
-                      return _localDictSection();
-                    }
-                    final w = visible[i];
-                    final enrolled = _enrolledOf(w);
-                    return WordTile(
-                      card: w,
-                      book: null,
-                      highlightQuery: _query,
-                      hint: matchHint(w, _query),
-                      strength: strengthOf(_levels, w.id),
-                      enrolled: enrolled,
-
-                      searchLayout: true,
-
-                      member: enrolled,
-
-                      selectMode: true,
-                      selected: _sel.contains(w.id),
-                      selectable: !enrolled,
-                      onSelectTap: () => _toggleSel(w),
-                      onTap: () {
-                        _recordQuery();
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => WordDetailScreen(cardId: w.id)),
-                        ).then((_) => _refreshMeta());
-                      },
-                      onLongPress: () => _togglePlan(w),
-                    );
-                  },
+                  itemCount: listItems.length,
+                  itemBuilder: (ctx, i) => listItems[i],
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildWordTile(WordCard w, {required String hintOverride}) {
+    final enrolled = _enrolledOf(w);
+    return WordTile(
+      card: w,
+      book: null,
+      highlightQuery: _query,
+      hint: hintOverride,
+      strength: strengthOf(_levels, w.id),
+      enrolled: enrolled,
+      searchLayout: true,
+      member: enrolled,
+      selectMode: true,
+      selected: _sel.contains(w.id),
+      selectable: !enrolled,
+      onSelectTap: () => _toggleSel(w),
+      onTap: () {
+        _recordQuery();
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => WordDetailScreen(cardId: w.id)),
+        ).then((_) => _refreshMeta());
+      },
+      onLongPress: () => _togglePlan(w),
     );
   }
 
@@ -1216,7 +1407,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _applySelection() async {
     final app = context.read<AppState>();
-    final byId = {for (final w in _results) w.id: w};
+    final byId = {
+      for (final w in _results) w.id: w,
+      for (final p in _commonPicks) p.card.id: p.card,
+    };
     final ids = [
       for (final id in _sel)
         if (byId[id] != null && !_enrolledOf(byId[id]!)) id,
