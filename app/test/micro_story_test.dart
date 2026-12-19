@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:katamemo/ai_polish_rag.dart' show kMicroStorySystemPrompt;
 import 'package:katamemo/fsrs_queue_tools.dart';
 import 'package:katamemo/micro_story.dart';
 import 'package:katamemo/models.dart';
@@ -75,6 +76,67 @@ ${jsonEncode({
         sourceLabel: '近期刚刚新学与复习',
       );
       expect(recentPrompt, contains('近期刚刚新学与复习'));
+    });
+
+    test('系统提示词继承教学规则，支持口语语域自适应、命中校验与缓存往返', () {
+      expect(kMicroStorySystemPrompt, contains('对象语态'));
+      expect(kMicroStorySystemPrompt, contains('禁提任何参考书名'));
+
+      final slangPrompt = buildMicroStoryPrompt(
+        targetWords: const [
+          (word: 'mager', zh: '（口）懒得动'),
+          (word: 'rencana', zh: '计划'),
+        ],
+        wordMeta: const {'mager': 'a.；口语词，请置于引号对话中'},
+        referenceContext: '【语法规范 · 介词】di 分写',
+        bipaLevel: 2,
+      );
+      expect(slangPrompt, contains('BIPA 2'));
+      expect(slangPrompt, contains('60–100 词'));
+      expect(slangPrompt, contains('引号内的朋友日常对话'));
+      expect(slangPrompt, contains('【参考语法规范】'));
+
+      // 命中校验（含词形变化与漏词检测）+ 剔除不含 ____ 的坏完形题
+      final raw = jsonEncode({
+        'title': 'Judul',
+        'idText': 'Kemarin kami mengunjungi Bandung dan membuat rencana.',
+        'zhText': '昨天我们拜访了万隆并制定了计划。',
+        'grammarFocus': 'meN-…-i',
+        'clozeBlanks': [
+          {'sentence': 'Kami ____ Bandung.', 'answer': 'mengunjungi', 'hint': '拜访'},
+          {'sentence': '这句话漏了空格占位符。', 'answer': 'rencana', 'hint': '计划'},
+        ],
+      });
+      final parsed = parseMicroStoryJson(
+        raw,
+        const ['kunjung', 'rencana', 'berangkat'],
+        targetBases: const {'kunjung': 'kunjung'},
+      );
+      expect(parsed, isNotNull);
+      expect(parsed!.hitCount, 2);
+      expect(parsed.missingWords, ['berangkat']);
+      expect(parsed.highlightTokens, containsAll(['mengunjungi', 'rencana']));
+      expect(parsed.clozeBlanks.length, 1);
+
+      // 完形容错（标点、大小写、重音）
+      expect(isClozeCorrect('  Mengunjungi. ', 'mengunjungi'), isTrue);
+      expect(isClozeCorrect('santai', 'santai!'), isTrue);
+      expect(isClozeCorrect('berbeda', 'berangkat'), isFalse);
+
+      // 缓存 JSON 往返
+      final restored =
+          MicroStoryResult.fromJsonString(jsonEncode(parsed.toJson()));
+      expect(restored, isNotNull);
+      expect(restored!.title, parsed.title);
+      expect(restored.hitCount, 2);
+      expect(restored.missingWords, ['berangkat']);
+      expect(restored.clozeBlanks.length, 1);
+
+      // 离线示例自带高亮与 6/6 命中
+      final demo = buildOfflineDemoMicroStory();
+      expect(demo.hitCount, 6);
+      expect(demo.missingWords, isEmpty);
+      expect(demo.highlightTokens, containsAll(demo.targetWords));
     });
   });
 

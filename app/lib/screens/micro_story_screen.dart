@@ -1,12 +1,16 @@
-/// 难词 + 薄弱语法「微情景串烧」工坊（Android + Web 通用）。
+/// 难词 + 近期词「微情景串烧」工坊（Android + Web 通用）。
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../ai_chat.dart';
+import '../ai_polish_rag.dart'
+    show buildLocalPolishContext, kMicroStorySystemPrompt;
 import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
 import '../micro_story.dart';
@@ -19,6 +23,9 @@ import 'ai_settings_screen.dart' show openAiSettings;
 import 'word_detail_screen.dart';
 
 enum MicroStorySource { hard, recent }
+
+const String _kStoryCacheHard = 'micro_story_last_hard_v1';
+const String _kStoryCacheRecent = 'micro_story_last_recent_v1';
 
 class MicroStoryScreen extends StatefulWidget {
   final MicroStorySource initialSource;
@@ -36,6 +43,9 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
   final AiTtsPlayer _aiTts = AiTtsPlayer();
   final List<TextEditingController> _blankCtls = [];
   final Map<int, bool?> _blankOk = {};
+  final Set<String> _excludedHard = {};
+  final Set<String> _excludedRecent = {};
+  final Map<MicroStorySource, MicroStoryResult?> _cachedStory = {};
 
   late MicroStorySource _source;
   List<WordCard> _hardCards = const [];
@@ -54,7 +64,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     super.initState();
     _source = widget.initialSource;
     _aiTts.addListener(_onTts);
-    unawaited(_loadWords());
+    unawaited(_loadWordsAndCache());
   }
 
   void _onTts() {
@@ -86,54 +96,125 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
   List<WordCard> get _activeCards =>
       _source == MicroStorySource.recent ? _recentCards : _hardCards;
 
-  Future<void> _loadWords() async {
+  Set<String> get _activeExcluded =>
+      _source == MicroStorySource.recent ? _excludedRecent : _excludedHard;
+
+  List<WordCard> get _selectedCards =>
+      _activeCards.where((c) => !_activeExcluded.contains(c.id)).toList();
+
+  String _cacheKey(MicroStorySource src) =>
+      src == MicroStorySource.recent ? _kStoryCacheRecent : _kStoryCacheHard;
+
+  Future<void> _loadWordsAndCache() async {
     final db = context.read<AppState>().db;
-    final leeches = await db.leechCards(minLapses: 1, limit: 7);
-    final ids = <String>{for (final c in leeches) c.id};
-    final hardOut = <WordCard>[...leeches];
-    if (hardOut.length < 7) {
-      final recentMistakes = await db.recentMistakeCards(limit: 7);
+    final leeches = await db.leechCards(minLapses: 1, limit: 20);
+    final ids = <String>{};
+    final hardPool = <WordCard>[];
+    for (final c in leeches) {
+      if (ids.add(c.id)) hardPool.add(c);
+    }
+    if (hardPool.length < 14) {
+      final recentMistakes = await db.recentMistakeCards(limit: 20);
       for (final c in recentMistakes) {
-        if (ids.add(c.id)) {
-          hardOut.add(c);
-          if (hardOut.length >= 7) break;
-        }
+        if (ids.add(c.id)) hardPool.add(c);
       }
     }
+    // 顽固难词也优先取单词（与近期在学词一致），单字不足 3 个时再放行短语。
+    final hardSingle = hardPool.where((c) => !c.word.contains(' ')).toList();
+    final hardOut = (hardSingle.length >= 3 ? hardSingle : hardPool)
+        .take(7)
+        .toList();
+
     final studiedRaw = await db.recentStudiedCards(days: 7, limit: 20);
-    final recentOut = <WordCard>[];
-    for (final c in studiedRaw) {
-      if (c.word.contains(' ')) continue;
-      recentOut.add(c);
-      if (recentOut.length >= 7) break;
-    }
-    if (recentOut.isEmpty) {
-      recentOut.addAll(studiedRaw.take(7));
-    }
+    final recentSingle =
+        studiedRaw.where((c) => !c.word.contains(' ')).toList();
+    final recentOut = (recentSingle.length >= 3 ? recentSingle : studiedRaw)
+        .take(7)
+        .toList();
+
+    final hardCache =
+        MicroStoryResult.fromJsonString(await db.metaGet(_kStoryCacheHard));
+    final recentCache =
+        MicroStoryResult.fromJsonString(await db.metaGet(_kStoryCacheRecent));
+
     if (!mounted) return;
     setState(() {
       _hardCards = hardOut;
       _recentCards = recentOut;
+      _cachedStory[MicroStorySource.hard] = hardCache;
+      _cachedStory[MicroStorySource.recent] = recentCache;
+      _story = _cachedStory[_source] ?? buildOfflineDemoMicroStory();
       _loadingWords = false;
       _resetBlankControllers(_story.clozeBlanks.length);
     });
   }
 
-  List<({String word, String zh})> _targetPairs() {
-    final cards = _activeCards;
+  ({
+    List<({String word, String zh})> pairs,
+    Map<String, String> meta,
+    Map<String, String> bases,
+  }) _targetBundle() {
+    final cards = _selectedCards;
     if (cards.isNotEmpty) {
-      return [
-        for (final c in cards) (word: c.word, zh: c.zh ?? ''),
-      ];
+      final pairs = <({String word, String zh})>[];
+      final meta = <String, String>{};
+      final bases = <String, String>{};
+      for (final c in cards) {
+        final zh = c.zh ?? '';
+        pairs.add((word: c.word, zh: zh));
+        final notes = <String>[
+          if ((c.wordClass ?? '').trim().isNotEmpty) '${c.wordClass!.trim()}.',
+          if ((c.baseWord ?? '').trim().isNotEmpty &&
+              c.baseWord!.trim().toLowerCase() != c.word.trim().toLowerCase())
+            '词根 ${c.baseWord!.trim()}',
+          if (isColloquialZh(zh)) '口语词，请置于引号对话中',
+        ];
+        if (notes.isNotEmpty) meta[c.word] = notes.join('；');
+        if ((c.baseWord ?? '').trim().isNotEmpty) {
+          bases[c.word] = c.baseWord!.trim();
+        }
+      }
+      return (pairs: pairs, meta: meta, bases: bases);
     }
-    return const [
-      (word: 'rencana', zh: '计划'),
-      (word: 'mengunjungi', zh: '拜访；参观'),
-      (word: 'berangkat', zh: '出发'),
-      (word: 'cuaca', zh: '天气'),
-      (word: 'menikmati', zh: '享用；享受'),
-      (word: 'pulang', zh: '回家'),
-    ];
+    return (
+      pairs: const [
+        (word: 'rencana', zh: '计划'),
+        (word: 'mengunjungi', zh: '拜访；参观'),
+        (word: 'berangkat', zh: '出发'),
+        (word: 'cuaca', zh: '天气'),
+        (word: 'menikmati', zh: '享用；享受'),
+        (word: 'pulang', zh: '回家'),
+      ],
+      meta: const {
+        'rencana': 'n.',
+        'mengunjungi': 'v.；词根 kunjung',
+        'berangkat': 'v.',
+        'cuaca': 'n.',
+        'menikmati': 'v.；词根 nikmat',
+        'pulang': 'v.',
+      },
+      bases: const {
+        'mengunjungi': 'kunjung',
+        'menikmati': 'nikmat',
+      },
+    );
+  }
+
+  void _toggleTargetWord(WordCard card) {
+    final excluded = _activeExcluded;
+    setState(() {
+      if (excluded.contains(card.id)) {
+        excluded.remove(card.id);
+      } else {
+        if (_selectedCards.length <= 2) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('至少保留 2 个目标词才能串成短文。')),
+          );
+          return;
+        }
+        excluded.add(card.id);
+      }
+    });
   }
 
   Future<void> _generateStory() async {
@@ -142,18 +223,31 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
       await openAiSettings(context);
       return;
     }
-    final pairs = _targetPairs();
+    final bundle = _targetBundle();
     final weakSpots =
         app.aiMemoryEnabled ? app.learnerMemory.toPromptBlock() : '';
+    final bipaLevel = app.aiLevel == AiLevel.beginner ? 2 : 3;
+    final refCtx = weakSpots.isEmpty
+        ? ''
+        : buildLocalPolishContext(
+            queryText: weakSpots,
+            extraSignals: const ['EYD', '语态'],
+            maxChars: 650,
+          );
     final prompt = buildMicroStoryPrompt(
-      targetWords: pairs,
+      targetWords: bundle.pairs,
+      wordMeta: bundle.meta,
       learnerWeakSpots: weakSpots,
+      referenceContext: refCtx,
+      bipaLevel: bipaLevel,
       sourceLabel: _source == MicroStorySource.recent
           ? '近期刚刚新学与复习'
           : '最容易遗忘',
     );
+    final systemPrompt = '$kMicroStorySystemPrompt\n\n${aiLevelRule(app.aiLevel)}';
 
     final rid = ++_reqId;
+    final srcAtReq = _source;
     unawaited(_aiSub?.cancel());
     setState(() {
       _generating = true;
@@ -164,7 +258,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     final completer = Completer<void>();
     _aiSub = aiChatStream(
       config: app.aiConfig,
-      system: '你是严谨的印尼语教学专家，严格遵守 EYD V 与 KBBI VI 规范，只输出合法 JSON。',
+      system: systemPrompt,
       history: [AiMessage('user', prompt)],
     ).listen(
       (chunk) {
@@ -184,7 +278,8 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
       if (!mounted || rid != _reqId) return;
       final parsed = parseMicroStoryJson(
         buf.toString(),
-        [for (final p in pairs) p.word],
+        [for (final p in bundle.pairs) p.word],
+        targetBases: bundle.bases,
       );
       if (parsed == null) {
         setState(() {
@@ -193,12 +288,18 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
         });
         return;
       }
+      _cachedStory[srcAtReq] = parsed;
+      unawaited(
+        app.db.metaSet(_cacheKey(srcAtReq), jsonEncode(parsed.toJson())),
+      );
       unawaited(_aiTts.stop());
       setState(() {
         _generating = false;
-        _story = parsed;
-        _showZh = false;
-        _resetBlankControllers(parsed.clozeBlanks.length);
+        if (_source == srcAtReq) {
+          _story = parsed;
+          _showZh = false;
+          _resetBlankControllers(parsed.clozeBlanks.length);
+        }
       });
     } catch (e) {
       if (!mounted || rid != _reqId) return;
@@ -230,10 +331,22 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
 
   void _checkBlank(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
-    final got =
-        i < _blankCtls.length ? _blankCtls[i].text.trim().toLowerCase() : '';
-    final ans = _story.clozeBlanks[i].answer.trim().toLowerCase();
-    setState(() => _blankOk[i] = got == ans);
+    final got = i < _blankCtls.length ? _blankCtls[i].text : '';
+    final ans = _story.clozeBlanks[i].answer;
+    setState(() => _blankOk[i] = isClozeCorrect(got, ans));
+  }
+
+  void _switchSource(int index) {
+    final next = index == 0 ? MicroStorySource.hard : MicroStorySource.recent;
+    if (next == _source) return;
+    unawaited(_aiTts.stop());
+    setState(() {
+      _source = next;
+      _genError = null;
+      _showZh = false;
+      _story = _cachedStory[next] ?? buildOfflineDemoMicroStory();
+      _resetBlankControllers(_story.clozeBlanks.length);
+    });
   }
 
   @override
@@ -242,12 +355,14 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     final app = context.watch<AppState>();
     final activeTts = _aiTts.isActive('micro-story');
     final activeCards = _activeCards;
-    final pairs = _targetPairs();
+    final selectedCards = _selectedCards;
+    final bundle = _targetBundle();
     final targetCount =
-        activeCards.isNotEmpty ? activeCards.length : pairs.length;
+        activeCards.isNotEmpty ? selectedCards.length : bundle.pairs.length;
     final targetPreview = activeCards.isNotEmpty
-        ? activeCards.take(4).map((c) => c.word).join(' · ')
-        : pairs.take(4).map((p) => p.word).join(' · ');
+        ? selectedCards.take(4).map((c) => c.word).join(' · ')
+        : bundle.pairs.take(4).map((p) => p.word).join(' · ');
+    final injectedWeakCount = math.min(app.learnerMemory.facts.length, 8);
 
     return Scaffold(
       backgroundColor: k.nBg,
@@ -267,19 +382,12 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
               ValueKey('ms-src-hard'),
               ValueKey('ms-src-recent'),
             ],
-            onChanged: (i) {
-              setState(() {
-                _source = i == 0
-                    ? MicroStorySource.hard
-                    : MicroStorySource.recent;
-              });
-            },
+            onChanged: _switchSource,
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
-                // Compact expandable target-words summary (story starts immediately below!)
                 StudioCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -304,8 +412,8 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                                     Text(
                                       activeCards.isNotEmpty
                                           ? (_source == MicroStorySource.recent
-                                              ? '近期在学词（$targetCount 词）'
-                                              : '我的 FSRS 顽固词（$targetCount 词）')
+                                              ? '近期在学词（已选 $targetCount/${activeCards.length} 词）'
+                                              : '我的 FSRS 顽固词（已选 $targetCount/${activeCards.length} 词）')
                                           : '示例核心词（$targetCount 词）',
                                       style: TextStyle(
                                         fontSize: 13,
@@ -350,25 +458,38 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                         ),
                       ),
                       if (_showTargets) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
+                        if (activeCards.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              '点词可勾选/取消参与串烧，长按查看词卡详情',
+                              style: TextStyle(fontSize: 11.5, color: k.t3),
+                            ),
+                          ),
                         Wrap(
                           spacing: 6,
                           runSpacing: 6,
                           children: [
                             if (activeCards.isNotEmpty)
                               for (final c in activeCards)
-                                ActionChip(
-                                  label: Text(c.word),
-                                  onPressed: () => Navigator.push(
+                                GestureDetector(
+                                  onLongPress: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (_) =>
                                           WordDetailScreen(cardId: c.id),
                                     ),
                                   ),
+                                  child: FilterChip(
+                                    label: Text(c.word),
+                                    selected: !_activeExcluded.contains(c.id),
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => _toggleTargetWord(c),
+                                  ),
                                 )
                             else
-                              for (final p in pairs)
+                              for (final p in bundle.pairs)
                                 Chip(
                                   label: Text('${p.word}（${p.zh}）'),
                                   visualDensity: VisualDensity.compact,
@@ -379,7 +500,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                             app.learnerMemory.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
-                            '已结合你的 ${app.learnerMemory.facts.length} 项认知薄弱点定制语境',
+                            '已结合你的前 $injectedWeakCount 项认知薄弱点定制语境',
                             style: TextStyle(fontSize: 12, color: k.deep),
                           ),
                         ],
@@ -411,6 +532,33 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                               ),
                             ),
                           ),
+                          if (_story.targetWords.isNotEmpty)
+                            Container(
+                              key: const ValueKey('ms-coverage-badge'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              margin: EdgeInsets.only(
+                                right: _story.isDemo ? 6 : 0,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _story.missingWords.isEmpty
+                                    ? k.tint
+                                    : k.danger.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '命中 ${_story.hitCount}/${_story.targetWords.length} 词',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: _story.missingWords.isEmpty
+                                      ? k.deep
+                                      : k.danger,
+                                ),
+                              ),
+                            ),
                           if (_story.isDemo)
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -428,6 +576,13 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                             ),
                         ],
                       ),
+                      if (_story.missingWords.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          '⚠ 本次短文未命中：${_story.missingWords.join('、')}，可点下方重新生成。',
+                          style: TextStyle(fontSize: 12, color: k.danger),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       TappableIdText(
                         text: _story.idText,
@@ -436,6 +591,8 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                           height: 1.65,
                           color: k.text,
                         ),
+                        highlight: _story.highlightTokens,
+                        highlightColor: k.deep,
                         onOpenDetail: (id) => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -576,7 +733,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
           label: Text(
             _aiTts.loading && activeTts
                 ? '合成中…'
-                : (activeTts ? '停止朗读' : '免费朗读'),
+                : (activeTts ? '停止朗读' : '朗读短文'),
             maxLines: 1,
           ),
         ),

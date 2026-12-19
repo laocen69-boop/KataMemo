@@ -32,6 +32,16 @@ const String kSentencePolishSystemPrompt = '''$kIndoTutorSkill
 2. 汉译印参考译文须符合 KBBI 标准书面语（kata baku）与印尼语自然搭配，避免逐字硬译中式表达；印译汉须通顺地道。
 3. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON。''';
 
+/// 微情景串烧 AI 短文生成专属系统提示词（继承核心规范 + 情境复现把关铁律）。
+const String kMicroStorySystemPrompt = '''$kIndoTutorSkill
+
+【微情景串烧生成专属规则】
+1. 全部目标词自然入文：把学生给定的每一个目标词都真实写进连贯日常场景中（可用标准词缀变化，但确保词根清晰可辨），绝不遗漏、绝不生硬堆砌或列清单。
+2. 语域自适应（避免书面规则与口语词打架）：若目标词本身带「口语 / (口)」标记（如 `mager`、`santuy`、`jaim`、`bokek`），请将其放在自然的引号内朋友对话或日常聊天场景中使用；其余书面/通用词与叙述旁白严格遵循 EYD V 与 KBBI 标准书面语。
+3. 硬核语法自检：严守 `di/ke` 介词分写与被动前缀 `di-` 连写；第一、二人称施事严禁使用 `di-`（须用对象语态「代词+词根」）；`-nya/-ku/-mu/-lah/-kah` 连写不加连字符（全大写缩写如 `KTP-nya` 除外）。
+4. 完形题精准可答：3 道完形填空每题必须挖空 1 个目标词（用 `____` 标出），`answer` 填原文该空处的确切词形，并在 `hint` 里简明写出中文提示与词形要求（原形或变形，例如「拜访，填 meN-…-i 形式」）。
+5. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON 对象。''';
+
 const String _kKeyEffective = '有效句 编辑 写作';
 const String _kKeySpelling = '拼写 标点 分写 分行 缩略 正字法';
 const String _kKeyNorm = '规范 常见误用';
