@@ -343,21 +343,6 @@ extension _StudyFaces on _StudyScreenState {
                 hint: '点一下查词',
                 body: _nonStdBody(card),
               ),
-            if (_histDays.isNotEmpty) ...[
-              const SizedBox(height: 13),
-              _newBlock(
-                context,
-                hasLabel: false,
-                child: ReviewHistory(
-                  key: ValueKey('review-history-${card.id}'),
-                  cardId: card.id,
-                  days: _histDays,
-                  logs: _histLogs,
-                  today: _histToday,
-                ),
-              ),
-            ],
-
             if (kAiChat) ...[
               const SizedBox(height: 13),
               Padding(
@@ -369,7 +354,18 @@ extension _StudyFaces on _StudyScreenState {
               ),
             ],
 
-            const SizedBox(height: 11),
+            if (_histDays.isNotEmpty) ...[
+              const SizedBox(height: 11),
+              ReviewHistory(
+                key: ValueKey('review-history-${card.id}'),
+                cardId: card.id,
+                days: _histDays,
+                logs: _histLogs,
+                today: _histToday,
+              ),
+              const SizedBox(height: 4),
+            ] else
+              const SizedBox(height: 11),
             Center(
               child: Text('点单词查词 · 右滑撤销上一张',
                   style: TextStyle(fontSize: 11, color: context.k.g400)),
