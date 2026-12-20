@@ -809,7 +809,10 @@ Map<String, Object?> aiRequestBody(
   int toolChars = 6000,
   int? maxOutput,
   bool enableSearch = false,
+  bool disableThinking = false,
 }) {
+  final noThink =
+      disableThinking && model.toLowerCase().contains('deepseek');
   final picked = !trim
       ? history
       : budget != null
@@ -900,6 +903,7 @@ Map<String, Object?> aiRequestBody(
       'model': model,
       'max_tokens': maxOutput ?? kAiMaxOutput,
       'stream': true,
+      if (noThink) 'thinking': {'type': 'disabled'},
       'system': [
         {'type': 'text', 'text': system, 'cache_control': _kEphemeral},
       ],
@@ -920,6 +924,7 @@ Map<String, Object?> aiRequestBody(
     'stream': true,
     if (maxOutput != null) 'max_tokens': maxOutput,
     if (enableSearch) 'enable_search': true,
+    if (noThink) 'thinking': {'type': 'disabled'},
     'temperature': 0.7,
     'messages': [
       {'role': 'system', 'content': system},
@@ -1265,6 +1270,7 @@ Stream<String> aiChatStream({
   int toolChars = 6000,
   int? maxOutput,
   bool enableSearch = false,
+  bool disableThinking = false,
 
   void Function(AiStreamInfo info)? onDone,
 }) async* {
@@ -1291,7 +1297,8 @@ Stream<String> aiChatStream({
           trim: trim,
           toolChars: toolChars,
           maxOutput: maxOutput ?? aiMaxOutputFor(config),
-          enableSearch: enableSearch))));
+          enableSearch: enableSearch,
+          disableThinking: disableThinking))));
       resp = await req.close().timeout(const Duration(seconds: 60));
     } catch (e) {
       throw _netError(e);

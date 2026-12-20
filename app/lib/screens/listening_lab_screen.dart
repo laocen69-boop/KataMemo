@@ -308,6 +308,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
         config: app.aiConfig,
         system: kListeningGenSystemPrompt,
         history: [AiMessage('user', prompt)],
+        disableThinking: true,
       )) {
         if (!mounted) return;
         buf.write(chunk);

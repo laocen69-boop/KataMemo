@@ -22,11 +22,28 @@ class MicroStoryBlank {
         'hint': hint,
       };
 
+  static String _sanitizeHint(String hint, String answer) {
+    var h = hint.trim();
+    if (h.isEmpty || answer.trim().isEmpty) return h;
+    h = h.replaceAll(
+      RegExp(r'[（(]\s*(?:原文[为是：:\s]|答案[为是：:\s]|原形\s+)[^）)]*[）)]'),
+      '',
+    );
+    final ansEsc = RegExp.escape(answer.trim());
+    h = h.replaceAll(
+      RegExp('(?<![A-Za-z\\u00C0-\\u024F])$ansEsc(?![A-Za-z\\u00C0-\\u024F])',
+          caseSensitive: false),
+      '____',
+    );
+    h = h.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+    return h;
+  }
+
   static MicroStoryBlank? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final sent = (raw['sentence'] as String? ?? '').trim();
     final ans = (raw['answer'] as String? ?? '').trim();
-    final hint = (raw['hint'] as String? ?? '').trim();
+    final hint = _sanitizeHint(raw['hint'] as String? ?? '', ans);
     if (sent.isEmpty || ans.isEmpty || !sent.contains('____')) return null;
     return MicroStoryBlank(sentence: sent, answer: ans, hint: hint);
   }
@@ -276,7 +293,7 @@ $weakBlock$refBlock
 要求：
 1. 必须自然用上上述**全部 ${targetWords.length} 个目标词**，一个都不能漏（可用标准词缀变化，但确保词根清晰可见）；
 $registerRule
-3. 基于短文出 3 道完形填空题（每题挖空 1 个目标词，句子中必须用 `____` 标出空格，`answer` 填原文该空的确切词形，`hint` 写明中文提示及是否需要词缀变形）。
+3. 基于短文出 3 道完形填空题（每题挖空 1 个目标词，句子中必须用 `____` 标出空格，`answer` 填原文该空的确切词形；`hint` 只写中文提示与所需词缀要求，例如「面对；应对，填 meN-…-i 形式（词根 hadap）」，**严禁在 `hint` 中出现完整 `answer` 词或“原文为……”**）。
 
 请严格只输出一个合法 JSON 对象，不要加 Markdown 解释：
 {
