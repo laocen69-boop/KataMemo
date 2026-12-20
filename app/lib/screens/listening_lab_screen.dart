@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../ai_chat.dart' show AiMessage, aiChatStream;
+import '../ai_polish_rag.dart' show kListeningGenSystemPrompt;
 import '../ai_tts.dart' show AiTtsPlayer;
 import '../app_state.dart';
 import '../listening_studio.dart';
@@ -305,7 +306,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     try {
       await for (final chunk in aiChatStream(
         config: app.aiConfig,
-        system: '你是印尼语 BIPA 听力命题专家，只输出合法 JSON 对象。',
+        system: kListeningGenSystemPrompt,
         history: [AiMessage('user', prompt)],
       )) {
         if (!mounted) return;

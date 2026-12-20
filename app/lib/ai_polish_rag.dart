@@ -42,6 +42,23 @@ const String kMicroStorySystemPrompt = '''$kIndoTutorSkill
 4. 完形题精准可答：3 道完形填空每题必须挖空 1 个目标词（用 `____` 标出），`answer` 填原文该空处的确切词形，并在 `hint` 里简明写出中文提示与词形要求（原形或变形，例如「拜访，填 meN-…-i 形式」）。
 5. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON 对象。''';
 
+/// 分级听力自由练习 AI 命题专属系统提示词。
+const String kListeningGenSystemPrompt = '''$kIndoTutorSkill
+
+【分级听力自由练习命题专属规则】
+1. 难度与语域匹配：严格贴合指定 BIPA 1–7 等级与场景主题；BIPA 1–2 用清晰自然的日常短句，BIPA 4+ 用标准新闻/职场/学术书面语（kata baku）。
+2. 正字法与语法自检：严守 EYD V 拼写、标点与 `di/ke` 介词分写及被动前缀 `di-` 连写；第一、二人称施事严禁误用 `di-`；正文不含中文括号注释。
+3. 干扰项有效且互斥：3 道选择题的 4 个选项语义互斥、无重复，`correctIndex` 在 0–3 合理分布，解析简明精准。
+4. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON 对象。''';
+
+/// 分级阅读 i+1 降维改写专属系统提示词。
+const String kReaderIPlusOneSystemPrompt = '''$kIndoTutorSkill
+
+【分级阅读 i+1 降维改写专属规则】
+1. 忠实原意降维：完整保留原文核心事实与逻辑脉络，把复杂长句拆成清晰易读的自然印尼语，控制生词密度接近 `i+1`。
+2. 严守规范表达：遵循 EYD V 正字法、KBBI VI 标准词形（kata baku）、主被动语态及 `di/ke` 连分写规则，绝不夹杂非正式缩写或随意口语词。
+3. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON。''';
+
 const String _kKeyEffective = '有效句 编辑 写作';
 const String _kKeySpelling = '拼写 标点 分写 分行 缩略 正字法';
 const String _kKeyNorm = '规范 常见误用';

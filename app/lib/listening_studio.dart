@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'studio_progress.dart';
 import 'translation_studio.dart'
     show
         EydIssue,
@@ -260,103 +261,7 @@ ListeningDictationReport evaluateListeningDictation(
 }
 
 /// 听力工坊 FSRS 间隔复习与错题进度（随备份包 `listening_progress_v1` 持久化）。
-class ListeningProgress {
-  static const List<int> _dayIntervals = [3, 7, 18, 45];
-
-  final Set<String> doneIds;
-  final Set<String> wrongIds;
-  final Map<String, int> nextReviewMs;
-  final Map<String, int> masteryReps;
-
-  const ListeningProgress({
-    this.doneIds = const {},
-    this.wrongIds = const {},
-    this.nextReviewMs = const {},
-    this.masteryReps = const {},
-  });
-
-  bool isDueReview(String itemId, int nowMs) {
-    final due = nextReviewMs[itemId];
-    return due != null && due <= nowMs;
-  }
-
-  int dueReviewCount(Iterable<String> candidateIds, int nowMs) {
-    var count = 0;
-    for (final id in candidateIds) {
-      if (isDueReview(id, nowMs)) count++;
-    }
-    return count;
-  }
-
-  ListeningProgress recordResult(
-    String itemId, {
-    required bool mastered,
-    int? nowMs,
-  }) {
-    final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
-    const dayMs = 86400000;
-    final nextDone = {...doneIds};
-    final nextWrong = {...wrongIds};
-    final nextDue = {...nextReviewMs};
-    final nextReps = {...masteryReps};
-
-    if (mastered) {
-      nextDone.add(itemId);
-      nextWrong.remove(itemId);
-      final reps = (nextReps[itemId] ?? 0) + 1;
-      nextReps[itemId] = reps;
-      final days = _dayIntervals[math.min(reps - 1, _dayIntervals.length - 1)];
-      nextDue[itemId] = now + days * dayMs;
-    } else {
-      nextWrong.add(itemId);
-      nextReps[itemId] = 0;
-      nextDue[itemId] = now + dayMs;
-    }
-
-    return ListeningProgress(
-      doneIds: nextDone,
-      wrongIds: nextWrong,
-      nextReviewMs: nextDue,
-      masteryReps: nextReps,
-    );
-  }
-
-  String toJsonString() => jsonEncode({
-        'done': doneIds.toList(),
-        'wrong': wrongIds.toList(),
-        'nextReviewMs': nextReviewMs,
-        'masteryReps': masteryReps,
-      });
-
-  factory ListeningProgress.fromJsonString(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return const ListeningProgress();
-    try {
-      final obj = jsonDecode(raw);
-      if (obj is! Map) return const ListeningProgress();
-      Set<String> readSet(String k) => {
-            for (final v in (obj[k] as List? ?? const []))
-              if (v != null && v.toString().isNotEmpty) v.toString(),
-          };
-      Map<String, int> readIntMap(String k) {
-        final rawMap = obj[k];
-        if (rawMap is! Map) return const {};
-        return {
-          for (final e in rawMap.entries)
-            if (e.value is num) e.key.toString(): (e.value as num).toInt(),
-        };
-      }
-
-      return ListeningProgress(
-        doneIds: readSet('done'),
-        wrongIds: readSet('wrong'),
-        nextReviewMs: readIntMap('nextReviewMs'),
-        masteryReps: readIntMap('masteryReps'),
-      );
-    } catch (_) {
-      return const ListeningProgress();
-    }
-  }
-}
+typedef ListeningProgress = StudioProgressData;
 
 class FreeListeningQuestion {
   final String promptZh;

@@ -17,6 +17,7 @@ import '../ai_chat.dart'
         aiReadingContext,
         kAiReadingExplainParagraphPrompt,
         kAiReadingTranslateParagraphPrompt;
+import '../ai_polish_rag.dart' show kReaderIPlusOneSystemPrompt;
 import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
 import '../db.dart' show AppDb;
@@ -280,7 +281,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     unawaited(_iPlusOneSub?.cancel());
     final sub = aiChatStream(
       config: app.aiConfig,
-      system: '你是严谨的印尼语分级阅读编辑，严格遵守 EYD V 与 KBBI VI，只输出合法 JSON。',
+      system: kReaderIPlusOneSystemPrompt,
       history: [AiMessage('user', prompt)],
     ).listen(
       buf.write,
