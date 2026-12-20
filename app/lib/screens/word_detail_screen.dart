@@ -342,26 +342,35 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(card.word,
-                                maxLines: 1,
-                                style: const TextStyle(
-                                    fontSize: 38,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.5)),
+                    Builder(builder: (_) {
+                      final n = card.word.length;
+                      final double headSize = n <= 12
+                          ? 36
+                          : (n <= 20 ? 30 : (n <= 32 ? 25 : 22));
+                      return Row(
+                        crossAxisAlignment: n > 14
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              card.word,
+                              maxLines: 4,
+                              softWrap: true,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: headSize,
+                                height: 1.18,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: n <= 18 ? -0.5 : -0.2,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        SpeakButton(card: card, filled: true, iconSize: 24),
-                      ],
-                    ),
+                          const SizedBox(width: 12),
+                          SpeakButton(card: card, filled: true, iconSize: 24),
+                        ],
+                      );
+                    }),
                     if (card.phonetic != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
