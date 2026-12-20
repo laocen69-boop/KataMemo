@@ -385,6 +385,19 @@ class SettingsScreen extends StatelessWidget {
     return '$base个性化参数（${d.month}月${d.day}日导入）';
   }
 
+  static String _retentionHint(double r) {
+    if (r <= 0.85) {
+      return '间隔显著拉长，复习压力更轻，留给新词的名额更多';
+    }
+    if (r <= 0.88) {
+      return '复习负担偏轻，兼顾推进速度与记忆牢度';
+    }
+    if (r <= 0.91) {
+      return '官方默认推荐区间（90%），效率与牢度最均衡';
+    }
+    return '间隔明显缩短，复习量会显著增加（可能占满今日卡量）';
+  }
+
   void _retentionDialog(BuildContext context, AppState app) {
     var r = app.retention;
     showDialog(
@@ -404,8 +417,11 @@ class SettingsScreen extends StatelessWidget {
                 label: '${(r * 100).round()}%',
                 onChanged: (v) => setState(() => r = v),
               ),
-              Text('较低=复习间隔更长（省时）\n较高=记忆更牢固（费时）',
-                  style: TextStyle(fontSize: 12, color: context.k.t3)),
+              Text(
+                '${_retentionHint(r)}\n改动只影响之后新评的卡。',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.45, color: context.k.t3),
+              ),
             ],
           ),
           actions: [

@@ -242,8 +242,10 @@ extension _StudyTypingDone on _StudyScreenState {
             ? '卡量 0 = 今天一张都不排（复习和新词都占卡量）。'
                 '想学就把它调高${parts.isNotEmpty ? '：今天其实还有 ${parts.join('、')}' : ''}'
             : quotaOut
-                ? '还有 ${parts.join('、')} 没排上。明天会优先复习；'
-                    '急着清就调高卡量（复习积压多时当天可能清不完）'
+                ? (reviewOwe > 0
+                    ? '还有 ${parts.join('、')} 没排上。明天会优先复习；'
+                        '急着清可调高卡量，或到「设置」将记忆强度调至 85%–88% / 温和顺延积压'
+                    : '还有 ${parts.join('、')} 没排上。明天会接着排；想多学可调高卡量')
                 : moreGroup
                     ? '还有 ${parts.join('、')}，今日卡量还剩 '
                         '${(quota - _plan.finished).clamp(0, quota)} 张 '
