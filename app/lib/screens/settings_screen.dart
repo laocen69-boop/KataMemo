@@ -81,44 +81,6 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => showQuotaDialog(context, app),
               ),
               _Row(
-                key: const ValueKey('settings.row.记忆强度（请求保留率）'),
-                title: '记忆强度（请求保留率）',
-                subtitle:
-                    '${(app.retention * 100).round()}% — 越高复习越频繁，记忆越牢',
-                trailing: Icon(Icons.tune, size: 22, color: k.t2),
-                onTap: () => _retentionDialog(context, app),
-              ),
-              _Row(
-                key: const ValueKey('settings.row.复习负荷均衡'),
-                title: '复习负荷均衡',
-                subtitle: '自动摊平未来到期复习峰值，避免某天突然扎堆',
-                trailing: KSwitch(
-                  value: app.loadBalance,
-                  onChanged: (v) => app.setLoadBalance(v),
-                ),
-                onTap: () => app.setLoadBalance(!app.loadBalance),
-              ),
-              _Row(
-                key: const ValueKey('settings.row.断签温和顺延'),
-                title: '断签温和顺延',
-                subtitle: '逾期积压较多时，按记忆稳定度温和推迟部分复习',
-                trailing: Icon(Icons.event_repeat_rounded, size: 22, color: k.t2),
-                onTap: () async {
-                  final overdue = await app.db.overdueReviewCount();
-                  if (!context.mounted) return;
-                  final moved = await showPostponeSheet(
-                    context,
-                    app,
-                    overdueCount: overdue,
-                  );
-                  if (moved != null && moved > 0 && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
-                    );
-                  }
-                },
-              ),
-              _Row(
                 key: const ValueKey('settings.row.学习方向'),
                 title: '学习方向',
                 subtitle: app.studyMode == 'id2zh'
@@ -160,37 +122,6 @@ class SettingsScreen extends StatelessWidget {
                   );
                 },
               ),
-              _Row(
-                key: const ValueKey('settings.row.按钮显示复习时间'),
-                title: '按钮显示复习时间',
-                subtitle: '在评分按钮上显示下次复习时间（默认显示，可关）',
-                trailing: KSwitch(
-                  value: app.showIntervals,
-                  onChanged: (v) => app.setShowIntervals(v),
-                ),
-
-                onTap: () => app.setShowIntervals(!app.showIntervals),
-              ),
-              _Row(
-                key: const ValueKey('settings.row.极简二档评分'),
-                title: '极简二档评分',
-                subtitle: '评分只留「记得 / 忘了」两档（默认四档），减少每次纠结',
-                trailing: KSwitch(
-                  value: app.simpleRating,
-                  onChanged: (v) => app.setSimpleRating(v),
-                ),
-                onTap: () => app.setSimpleRating(!app.simpleRating),
-              ),
-              _Row(
-                key: const ValueKey('settings.row.按分类优先显示'),
-                title: '按分类优先显示释义与例句',
-                subtitle: '从专业词库加入记忆或浏览分类时，自动前置相关义项与例句',
-                trailing: KSwitch(
-                  value: app.smartSenseOn,
-                  onChanged: (v) => app.setSmartSenseOn(v),
-                ),
-                onTap: () => app.setSmartSenseOn(!app.smartSenseOn),
-              ),
               if (!kIsWeb)
                 _Row(
                   key: const ValueKey('settings.row.每日学习提醒'),
@@ -202,6 +133,18 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   onTap: () => app.setReminderOn(!app.reminderOn),
                 ),
+              _Row(
+                key: const ValueKey('settings.row.高级与算法'),
+                title: '高级与算法',
+                subtitle:
+                    '保留率 ${(app.retention * 100).round()}% · ${app.simpleRating ? '二档评分' : '四档评分'} · 均衡${app.loadBalance ? '开' : '关'}',
+                trailing: Icon(Icons.chevron_right, size: 22, color: k.t3),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const _AdvancedStudySettingsScreen(),
+                  ),
+                ),
+              ),
             ],
           ),
           _Group(
@@ -398,7 +341,7 @@ class SettingsScreen extends StatelessWidget {
     return '间隔明显缩短，复习量会显著增加（可能占满今日卡量）';
   }
 
-  void _retentionDialog(BuildContext context, AppState app) {
+  static void _retentionDialog(BuildContext context, AppState app) {
     var r = app.retention;
     showDialog(
       context: context,
@@ -1097,4 +1040,133 @@ void _showTelemetryPreview(BuildContext context) {
       ],
     ),
   );
+}
+
+class _AdvancedStudySettingsScreen extends StatelessWidget {
+  const _AdvancedStudySettingsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final k = context.k;
+    return Scaffold(
+      backgroundColor: k.bg,
+      appBar: AppBar(
+        backgroundColor: k.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleSpacing: 0,
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              iconSize: 22,
+              tooltip: '返回',
+              icon: Icon(Icons.chevron_left, color: k.text),
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ),
+        ),
+        title: Text(
+          '高级与算法',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: k.text,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+        children: [
+          _Group(
+            title: '调度与负荷',
+            first: true,
+            children: [
+              _Row(
+                key: const ValueKey('settings.row.记忆强度（请求保留率）'),
+                title: '记忆强度（请求保留率）',
+                subtitle:
+                    '${(app.retention * 100).round()}% — 越高复习越频繁，记忆越牢',
+                trailing: Icon(Icons.tune, size: 22, color: k.t2),
+                onTap: () => SettingsScreen._retentionDialog(context, app),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.复习负荷均衡'),
+                title: '复习负荷均衡',
+                subtitle: '自动摊平未来到期复习峰值，避免某天突然扎堆',
+                trailing: KSwitch(
+                  value: app.loadBalance,
+                  onChanged: (v) => app.setLoadBalance(v),
+                ),
+                onTap: () => app.setLoadBalance(!app.loadBalance),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.断签温和顺延'),
+                title: '断签温和顺延',
+                subtitle: '逾期积压较多时，按记忆稳定度温和推迟部分复习',
+                trailing:
+                    Icon(Icons.event_repeat_rounded, size: 22, color: k.t2),
+                onTap: () async {
+                  final overdue = await app.db.overdueReviewCount();
+                  if (!context.mounted) return;
+                  final moved = await showPostponeSheet(
+                    context,
+                    app,
+                    overdueCount: overdue,
+                  );
+                  if (moved != null && moved > 0 && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          _Group(
+            title: '界面与释义',
+            children: [
+              _Row(
+                key: const ValueKey('settings.row.按钮显示复习时间'),
+                title: '按钮显示复习时间',
+                subtitle: '在评分按钮上显示下次复习时间（默认显示，可关）',
+                trailing: KSwitch(
+                  value: app.showIntervals,
+                  onChanged: (v) => app.setShowIntervals(v),
+                ),
+                onTap: () => app.setShowIntervals(!app.showIntervals),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.极简二档评分'),
+                title: '极简二档评分',
+                subtitle: '评分只留「记得 / 忘了」两档（默认四档），减少每次纠结',
+                trailing: KSwitch(
+                  value: app.simpleRating,
+                  onChanged: (v) => app.setSimpleRating(v),
+                ),
+                onTap: () => app.setSimpleRating(!app.simpleRating),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.按分类优先显示'),
+                title: '按分类优先显示释义与例句',
+                subtitle: '从专业词库加入记忆或浏览分类时，自动前置相关义项与例句',
+                trailing: KSwitch(
+                  value: app.smartSenseOn,
+                  onChanged: (v) => app.setSmartSenseOn(v),
+                ),
+                onTap: () => app.setSmartSenseOn(!app.smartSenseOn),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

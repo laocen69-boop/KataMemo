@@ -86,11 +86,21 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('开关全是自绘 KSwitch：锁着时 4 个，且没有 Material Switch', (tester) async {
+  testWidgets('开关全是自绘 KSwitch：顶层精简为 2 个，其余收进高级与算法', (tester) async {
     await pumpSettings(tester);
     expect(find.byType(Switch), findsNothing);
+    expect(find.byType(KSwitch), findsNWidgets(2));
+    expect(find.text('高级与算法'), findsOneWidget);
+    expect(find.text('复习负荷均衡'), findsNothing);
 
-    expect(find.byType(KSwitch), findsNWidgets(6));
+    await tapRow(tester, '高级与算法');
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNothing);
+    expect(find.byType(KSwitch), findsNWidgets(4));
+    expect(find.text('复习负荷均衡'), findsOneWidget);
+    expect(find.text('断签温和顺延'), findsOneWidget);
+    expect(find.text('按钮显示复习时间'), findsOneWidget);
+    expect(find.text('极简二档评分'), findsOneWidget);
   });
 
   testWidgets('点整行即可切换（不止点开关本身），再点翻回', (tester) async {
@@ -102,17 +112,19 @@ void main() {
     await tapRow(tester, '自动朗读');
     expect(app.autoSpeak, isTrue);
 
-    expect(app.showIntervals, isTrue);
-    await tapRow(tester, '按钮显示复习时间');
-    expect(app.showIntervals, isFalse);
-    await tapRow(tester, '按钮显示复习时间');
-    expect(app.showIntervals, isTrue);
-
     expect(app.reminderOn, isTrue);
     await tapRow(tester, '每日学习提醒');
     expect(app.reminderOn, isFalse);
     await tapRow(tester, '每日学习提醒');
     expect(app.reminderOn, isTrue);
+
+    await tapRow(tester, '高级与算法');
+    await tester.pumpAndSettle();
+    expect(app.showIntervals, isTrue);
+    await tapRow(tester, '按钮显示复习时间');
+    expect(app.showIntervals, isFalse);
+    await tapRow(tester, '按钮显示复习时间');
+    expect(app.showIntervals, isTrue);
 
     await drain(tester);
   });
@@ -122,6 +134,8 @@ void main() {
     final app = await pumpSettings(tester);
 
     await tapRow(tester, '自动朗读');
+    await tapRow(tester, '高级与算法');
+    await tester.pumpAndSettle();
     await tapRow(tester, '按钮显示复习时间');
     expect(app.autoSpeak, isFalse);
     expect(app.showIntervals, isFalse);
