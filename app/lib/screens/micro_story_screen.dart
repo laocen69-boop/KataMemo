@@ -260,7 +260,6 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
       config: app.aiConfig,
       system: systemPrompt,
       history: [AiMessage('user', prompt)],
-      disableThinking: true,
     ).listen(
       (chunk) {
         if (rid == _reqId) buf.write(chunk);
