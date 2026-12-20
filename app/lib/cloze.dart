@@ -128,6 +128,7 @@ class ClozeQuestion {
 
 List<ClozeQuestion> clozeQuestions(List<WordExample> examples, String cardId,
     {int limit = 3}) {
+  final targetFold = foldCloze(cardId);
   final strict = <ClozeQuestion>[];
   for (var i = 0; i < examples.length; i++) {
     final e = examples[i];
@@ -138,18 +139,38 @@ List<ClozeQuestion> clozeQuestions(List<WordExample> examples, String cardId,
         _spanOfAnswer(e.text, q);
     if (span == null) continue;
     strict.add(ClozeQuestion(index: i, text: e.text, zh: e.zh, span: span));
-    if (strict.length >= limit) return strict;
   }
-  if (strict.isNotEmpty) return strict;
+  if (strict.isNotEmpty) {
+    final exact = <ClozeQuestion>[];
+    final other = <ClozeQuestion>[];
+    for (final q in strict) {
+      if (targetFold.isNotEmpty && foldCloze(q.answer) == targetFold) {
+        exact.add(q);
+      } else {
+        other.add(q);
+      }
+    }
+    final ordered = [...exact, ...other];
+    return ordered.length <= limit ? ordered : ordered.sublist(0, limit);
+  }
   for (var i = 0; i < examples.length; i++) {
     final e = examples[i];
     if (!clozeLooksUsable(e.text)) continue;
     final span = clozeSpan(e.text, cardId);
     if (span == null) continue;
     strict.add(ClozeQuestion(index: i, text: e.text, zh: e.zh, span: span));
-    if (strict.length >= limit) break;
   }
-  return strict;
+  final exact = <ClozeQuestion>[];
+  final other = <ClozeQuestion>[];
+  for (final q in strict) {
+    if (targetFold.isNotEmpty && foldCloze(q.answer) == targetFold) {
+      exact.add(q);
+    } else {
+      other.add(q);
+    }
+  }
+  final ordered = [...exact, ...other];
+  return ordered.length <= limit ? ordered : ordered.sublist(0, limit);
 }
 
 ClozeSpan? _spanOfAnswer(String text, String answer) {

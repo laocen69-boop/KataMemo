@@ -18,6 +18,12 @@ Future<bool> seedWebDatabaseFromAsset(
 }) async =>
     false;
 
+Future<String?> loadWebTextAsset(
+  String assetRelPath, {
+  String? cacheBust,
+}) async =>
+    null;
+
 Future<String?> loadWebGzipTextAsset(
   String assetRelPath, {
   String? cacheBust,

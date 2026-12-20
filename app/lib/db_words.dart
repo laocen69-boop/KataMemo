@@ -16,6 +16,28 @@ extension AppDbWords on AppDb {
     await d.delete('words', where: 'COALESCE(user_word, 0) = 0');
   }
 
+  Future<int> deleteObsoleteBuiltInWords(Set<String> keepIds) async {
+    final d = await db;
+    final rows = await d.rawQuery(
+        'SELECT id FROM words WHERE COALESCE(user_word, 0) = 0');
+    final stale = <String>[
+      for (final r in rows)
+        if (!keepIds.contains(r['id'] as String)) r['id'] as String,
+    ];
+    if (stale.isEmpty) return 0;
+    for (var i = 0; i < stale.length; i += 400) {
+      final end = (i + 400 < stale.length) ? i + 400 : stale.length;
+      final chunk = stale.sublist(i, end);
+      final ph = List.filled(chunk.length, '?').join(',');
+      await d.delete(
+        'words',
+        where: 'COALESCE(user_word, 0) = 0 AND id IN ($ph)',
+        whereArgs: chunk,
+      );
+    }
+    return stale.length;
+  }
+
   Future<int> countUserWords() async {
     final d = await db;
     final r = await d.rawQuery(

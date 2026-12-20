@@ -8,8 +8,13 @@ import 'db.dart';
 import 'models.dart';
 import 'perf_log.dart';
 import 'platform/io_shim.dart'
-    show loadWebGzipTextAsset, seedWebDatabaseFromAsset;
+    show
+        loadWebGzipTextAsset,
+        loadWebTextAsset,
+        seedWebDatabaseFromAsset;
 import 'version.dart' show kKbbiLocal, kNoKbbiBuild;
+
+const int kWebSeedDataVersion = 0;
 
 const int kDataVersionEffective =
     kNoKbbiBuild ? kDataVersion + 500000 : kDataVersion;
@@ -27,7 +32,13 @@ class DataRepo {
 
   Future<List<BookNode>> loadBooks() async {
     if (_books != null) return _books!;
-    final raw = await rootBundle.loadString('assets/data/books.json');
+    final raw = (kIsWeb
+            ? await loadWebTextAsset(
+                'assets/data/books.json',
+                cacheBust: '$kDataVersionEffective',
+              )
+            : null) ??
+        await rootBundle.loadString('assets/data/books.json', cache: false);
     final list =
         (jsonDecode(raw) as Map<String, dynamic>)['books'] as List<dynamic>;
     _books = [
@@ -39,7 +50,8 @@ class DataRepo {
   Future<void> ensureImported() async {
     if (_imported) return;
     final installed = await db.dataVersion();
-    if (installed == kDataVersionEffective && await db.wordCount() > 0) {
+    final existingCount = await db.wordCount();
+    if (installed == kDataVersionEffective && existingCount > 0) {
       if (kIsWeb) {
         final probe = await db.getWord('sudah');
         if (probe != null && probe.examples.isNotEmpty) {
@@ -51,10 +63,10 @@ class DataRepo {
         return;
       }
     }
-    if (await db.wordCount() > 0) {
+    final hadWords = existingCount > 0;
+    if (hadWords) {
       importIsUpdate = true;
-      await db.clearWords();
-    } else if (kIsWeb) {
+    } else if (kIsWeb && kWebSeedDataVersion == kDataVersionEffective) {
       await db.close();
       final seeded = await seedWebDatabaseFromAsset(
         'assets/data/web_seed.db.gz',
@@ -70,20 +82,30 @@ class DataRepo {
     }
     final sw = Stopwatch()..start();
     final raw = (kIsWeb
-            ? await loadWebGzipTextAsset(
-                'assets/data/words.json.gz',
-                cacheBust: '$kDataVersionEffective',
-              )
+            ? (await loadWebTextAsset(
+                  'assets/data/words.json',
+                  cacheBust: '$kDataVersionEffective',
+                ) ??
+                await loadWebGzipTextAsset(
+                  'assets/data/words.json.gz',
+                  cacheBust: '$kDataVersionEffective',
+                ))
             : null) ??
-        await rootBundle.loadString('assets/data/words.json');
+        await rootBundle.loadString('assets/data/words.json', cache: false);
     final list = jsonDecode(raw) as List<dynamic>;
+    if (list.isEmpty || (hadWords && list.length < 1000)) {
+      throw StateError('词库数据异常（仅 ${list.length} 条），已保留本地旧词库');
+    }
     perfLog('import.parse', sw, 'bytes=${raw.length}');
     final batch = <Map<String, Object?>>[];
+    final keepIds = <String>{};
     var done = 0;
     importProgress.value = 0;
     const batchSize = kIsWeb ? 2000 : 500;
     for (final item in list) {
-      batch.add(_toRow(item));
+      final row = _toRow(item);
+      keepIds.add(row['id'] as String);
+      batch.add(row);
       if (batch.length >= batchSize) {
         await db.upsertWords(batch);
         done += batch.length;
@@ -94,6 +116,9 @@ class DataRepo {
       }
     }
     if (batch.isNotEmpty) await db.upsertWords(batch);
+    if (hadWords) {
+      await db.deleteObsoleteBuiltInWords(keepIds);
+    }
     importProgress.value = 0.95;
     perfLog('import.words', sw, 'n=${list.length}');
 

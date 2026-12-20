@@ -115,11 +115,16 @@ extension _StudyTypingDone on _StudyScreenState {
   String _slotTarget(WordCard card, String typed) {
     final q = _spellQ(card);
     final ans = q?.answer ?? card.word;
+    final ansF = foldCloze(ans);
+    final wordF = foldCloze(card.word);
+    if (wordF.isEmpty || ansF == wordF) return ans;
     final x = foldCloze(typed);
-    if (x.isNotEmpty && x != foldCloze(ans) && x == foldCloze(card.word)) {
-      return card.word;
+    if (x.isEmpty) return card.word;
+    if (ansF.startsWith(x) && !wordF.startsWith(x)) return ans;
+    if (x.length > wordF.length && ansF.startsWith(wordF) && ansF.startsWith(x)) {
+      return ans;
     }
-    return ans;
+    return card.word;
   }
 
   Widget _spellBar(WordCard card) {
@@ -139,9 +144,10 @@ extension _StudyTypingDone on _StudyScreenState {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                      _typeGaveUp
-                          ? '正确答案：${q.answer}'
-                          : '没拼对 · 正确答案：${q.answer}',
+                      (_typeGaveUp ? '正确答案：' : '没拼对 · 正确答案：') +
+                          (foldCloze(q.answer) != foldCloze(card.word)
+                              ? '${q.answer}（原形：${card.word}）'
+                              : q.answer),
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,

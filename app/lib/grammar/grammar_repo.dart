@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../data_repo.dart' show kDataVersionEffective;
+import '../platform/io_shim.dart' show loadWebTextAsset;
 import 'grammar_models.dart';
 
 const String kGrammarAssetPath = 'assets/data/grammar.json';
@@ -43,7 +45,13 @@ class GrammarRepo extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final raw = await rootBundle.loadString(assetPath, cache: false);
+      final raw = (kIsWeb
+              ? await loadWebTextAsset(
+                  assetPath,
+                  cacheBust: '$kDataVersionEffective',
+                )
+              : null) ??
+          await rootBundle.loadString(assetPath, cache: false);
       _index(GDoc.fromJson(jsonDecode(raw) as Map<String, dynamic>));
     } catch (e) {
       error = e;

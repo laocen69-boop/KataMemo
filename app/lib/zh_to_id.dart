@@ -2,8 +2,11 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
+
+import 'data_repo.dart' show kDataVersionEffective;
+import 'platform/io_shim.dart' show loadWebTextAsset;
 
 class ZhToIdEntry {
   final String id;
@@ -31,7 +34,13 @@ class ZhToIdIndex {
 
   Future<void> _load() async {
     try {
-      final raw = await rootBundle.loadString(kAssetPath, cache: false);
+      final raw = (kIsWeb
+              ? await loadWebTextAsset(
+                  kAssetPath,
+                  cacheBust: '$kDataVersionEffective',
+                )
+              : null) ??
+          await rootBundle.loadString(kAssetPath, cache: false);
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
         final out = <String, List<ZhToIdEntry>>{};

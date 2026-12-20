@@ -207,6 +207,35 @@ Future<bool> seedWebDatabaseFromAsset(
   return false;
 }
 
+Future<String?> loadWebTextAsset(
+  String assetRelPath, {
+  String? cacheBust,
+}) async {
+  final url = (cacheBust == null || cacheBust.isEmpty)
+      ? 'assets/$assetRelPath'
+      : 'assets/$assetRelPath?v=$cacheBust';
+  for (var attempt = 0; attempt < 2; attempt++) {
+    try {
+      final resp =
+          await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+      if (!resp.ok) {
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          continue;
+        }
+        return null;
+      }
+      final ab = await resp.arrayBuffer().toDart;
+      return utf8.decode(ab.toDart.asUint8List());
+    } catch (_) {
+      if (attempt == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+  }
+  return null;
+}
+
 Future<String?> loadWebGzipTextAsset(
   String assetRelPath, {
   String? cacheBust,
@@ -215,35 +244,47 @@ Future<String?> loadWebGzipTextAsset(
   final url = (cacheBust == null || cacheBust.isEmpty)
       ? 'assets/$assetRelPath'
       : 'assets/$assetRelPath?v=$cacheBust';
-  try {
-    _RangeResp? resp;
-    _JSCache? cache;
-    if (persist) {
-      cache = await _openAudioCache();
-      if (cache != null) {
-        resp = await cache.match(url.toJS).toDart;
+  final maxAttempts = persist ? 1 : 2;
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      _RangeResp? resp;
+      _JSCache? cache;
+      if (persist) {
+        cache = await _openAudioCache();
+        if (cache != null) {
+          resp = await cache.match(url.toJS).toDart;
+        }
+      }
+      if (resp == null) {
+        final fetched = persist
+            ? await _webFetch(url.toJS).toDart
+            : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+        if (!fetched.ok || fetched.body == null) {
+          if (attempt + 1 < maxAttempts) {
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+            continue;
+          }
+          return null;
+        }
+        if (persist && cache != null) {
+          try {
+            await cache.put(url.toJS, fetched.clone()).toDart;
+          } catch (_) {}
+        }
+        resp = fetched;
+      }
+      if (resp.body == null) return null;
+      final decompressed =
+          resp.body!.pipeThrough(_JSDecompressionStream('gzip'));
+      final ab = await _RangeResp(decompressed).arrayBuffer().toDart;
+      return utf8.decode(ab.toDart.asUint8List());
+    } catch (_) {
+      if (attempt + 1 < maxAttempts) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
       }
     }
-    if (resp == null) {
-      final fetched = persist
-          ? await _webFetch(url.toJS).toDart
-          : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
-      if (!fetched.ok || fetched.body == null) return null;
-      if (persist && cache != null) {
-        try {
-          await cache.put(url.toJS, fetched.clone()).toDart;
-        } catch (_) {}
-      }
-      resp = fetched;
-    }
-    if (resp.body == null) return null;
-    final decompressed =
-        resp.body!.pipeThrough(_JSDecompressionStream('gzip'));
-    final ab = await _RangeResp(decompressed).arrayBuffer().toDart;
-    return utf8.decode(ab.toDart.asUint8List());
-  } catch (_) {
-    return null;
   }
+  return null;
 }
 
 final Map<String, Uint8List> _fullShardCache = {};

@@ -96,6 +96,22 @@
       font-weight: 600;
       cursor: pointer;
     }
+    #km-boot-retry {
+      margin-top: 8px;
+      margin-left: 8px;
+      padding: 8px 14px;
+      border: 1px solid #C8D9D1;
+      border-radius: 8px;
+      background: #FFFFFF;
+      color: #2D453E;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #km-boot-safe-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #6B7F75;
+    }
     @keyframes km-spin {
       to { transform: rotate(360deg); }
     }
@@ -106,8 +122,12 @@
     <div id="km-boot-text">正在加载 KataMemo…（首次打开需载入本地词库，约 10~20 秒）</div>
     <div id="km-boot-inapp">检测到当前处于微信 / QQ 等应用内置浏览器，内置浏览器可能限制本地词库缓存或自动发音。请点击右上角「⋯」选择「在默认浏览器中打开」（如 Safari、华为/小米/OPPO/vivo 自带浏览器、Edge 或 Chrome）。</div>
     <div id="km-boot-slow">
-      <div>当前网络较慢或缓存异常，已等待超过 15 秒。建议刷新重试，或改用系统自带浏览器（Safari / 华为·小米浏览器 / Edge / Chrome）。</div>
-      <button id="km-boot-reload" type="button" onclick="location.reload()">刷新重试</button>
+      <div>当前网络较慢或程序缓存异常，已等待超过 15 秒。建议先点下方「强制刷新程序」，或改用系统自带浏览器。</div>
+      <div>
+        <button id="km-boot-reload" type="button" onclick="window.__kmSafeRefresh && window.__kmSafeRefresh()">强制刷新程序</button>
+        <button id="km-boot-retry" type="button" onclick="location.reload()">普通重试</button>
+      </div>
+      <div id="km-boot-safe-note">仅清理程序缓存，不会删除学习记录（请勿在浏览器设置中点「清除网站数据」）</div>
     </div>
   </div>
   <script>
@@ -154,19 +174,98 @@
       }
     })();
 
-    // Auto-reload into updated Service Worker during initial boot window
-    (function () {
-      if (!('serviceWorker' in navigator)) return;
-      var reloading = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (!reloading && performance.now() < 12000) {
-          reloading = true;
-          location.reload();
+    // Safe cache refresh: only clears HTTP/CacheStorage shell caches (NEVER touches indexedDB or localStorage).
+    window.__kmSafeRefresh = function () {
+      var clean = Promise.resolve();
+      try {
+        var tasks = [];
+        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }).catch(function () {}));
         }
+        if (window.caches && caches.keys) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.filter(function (k) {
+              return k !== 'katamemo-audio-v1';
+            }).map(function (k) { return caches.delete(k); }));
+          }).catch(function () {}));
+        }
+        clean = Promise.race([
+          Promise.all(tasks),
+          new Promise(function (resolve) { setTimeout(resolve, 1200); })
+        ]);
+      } catch (e) {}
+      clean.then(function () {
+        var target = location.pathname + '?clearcache=1&_t=' + Date.now();
+        location.replace(target);
       });
-      navigator.serviceWorker.getRegistration().then(function (reg) {
-        if (reg) reg.update().catch(function () {});
-      }).catch(function () {});
+    };
+
+    // Strip ?clearcache=1 / ?_t= after Caddy returns Clear-Site-Data: "cache" to avoid reload loops.
+    (function () {
+      try {
+        if (location.search && (location.search.indexOf('clearcache=') !== -1 || location.search.indexOf('_t=') !== -1)) {
+          var params = new URLSearchParams(location.search);
+          params.delete('clearcache');
+          params.delete('_t');
+          var rest = params.toString();
+          history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+        }
+      } catch (e) {}
+    })();
+
+    // Auto-clean legacy Service Workers & non-audio CacheStorage (NEVER touches indexedDB / localStorage).
+    (function () {
+      var tasks = [];
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }).catch(function () {}));
+        }
+        if (window.caches && caches.keys) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.filter(function (k) {
+              return k !== 'katamemo-audio-v1';
+            }).map(function (k) { return caches.delete(k); }));
+          }).catch(function () {}));
+        }
+      } catch (e) {}
+
+      function loadBootstrap(src) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        document.body.appendChild(s);
+      }
+
+      var bootSrc = 'flutter_bootstrap.js?_t=' + Date.now();
+      var fetchVer = Promise.resolve();
+      if (typeof fetch === 'function') {
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+        var opts = { cache: 'no-store' };
+        if (ctrl) opts.signal = ctrl.signal;
+        fetchVer = fetch('version.json?_t=' + Date.now(), opts)
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (v) {
+            if (v && typeof v.bootstrap === 'string' && /^flutter_bootstrap\.[0-9a-f]{10}\.js$/.test(v.bootstrap)) {
+              bootSrc = v.bootstrap;
+            }
+          })
+          .catch(function () {})
+          .then(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      Promise.race([
+        Promise.all(tasks),
+        new Promise(function (resolve) { setTimeout(resolve, 600); })
+      ]).then(function () { return fetchVer; }).then(function () {
+        loadBootstrap(bootSrc);
+      });
     })();
 
     // Unlock Web Audio on first user gesture for iOS Safari autoSpeak
@@ -194,6 +293,5 @@
       window.addEventListener('pointerdown', unlock, true);
     })();
   </script>
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
