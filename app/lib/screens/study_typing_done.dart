@@ -7,21 +7,84 @@ extension _StudyTypingDone on _StudyScreenState {
     return qs.isEmpty ? null : qs.first;
   }
 
+  String _shortZh(String? zh) {
+    final s = (zh ?? '').trim();
+    if (s.isEmpty) return '暂无释义';
+    return s.length <= 22 ? s : '${s.substring(0, 22)}…';
+  }
+
+  Future<WordCard?> _lookupTypedWord(AppDb db, String raw) async {
+    final cleaned = raw.trim().toLowerCase();
+    if (cleaned.isEmpty) return null;
+    final exact = await db.getWord(cleaned);
+    if (exact != null) return exact;
+    final folded = foldCloze(cleaned);
+    if (folded.isNotEmpty && folded != cleaned) {
+      return db.getWord(folded);
+    }
+    return null;
+  }
+
+  void _showProgressiveHint(WordCard card) {
+    final q = _spellQ(card);
+    if (q == null || _busy || _typeCorrect != null) return;
+    final nextLevel = _typeHintLevel >= 2 ? 2 : _typeHintLevel + 1;
+    final msg = clozeProgressiveHint(
+      card: card,
+      answer: q.answer,
+      level: nextLevel,
+    );
+    _setState(() {
+      _typeHintLevel = nextLevel;
+      _typeHintMsg = '$msg（用提示答对记为模糊）';
+    });
+  }
+
   Future<void> _checkTyping(WordCard card) async {
     final q = _spellQ(card);
     if (q == null || _busy || _typeCorrect != null) return;
-    if (foldCloze(_typeCtl.text).isEmpty) return;
-    final ok = clozeAnswerOk(_typeCtl.text,
+    final raw = _typeCtl.text;
+    if (foldCloze(raw).isEmpty) return;
+    final ok = clozeAnswerOk(raw,
         cardId: card.id, cardWord: card.word, answer: q.answer);
     if (ok) {
+      final rating = _typeHintLevel > 0 ? Fsrs.ratingFuzzy : Fsrs.ratingKnow;
       _autoPlayCard(card);
       _typeCtl.clear();
-      await _rate(Fsrs.ratingKnow);
+      _setState(() {
+        _typeHintLevel = 0;
+        _typeHintMsg = null;
+        _typeWrongContrast = null;
+      });
+      await _rate(rating);
       return;
+    }
+    final db = context.read<AppState>().db;
+    final typedCard = await _lookupTypedWord(db, raw);
+    if (!mounted) return;
+    if (typedCard != null && foldCloze(typedCard.id) != foldCloze(card.id)) {
+      final kind = clozeNearMissKind(target: card, typed: typedCard);
+      if (kind == ClozeNearMissKind.sameRoot) {
+        _setState(() {
+          _typeHintMsg =
+              '「${typedCard.word}」意为「${_shortZh(typedCard.zhClean)}」，同词根但不是本题要填的词，再试一次';
+        });
+        return;
+      }
+      if (kind == ClozeNearMissKind.synonym) {
+        _setState(() {
+          _typeHintMsg =
+              '「${typedCard.word}」意思相近，但这句要填另一个 ${q.answer.length} 字母词，再试一次';
+        });
+        return;
+      }
     }
     _setState(() {
       _typeCorrect = false;
       _typeGaveUp = false;
+      _typeWrongContrast = typedCard != null
+          ? '你写的是「${typedCard.word}」（${_shortZh(typedCard.zhClean)}）'
+          : null;
     });
     _autoPlayCard(card);
   }
@@ -31,6 +94,7 @@ extension _StudyTypingDone on _StudyScreenState {
     _setState(() {
       _typeCorrect = false;
       _typeGaveUp = true;
+      _typeWrongContrast = null;
     });
     _autoPlayCard(card);
   }
@@ -40,6 +104,9 @@ extension _StudyTypingDone on _StudyScreenState {
     _setState(() {
       _typeCorrect = null;
       _typeGaveUp = false;
+      _typeHintLevel = 0;
+      _typeHintMsg = null;
+      _typeWrongContrast = null;
     });
     _typeCtl.clear();
     await _rate(Fsrs.ratingForget);
@@ -83,6 +150,14 @@ extension _StudyTypingDone on _StudyScreenState {
                 SpeakButton(card: card, iconSize: 22, color: k.nSlate),
               ],
             ),
+            if (_typeWrongContrast != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                _typeWrongContrast!,
+                key: const Key('spell-wrong-contrast'),
+                style: TextStyle(fontSize: 12.5, color: k.t2),
+              ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               height: 46,
@@ -109,6 +184,30 @@ extension _StudyTypingDone on _StudyScreenState {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_typeHintMsg != null) ...[
+            Container(
+              key: const Key('spell-hint-msg'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: kRatingFuzzy.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: kRatingFuzzy.withValues(alpha: 0.35),
+                  width: 0.7,
+                ),
+              ),
+              child: Text(
+                _typeHintMsg!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: k.text,
+                ),
+              ),
+            ),
+          ],
           Row(
             children: [
               Expanded(
@@ -175,6 +274,32 @@ extension _StudyTypingDone on _StudyScreenState {
                     child: Center(
                       child: Text('不会',
                           style: TextStyle(fontSize: 14, color: k.t2)),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                key: const Key('spell-hint'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _busy ? null : () => _showProgressiveHint(card),
+                child: SizedBox(
+                  height: 44,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Center(
+                      child: Text(
+                        _typeHintLevel == 0
+                            ? '提示'
+                            : (_typeHintLevel == 1 ? '再提示' : '已提示'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _typeHintLevel >= 2 ? k.faint : k.deep,
+                          fontWeight: _typeHintLevel > 0
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -324,6 +324,9 @@ class _StudyScreenState extends State<StudyScreen>
 
   bool? _typeCorrect;
   bool _typeGaveUp = false;
+  int _typeHintLevel = 0;
+  String? _typeHintMsg;
+  String? _typeWrongContrast;
   final _typeCtl = TextEditingController();
   final _typeFocus = FocusNode();
 
@@ -351,6 +354,9 @@ class _StudyScreenState extends State<StudyScreen>
     _flashing = false;
     _flashIndex = null;
     _flashCtrl.value = 0;
+    _typeHintLevel = 0;
+    _typeHintMsg = null;
+    _typeWrongContrast = null;
   }
 
   static const kBackPrebuildDelay = Duration(milliseconds: 400);
@@ -969,6 +975,9 @@ class _StudyScreenState extends State<StudyScreen>
 
       _typeCorrect = null;
       _typeGaveUp = false;
+      _typeHintLevel = 0;
+      _typeHintMsg = null;
+      _typeWrongContrast = null;
       if (_typeCtl.text.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _typeCtl.clear();

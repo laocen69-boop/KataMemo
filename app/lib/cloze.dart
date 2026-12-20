@@ -1,5 +1,6 @@
 library;
 
+import 'indo_morph.dart';
 import 'models.dart';
 
 const List<String> kClozeParticles = [
@@ -170,4 +171,90 @@ bool clozeAnswerOk(String input,
   if (cardWord != null && x == foldCloze(cardWord)) return true;
   if (answer != null && x == foldCloze(answer)) return true;
   return false;
+}
+
+enum ClozeNearMissKind {
+  sameRoot,
+
+  synonym,
+}
+
+Set<String> clozeZhSenses(String? zh) {
+  if (zh == null || zh.trim().isEmpty) return const {};
+  var s = zh.replaceAll(RegExp(r'[（(][^）)]*[）)]'), '');
+  s = s.replaceAll(RegExp(r'^[a-zA-Z/.\s]+\.\s*'), '');
+  final out = <String>{};
+  for (final part in s.split(RegExp(r'[；;，,、/]+'))) {
+    final cleaned = part.trim();
+    if (cleaned.isNotEmpty) out.add(cleaned);
+  }
+  return out;
+}
+
+Set<String> clozeCandidateRoots(WordCard card) {
+  final out = <String>{};
+  void add(String? s) {
+    final f = foldCloze(s ?? '');
+    if (f.length >= 3) out.add(f);
+  }
+
+  add(card.baseWord);
+  add(card.affixBase);
+  final selfFold = foldCloze(card.id);
+  if (selfFold.length >= 3) out.add(selfFold);
+  final wordFold = foldCloze(card.word);
+  if (wordFold.length >= 3) {
+    out.add(wordFold);
+    for (final p in indoMorphParses(wordFold)) {
+      add(p.root);
+    }
+  }
+  if (selfFold.length >= 3) {
+    for (final p in indoMorphParses(selfFold)) {
+      add(p.root);
+    }
+  }
+  return out;
+}
+
+ClozeNearMissKind? clozeNearMissKind({
+  required WordCard target,
+  required WordCard typed,
+}) {
+  if (foldCloze(target.id) == foldCloze(typed.id)) return null;
+  final targetRoots = clozeCandidateRoots(target);
+  final typedRoots = clozeCandidateRoots(typed);
+  if (targetRoots.isNotEmpty && typedRoots.any(targetRoots.contains)) {
+    return ClozeNearMissKind.sameRoot;
+  }
+  final targetSenses = clozeZhSenses(target.zhClean);
+  final typedSenses = clozeZhSenses(typed.zhClean);
+  if (targetSenses.isNotEmpty && typedSenses.any(targetSenses.contains)) {
+    return ClozeNearMissKind.synonym;
+  }
+  return null;
+}
+
+String clozeProgressiveHint({
+  required WordCard card,
+  required String answer,
+  required int level,
+}) {
+  final ans = answer.trim();
+  if (ans.isEmpty || level <= 0) return '';
+  final ansFold = foldCloze(ans);
+  String? root;
+  for (final cand in [card.baseWord, card.affixBase]) {
+    final c = (cand ?? '').trim();
+    if (c.isNotEmpty && foldCloze(c) != ansFold) {
+      root = c;
+      break;
+    }
+  }
+  final first = ans.substring(0, 1);
+  if (root != null) {
+    return level <= 1 ? '提示：词根 $root' : '提示：词根 $root · $first 开头';
+  }
+  final two = ans.length >= 2 ? ans.substring(0, 2) : ans;
+  return level <= 1 ? '提示：$first 开头' : '提示：$two 开头';
 }
