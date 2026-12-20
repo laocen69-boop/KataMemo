@@ -344,5 +344,14 @@ void main() {
       expect(crossDay.state, FsrsState.review);
       expect(crossDay.stability, greaterThan(Fsrs.initStability(1) * 2));
     });
+
+    test('nextLabel 使用统一基准时刻，杜绝跨毫秒截断少显示 1 天', () {
+      final t0 = DateTime(2026, 12, 20, 10, 0, 0, 0);
+      for (var i = 0; i < 50; i++) {
+        expect(Fsrs.nextLabel(null, Fsrs.ratingKnow, now: t0), '2天后');
+      }
+      expect(Fsrs.nextLabel(null, Fsrs.ratingEasy, now: t0), '8天后');
+      expect(Fsrs.nextLabel(null, Fsrs.ratingForget, now: t0), '重学');
+    });
   });
 }

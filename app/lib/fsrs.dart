@@ -296,12 +296,15 @@ class Fsrs {
   }
 
   static String nextLabel(FsrsState? prev, int rating,
-      {double elapsedDays = 0}) {
-    final s = apply(prev, rating, elapsedDays: elapsedDays);
+      {double elapsedDays = 0, DateTime? now}) {
+    final t = now ?? DateTime.now();
+    final s = apply(prev, rating, elapsedDays: elapsedDays, now: t);
     if (s.state == FsrsState.learning || s.state == FsrsState.relearning) {
       return '重学';
     }
-    final days = s.due.difference(DateTime.now()).inDays;
+    final days =
+        (s.due.difference(t).inMilliseconds / Duration.millisecondsPerDay)
+            .round();
     if (days <= 0) return '今天';
     if (days == 1) return '1天后';
     if (days < 30) return '$days天后';

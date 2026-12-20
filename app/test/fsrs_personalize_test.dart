@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:katamemo/fsrs.dart';
 import 'package:katamemo/fsrs_personalize.dart';
 
 void main() {
@@ -68,5 +69,32 @@ void main() {
   test('compare：更好的参数 improvement>0', () {
     final c = FsrsPersonalize.compare(FsrsPersonalize.defaultW, w2(), hist());
     expect(c.improvement, greaterThan(0));
+  });
+
+  test('极端合法权重下 replay 与 Fsrs.apply 在 learning 短时路径保持一致', () {
+    final extW = [...FsrsPersonalize.defaultW]
+      ..[17] = 2.0
+      ..[18] = 2.0
+      ..[19] = 0.01;
+    expect(FsrsPersonalize.validateWeights(extW), isNull);
+    final t0 = DateTime(2026, 12, 20, 10, 0);
+    Fsrs.useWeights(extW);
+    try {
+      final s1 = Fsrs.apply(null, Fsrs.ratingForget, now: t0);
+      final s2 = Fsrs.apply(s1, Fsrs.ratingKnow,
+          elapsedDays: 0, now: t0.add(const Duration(minutes: 2)));
+      final s3 = Fsrs.apply(s2, Fsrs.ratingKnow,
+          elapsedDays: 0, now: t0.add(const Duration(minutes: 4)));
+      final rOnline = Fsrs.retrievability(1.0, s3.stability);
+      final rep = FsrsPersonalize.replay(extW, [
+        [0, 1],
+        [0, 3],
+        [0, 3],
+        [1, 3],
+      ]);
+      expect(rep.last[0], closeTo(rOnline, 1e-9));
+    } finally {
+      Fsrs.useWeights(null);
+    }
   });
 }

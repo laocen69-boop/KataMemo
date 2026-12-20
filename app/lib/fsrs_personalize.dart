@@ -139,31 +139,87 @@ class FsrsPersonalize {
         _sMax);
   }
 
-  static double _sShort(List<double> w, double s, int g) {
+  static const double _maxShortTermSinc = 2.5;
+
+  static double _sShort(List<double> w, double s, int g, {bool cap = false}) {
     final sinc = math.pow(s, -w[19]) * math.exp(w[17] * (g - 3 + w[18]));
-    return _clamp(s * (g >= 2 ? math.max(sinc, 1.0) : sinc), _sMin, _sMax);
+    final masked = g >= 2
+        ? (cap
+            ? math.min(math.max(sinc, 1.0), _maxShortTermSinc)
+            : math.max(sinc, 1.0))
+        : sinc;
+    return _clamp(s * masked, _sMin, _sMax);
   }
 
   static List<List<double>> replay(List<double> w, List<List<int>> ev) {
     final out = <List<double>>[];
     double? s, d;
     int? last;
+    var state = 0;
+    var step = 0;
     for (final e in ev) {
       final day = e[0], g = e[1];
       if (s == null) {
         s = w[g - 1];
         d = _clamp(_d0(w, g), _dMin, _dMax);
+        if (g < 3) {
+          state = 1;
+          step = g == 1 ? 0 : 1;
+        } else {
+          state = 2;
+          step = 0;
+        }
       } else {
         final dt = day - last!;
         if (dt == 0) {
-          s = _sShort(w, s, g);
-          d = _nextD(w, d!, g);
+          if (state == 1 && g == 4) {
+            s = _clamp(math.max(_sShort(w, s, g), w[3]), _sMin, _sMax);
+            d = _nextD(w, d!, g);
+            state = 2;
+            step = 0;
+          } else {
+            final cap = (state == 1 || state == 3) && g >= 2;
+            s = _sShort(w, s, g, cap: cap);
+            d = _nextD(w, d!, g);
+            if (g == 1) {
+              state = state == 1 ? 1 : 3;
+              step = 0;
+            } else if (g == 2) {
+              state = state == 1 ? 1 : 3;
+              step = 1;
+            } else if (g == 4) {
+              state = 2;
+              step = 0;
+            } else if (state == 1 || state == 3) {
+              final banked = step + 1;
+              if (banked >= 2) {
+                state = 2;
+                step = 0;
+              } else {
+                step = banked;
+              }
+            }
+          }
         } else {
           final r = _retr(w, dt, s);
           out.add([r, g > 1 ? 1.0 : 0.0]);
-          s = g == 1
-              ? math.min(_sFail(w, s, d!, r), s / math.exp(w[17] * w[18]))
-              : _sSucc(w, s, d!, r, g);
+          if (g == 1) {
+            s = _clamp(
+                math.min(_sFail(w, s, d!, r), s / math.exp(w[17] * w[18])),
+                _sMin,
+                _sMax);
+            state = 3;
+            step = 0;
+          } else {
+            s = _sSucc(w, s, d!, r, g);
+            if (g == 2) {
+              state = 3;
+              step = 1;
+            } else {
+              state = 2;
+              step = 0;
+            }
+          }
           d = _nextD(w, d, g);
         }
       }
