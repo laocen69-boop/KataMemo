@@ -61,7 +61,6 @@ import 'home_shell.dart' show HomeTabs;
 import 'micro_story_screen.dart';
 import 'select_screen.dart';
 import 'settings_screen.dart';
-import 'text_reader_screen.dart';
 import 'word_detail_screen.dart';
 
 part 'study_edit.dart';

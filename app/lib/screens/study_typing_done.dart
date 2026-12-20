@@ -243,9 +243,9 @@ extension _StudyTypingDone on _StudyScreenState {
                 '想学就把它调高${parts.isNotEmpty ? '：今天其实还有 ${parts.join('、')}' : ''}'
             : quotaOut
                 ? (reviewOwe > 0
-                    ? '还有 ${parts.join('、')} 没排上。明天会优先复习；'
-                        '急着清可调高卡量，或到「设置」将记忆强度调至 85%–88% / 温和顺延积压'
-                    : '还有 ${parts.join('、')} 没排上。明天会接着排；想多学可调高卡量')
+                    ? '还有${parts.join('、')}待排，明天优先复习；'
+                        '想提速可调高卡量，或将记忆强度调至 85%–88%'
+                    : '还有${parts.join('、')}待学，明天会继续排。')
                 : moreGroup
                     ? '还有 ${parts.join('、')}，今日卡量还剩 '
                         '${(quota - _plan.finished).clamp(0, quota)} 张 '
@@ -406,84 +406,79 @@ extension _StudyTypingDone on _StudyScreenState {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: c.nothingToLearn
-                            ? () async {
-                                await _openAddCards(app);
-                                if (mounted) await _load(newSession: true);
-                              }
-                            : (c.zero || c.quotaOut)
-                                ? () => showQuotaDialog(context, app)
-                                : _load,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: k.brand,
-                          foregroundColor: k.onbrand,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24)),
-                        ),
-                        child: Text(
-                            c.nothingToLearn
-                                ? (c.empty ? '去词库挑词' : '去词库选词')
-                                : (c.zero || c.quotaOut ? '修改卡量' : '再学一组'),
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w600)),
-                      ),
+                const SizedBox(height: 18),
+                if (c.nothingToLearn)
+                  FilledButton(
+                    onPressed: () async {
+                      await _openAddCards(app);
+                      if (mounted) await _load(newSession: true);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24)),
                     ),
-                    if (!(c.nothingToLearn && app.book == null)) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _goLibraryTab,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: k.text,
-                            side: BorderSide(color: k.border, width: 1),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(24)),
-                          ),
-                          child: const Text('返回词库',
-                              style: TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const TextReaderScreen()),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: k.surface,
-                          foregroundColor: k.text,
-                          side: BorderSide(color: k.border),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: Icon(Icons.auto_stories_outlined,
-                            size: 16, color: k.deep),
-                        label: const Text(
-                          '精读文章',
-                          style: TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600),
+                    child: Text(c.empty ? '去词库挑词' : '去词库选词',
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600)),
+                  )
+                else if (c.moreGroup)
+                  FilledButton(
+                    onPressed: _load,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24)),
+                    ),
+                    child: const Text('再学一组',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600)),
+                  )
+                else if (!c.empty && _plan.finished > 0 && !c.zero)
+                  FilledButton.icon(
+                    key: const Key('done.microStoryRecent'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MicroStoryScreen(
+                          initialSource: MicroStorySource.recent,
                         ),
                       ),
                     ),
-                    if (!c.empty) ...[
-                      const SizedBox(width: 10),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24)),
+                    ),
+                    icon: const Icon(Icons.auto_awesome_outlined, size: 17),
+                    label: const Text('用今日新词做情景串烧',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600)),
+                  )
+                else
+                  FilledButton(
+                    onPressed: () => showQuotaDialog(context, app),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: k.brand,
+                      foregroundColor: k.onbrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24)),
+                    ),
+                    child: const Text('修改卡量',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600)),
+                  ),
+                if (!c.empty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
                       Expanded(
                         child: OutlinedButton.icon(
                           key: const Key('done.studyReport'),
@@ -499,9 +494,9 @@ extension _StudyTypingDone on _StudyScreenState {
                             backgroundColor: k.surface,
                             foregroundColor: k.text,
                             side: BorderSide(color: k.border),
-                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(24),
                             ),
                           ),
                           icon: Icon(Icons.ios_share_outlined,
@@ -509,44 +504,36 @@ extension _StudyTypingDone on _StudyScreenState {
                           label: const Text(
                             '学习战报',
                             style: TextStyle(
-                                fontSize: 13.5, fontWeight: FontWeight.w600),
+                                fontSize: 14, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ),
-                    ],
-                  ],
-                ),
-                if (!c.empty && _plan.finished > 0) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    key: const Key('done.microStoryRecent'),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MicroStoryScreen(
-                          initialSource: MicroStorySource.recent,
+                      if (!c.zero && !(!c.nothingToLearn && !c.moreGroup && _plan.finished == 0)) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => showQuotaDialog(context, app),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: k.surface,
+                              foregroundColor: k.text,
+                              side: BorderSide(color: k.border),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                            child: const Text(
+                              '调整卡量',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: k.tint.withValues(alpha: 0.45),
-                      foregroundColor: k.deep,
-                      side: BorderSide(color: k.brand.withValues(alpha: 0.35)),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    icon: Icon(Icons.auto_awesome_outlined,
-                        size: 16, color: k.deep),
-                    label: const Text(
-                      '今日刚学词 → 一键微情景串烧',
-                      style: TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
+                      ],
+                    ],
                   ),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -563,18 +550,6 @@ extension _StudyTypingDone on _StudyScreenState {
                           if (mounted) await _load(newSession: true);
                         },
                         child: Text('选学习目标',
-                            style: TextStyle(fontSize: 12.5, color: k.t3)),
-                      ),
-                      Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
-                    ],
-                    if (!(c.zero || c.quotaOut)) ...[
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: () => showQuotaDialog(context, app),
-                        child: Text('调整卡量',
                             style: TextStyle(fontSize: 12.5, color: k.t3)),
                       ),
                       Text('·', style: TextStyle(fontSize: 12.5, color: k.t3)),
