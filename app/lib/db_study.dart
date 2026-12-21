@@ -50,6 +50,49 @@ extension AppDbStudy on AppDb {
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<int> commitRating(String cardId, int rating, FsrsState s) async {
+    final d = await db;
+    return d.transaction((txn) async {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final prev = await txn.query('srs',
+          columns: ['first_seen'],
+          where: 'card_id = ?',
+          whereArgs: [cardId],
+          limit: 1);
+      final firstSeen =
+          (prev.isEmpty ? null : prev.first['first_seen'] as int?) ?? nowMs;
+      await txn.insert('srs', {...s.toMap(cardId), 'first_seen': firstSeen},
+          conflictAlgorithm: ConflictAlgorithm.replace);
+      return txn.insert('study_log', {
+        'card_id': cardId,
+        'rating': rating,
+        'ts': nowMs,
+      });
+    });
+  }
+
+  Future<void> undoRating(String cardId, int logId, FsrsState? prevSrs) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      await txn.delete('study_log', where: 'id = ?', whereArgs: [logId]);
+      if (prevSrs == null) {
+        await txn.delete('srs', where: 'card_id = ?', whereArgs: [cardId]);
+      } else {
+        final prev = await txn.query('srs',
+            columns: ['first_seen'],
+            where: 'card_id = ?',
+            whereArgs: [cardId],
+            limit: 1);
+        final firstSeen =
+            (prev.isEmpty ? null : prev.first['first_seen'] as int?) ??
+                DateTime.now().millisecondsSinceEpoch;
+        await txn.insert(
+            'srs', {...prevSrs.toMap(cardId), 'first_seen': firstSeen},
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
   Future<int> todayNewCount() async {
     final d = await db;
     final start = AppDb.dayStartMs();

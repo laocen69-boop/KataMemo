@@ -391,17 +391,7 @@ extension _StudyHeader on _StudyScreenState {
                                         fontWeight: FontWeight.w500,
                                         color: k.deep)),
                                 const SizedBox(height: 1),
-                                Text(
-                                    (() {
-                                      final ans = _spellQ(card)?.answer;
-                                      final wordF = foldCloze(card.word);
-                                      if (ans != null &&
-                                          wordF.isNotEmpty &&
-                                          foldCloze(ans) != wordF) {
-                                        return '一格一个字母（原形 ${wordF.length} 字母 · 原形/句中形均可）';
-                                      }
-                                      return '一格一个字母';
-                                    })(),
+                                Text('一格一个字母',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                         fontSize: 12, color: k.bandText)),

@@ -65,12 +65,29 @@ abstract class FileSystemEntity {
 }
 
 class File extends FileSystemEntity {
+  static const int _maxStoreEntries = 32;
+  static const int _maxStoreBytes = 64 * 1024 * 1024;
   static final Map<String, ({Uint8List bytes, DateTime modified})> _store = {};
+
+  static void _putStore(String path, Uint8List bytes) {
+    _store.remove(path);
+    _store[path] = (bytes: bytes, modified: DateTime.now());
+    var total = 0;
+    for (final e in _store.values) {
+      total += e.bytes.length;
+    }
+    while (_store.length > 1 &&
+        (_store.length > _maxStoreEntries || total > _maxStoreBytes)) {
+      final oldestKey = _store.keys.first;
+      final removed = _store.remove(oldestKey);
+      if (removed != null) total -= removed.bytes.length;
+    }
+  }
 
   const File(super.path);
 
   static void registerMemoryFile(String path, Uint8List bytes) {
-    _store[path] = (bytes: bytes, modified: DateTime.now());
+    _putStore(path, bytes);
   }
 
   Future<bool> exists() async => existsSync();
@@ -79,7 +96,7 @@ class File extends FileSystemEntity {
 
   Future<File> writeAsBytes(List<int> bytes, {bool flush = false}) async {
     final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
-    _store[path] = (bytes: data, modified: DateTime.now());
+    _putStore(path, data);
     _maybeTriggerDownload(path, data);
     return this;
   }
@@ -106,7 +123,7 @@ class File extends FileSystemEntity {
     final dst = File(newPath);
     final cur = _store[path];
     if (cur != null) {
-      _store[newPath] = (bytes: cur.bytes, modified: DateTime.now());
+      _putStore(newPath, cur.bytes);
     }
     return dst;
   }
@@ -131,7 +148,7 @@ class File extends FileSystemEntity {
       a.href = url;
       a.download = name;
       a.click();
-      _revokeObjectURL(url);
+      Timer(const Duration(seconds: 60), () => _revokeObjectURL(url));
     } catch (_) {}
   }
 }

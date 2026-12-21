@@ -287,18 +287,28 @@ Future<String?> loadWebGzipTextAsset(
   return null;
 }
 
+const int _kMaxFullShardsInRam = 3;
 final Map<String, Uint8List> _fullShardCache = {};
 final Map<String, Future<Uint8List?>> _inFlightSlices = {};
+
+void _putFullShardCache(String packAsset, Uint8List full) {
+  _fullShardCache.remove(packAsset);
+  _fullShardCache[packAsset] = full;
+  while (_fullShardCache.length > _kMaxFullShardsInRam) {
+    _fullShardCache.remove(_fullShardCache.keys.first);
+  }
+}
 
 Future<Uint8List?> fetchWebPackSlice(
   String packAsset,
   int offset,
   int length,
 ) async {
-  final cached = _fullShardCache[packAsset];
+  final cached = _fullShardCache.remove(packAsset);
   if (cached != null) {
+    _fullShardCache[packAsset] = cached;
     if (offset >= 0 && offset + length <= cached.length) {
-      return Uint8List.sublistView(cached, offset, offset + length);
+      return cached.sublist(offset, offset + length);
     }
     return null;
   }
@@ -330,9 +340,9 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
       if (cachedResp != null) {
         final ab = await cachedResp.arrayBuffer().toDart;
         final full = ab.toDart.asUint8List();
-        _fullShardCache[packAsset] = full;
+        _putFullShardCache(packAsset, full);
         if (offset >= 0 && offset + length <= full.length) {
-          return Uint8List.sublistView(full, offset, offset + length);
+          return full.sublist(offset, offset + length);
         }
       }
     }
@@ -354,9 +364,9 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
       }
       final ab = await resp.arrayBuffer().toDart;
       final full = ab.toDart.asUint8List();
-      _fullShardCache[packAsset] = full;
+      _putFullShardCache(packAsset, full);
       if (offset >= 0 && offset + length <= full.length) {
-        return Uint8List.sublistView(full, offset, offset + length);
+        return full.sublist(offset, offset + length);
       }
     }
   } catch (_) {}

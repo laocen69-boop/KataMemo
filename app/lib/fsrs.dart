@@ -41,50 +41,67 @@ class Fsrs {
       v < lo ? lo : (v > hi ? hi : v);
 
   static double retrievability(double elapsedDays, double stability) {
-    if (stability <= 0) return 1.0;
-    return math.pow(elapsedDays / stability * _factor + 1.0, _decay).toDouble();
+    if (!stability.isFinite || stability <= 0) return 1.0;
+    if (!elapsedDays.isFinite || elapsedDays <= 0) return 1.0;
+    final r =
+        math.pow(elapsedDays / stability * _factor + 1.0, _decay).toDouble();
+    return r.isFinite ? _clamp(r, 0.0, 1.0) : 1.0;
   }
 
-  static double intervalFor(double stability, double r) =>
-      stability / _factor * (math.pow(r, 1 / _decay) - 1);
+  static double intervalFor(double stability, double r) {
+    if (!stability.isFinite || stability <= 0 || !r.isFinite) return 1.0;
+    if (r >= 1.0) return 0.0;
+    if (r <= 0.0) return 36500.0;
+    final ivl = stability / _factor * (math.pow(r, 1 / _decay) - 1);
+    return ivl.isFinite ? (ivl < 0 ? 0.0 : ivl) : 1.0;
+  }
 
   static double initStability(int g) => W[g.clamp(1, 4) - 1];
 
   static double initDifficulty(int g) => W[4] - math.exp(W[5] * (g - 1)) + 1.0;
 
   static double nextDifficulty(double d, int g) {
+    final safeD = d.isFinite ? _clamp(d, dMin, dMax) : 5.0;
     final deltaD = -W[6] * (g - 3);
-    final nextD = d + deltaD * (10 - d) / 9.0;
+    final nextD = safeD + deltaD * (10 - safeD) / 9.0;
     final reverted = W[7] * (initDifficulty(4) - nextD) + nextD;
-    return _clamp(reverted, dMin, dMax);
+    return reverted.isFinite ? _clamp(reverted, dMin, dMax) : 5.0;
   }
 
   static double nextForgetStability(double s, double d, double r) {
+    final safeS = s.isFinite && s > 0 ? _clamp(s, sMin, sMax) : sMin;
+    final safeD = d.isFinite ? _clamp(d, dMin, dMax) : 5.0;
+    final safeR = r.isFinite ? _clamp(r, 0.0, 1.0) : 0.9;
     final v = W[11] *
-        math.pow(d, -W[12]) *
-        (math.pow(s + 1, W[13]) - 1) *
-        math.exp(W[14] * (1 - r));
-    return _clamp(v, sMin, sMax);
+        math.pow(safeD, -W[12]) *
+        (math.pow(safeS + 1, W[13]) - 1) *
+        math.exp(W[14] * (1 - safeR));
+    return v.isFinite ? _clamp(v, sMin, sMax) : sMin;
   }
 
   static double nextSuccessStability(double s, double d, double r, int g) {
+    final safeS = s.isFinite && s > 0 ? _clamp(s, sMin, sMax) : sMin;
+    final safeD = d.isFinite ? _clamp(d, dMin, dMax) : 5.0;
+    final safeR = r.isFinite ? _clamp(r, 0.0, 1.0) : 0.9;
     final hardPenalty = g == 2 ? W[15] : 1.0;
     final easyBonus = g == 4 ? W[16] : 1.0;
-    final v = s *
+    final v = safeS *
         (1 +
             math.exp(W[8]) *
-                (11 - d) *
-                math.pow(s, -W[9]) *
-                (math.exp(W[10] * (1 - r)) - 1) *
+                (11 - safeD) *
+                math.pow(safeS, -W[9]) *
+                (math.exp(W[10] * (1 - safeR)) - 1) *
                 hardPenalty *
                 easyBonus);
-    return _clamp(v, sMin, sMax);
+    return v.isFinite ? _clamp(v, sMin, sMax) : sMin;
   }
 
   static double nextShortTermStability(double s, int g) {
-    final sinc = math.pow(s, -W[19]) * math.exp(W[17] * (g - 3 + W[18]));
+    final safeS = s.isFinite && s > 0 ? _clamp(s, sMin, sMax) : sMin;
+    final sinc = math.pow(safeS, -W[19]) * math.exp(W[17] * (g - 3 + W[18]));
     final masked = g >= 2 ? math.max(sinc, 1.0) : sinc;
-    return _clamp(s * masked, sMin, sMax);
+    final v = safeS * masked;
+    return v.isFinite ? _clamp(v, sMin, sMax) : sMin;
   }
 
   static const int kKnowStepsNeeded = 2;
@@ -141,6 +158,13 @@ class Fsrs {
   static FsrsState _applyScheduling(FsrsState s, int rating,
       {double elapsedDays = 0, required DateTime t}) {
     final g = rating + 1;
+    final safeElapsed =
+        elapsedDays.isFinite && elapsedDays > 0 ? elapsedDays : 0.0;
+    final safeStability = s.stability.isFinite && s.stability > 0
+        ? _clamp(s.stability, sMin, sMax)
+        : 0.0;
+    final safeDifficulty =
+        s.difficulty.isFinite ? _clamp(s.difficulty, dMin, dMax) : 5.0;
 
     if (s.state == FsrsState.newCard) {
       final st = initStability(g);
@@ -173,9 +197,11 @@ class Fsrs {
       );
     }
 
-    if (s.state == FsrsState.learning && elapsedDays < 1.0) {
-      final st0 = s.stability > 0 ? s.stability : initStability(g);
-      final d0 = s.difficulty > 0 ? s.difficulty : initDifficulty(g);
+    if (s.state == FsrsState.learning && safeElapsed < 1.0) {
+      final st0 = safeStability > 0 ? safeStability : initStability(g);
+      final d0 = s.difficulty.isFinite && s.difficulty > 0
+          ? safeDifficulty
+          : initDifficulty(g);
       final dd = nextDifficulty(d0, g);
       if (rating == ratingEasy) {
         final st = _clamp(
@@ -226,17 +252,18 @@ class Fsrs {
       );
     }
 
-    if (elapsedDays < 1.0) {
+    if (safeElapsed < 1.0) {
+      final stBase = safeStability > 0 ? safeStability : initStability(g);
       final double st;
       if (s.state == FsrsState.relearning && g >= 2) {
         final rawSinc =
-            math.pow(s.stability, -W[19]) * math.exp(W[17] * (g - 3 + W[18]));
+            math.pow(stBase, -W[19]) * math.exp(W[17] * (g - 3 + W[18]));
         st = _clamp(
-            s.stability * math.min(math.max(rawSinc, 1.0), 2.5), sMin, sMax);
+            stBase * math.min(math.max(rawSinc, 1.0), 2.5), sMin, sMax);
       } else {
-        st = nextShortTermStability(s.stability, g);
+        st = nextShortTermStability(stBase, g);
       }
-      final dd = nextDifficulty(s.difficulty, g);
+      final dd = nextDifficulty(safeDifficulty, g);
       if (rating == ratingForget) {
         return FsrsState(
           stability: st,
@@ -262,12 +289,13 @@ class Fsrs {
       );
     }
 
-    final r = retrievability(elapsedDays, s.stability);
+    final stSafe = safeStability > 0 ? safeStability : initStability(g);
+    final r = retrievability(safeElapsed, stSafe);
     if (rating == ratingForget) {
-      final raw = nextForgetStability(s.stability, s.difficulty, r);
+      final raw = nextForgetStability(stSafe, safeDifficulty, r);
       final ns = _clamp(
-          math.min(raw, s.stability / math.exp(W[17] * W[18])), sMin, sMax);
-      final nd = nextDifficulty(s.difficulty, 1);
+          math.min(raw, stSafe / math.exp(W[17] * W[18])), sMin, sMax);
+      final nd = nextDifficulty(safeDifficulty, 1);
       return FsrsState(
         stability: ns,
         difficulty: nd,
@@ -280,8 +308,8 @@ class Fsrs {
       );
     }
 
-    final ns = nextSuccessStability(s.stability, s.difficulty, r, g);
-    final nd = nextDifficulty(s.difficulty, g);
+    final ns = nextSuccessStability(stSafe, safeDifficulty, r, g);
+    final nd = nextDifficulty(safeDifficulty, g);
     final ivl = intervalFor(ns, requestedRetention).round().clamp(1, 3650);
     return FsrsState(
       stability: ns,
@@ -350,16 +378,21 @@ class FsrsState {
         'step': step,
       };
 
-  factory FsrsState.fromMap(Map<String, Object?> m) => FsrsState(
-        stability: (m['stability'] as num?)?.toDouble() ?? 0,
-        difficulty: (m['difficulty'] as num?)?.toDouble() ?? 5,
-        due: DateTime.fromMillisecondsSinceEpoch(m['due'] as int? ?? 0),
-        lastReview: m['last_review'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(m['last_review'] as int),
-        reps: m['reps'] as int? ?? 0,
-        lapses: m['lapses'] as int? ?? 0,
-        state: m['state'] as int? ?? 0,
-        step: m['step'] as int? ?? 0,
-      );
+  factory FsrsState.fromMap(Map<String, Object?> m) {
+    final rawS = (m['stability'] as num?)?.toDouble() ?? 0;
+    final rawD = (m['difficulty'] as num?)?.toDouble() ?? 5;
+    return FsrsState(
+      stability: rawS.isFinite && rawS >= 0 ? rawS : 0,
+      difficulty:
+          rawD.isFinite ? Fsrs._clamp(rawD, Fsrs.dMin, Fsrs.dMax) : 5.0,
+      due: DateTime.fromMillisecondsSinceEpoch(m['due'] as int? ?? 0),
+      lastReview: m['last_review'] == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(m['last_review'] as int),
+      reps: m['reps'] as int? ?? 0,
+      lapses: m['lapses'] as int? ?? 0,
+      state: m['state'] as int? ?? 0,
+      step: m['step'] as int? ?? 0,
+    );
+  }
 }

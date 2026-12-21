@@ -272,6 +272,7 @@ class _StudyScreenState extends State<StudyScreen>
 
   String? _stripKbbiFor;
   bool _loading = true;
+  bool _hydrating = false;
   FsrsState? _curSrs;
 
   List<({DateTime day, int dayNo, int rating})> _histDays = const [];
@@ -619,6 +620,11 @@ class _StudyScreenState extends State<StudyScreen>
         .then((_) => _persistRating(app, card, idx, rating, wasNew))
         .catchError((Object e, StackTrace s) {
       debugPrint('评分写库失败 ${card.id}: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('保存「${card.word}」进度失败，请稍后重试')),
+        );
+      }
     });
     unawaited(_loadCurrent(resetFlip: false));
   }
@@ -653,9 +659,7 @@ class _StudyScreenState extends State<StudyScreen>
     final prev = await app.db.getSrs(card.id);
     var next = Fsrs.apply(prev, rating, elapsedDays: _elapsed(prev));
     next = await _applyLoadBalance(app, next);
-    final logF = app.db.logRating(card.id, rating);
-    await app.db.saveSrs(card.id, next);
-    final logId = await logF;
+    final logId = await app.db.commitRating(card.id, rating, next);
     final undo =
         _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
     final willRequeue = StudyScreen.needsRequeue(next);
@@ -664,7 +668,8 @@ class _StudyScreenState extends State<StudyScreen>
     setState(() {
       _plan = plan;
       if (willRequeue) {
-        undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
+        undo.insertedAt = math.min(
+            math.max(_index + 1, idx + 1 + _relearnGap), _queue.length);
         _queue.insert(undo.insertedAt!, (id: card.id, isNew: wasNew));
       }
     });
@@ -678,113 +683,116 @@ class _StudyScreenState extends State<StudyScreen>
     if (_busy || _index >= _queue.length) return;
 
     _busy = true;
-
+    var advanced = false;
     try {
-      await _writeChain;
-    } catch (_) {}
-    if (!mounted || _index >= _queue.length) {
-      _busy = false;
-      return;
-    }
-    final sw = Stopwatch()..start();
+      try {
+        await _writeChain;
+      } catch (_) {}
+      if (!mounted || _index >= _queue.length) return;
+      final sw = Stopwatch()..start();
 
-    final app = context.read<AppState>();
-    Fsrs.requestedRetention = app.retention;
-    final idx = _index;
-    final card = _cardAt(idx);
-    if (card == null) {
+      final app = context.read<AppState>();
+      Fsrs.requestedRetention = app.retention;
+      final idx = _index;
+      final card = _cardAt(idx);
+      if (card == null) return;
 
-      _busy = false;
-      return;
-    }
+      final wasNew = _queue[idx].isNew;
 
-    final wasNew = _queue[idx].isNew;
+      final prev = await app.db.getSrs(card.id);
+      if (!mounted || _index != idx) return;
 
-    final prev = await app.db.getSrs(card.id);
-    if (!mounted) return;
-    if (_index != idx) {
+      var next = Fsrs.apply(prev, rating, elapsedDays: _elapsed(prev));
+      next = await _applyLoadBalance(app, next);
+      if (!mounted) return;
 
-      _busy = false;
-      return;
-    }
+      final logId = await app.db.commitRating(card.id, rating, next);
+      final undo =
+          _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
 
-    var next = Fsrs.apply(prev, rating, elapsedDays: _elapsed(prev));
-    next = await _applyLoadBalance(app, next);
-    if (!mounted) return;
+      final willRequeue = StudyScreen.needsRequeue(next);
 
-    final logF = app.db.logRating(card.id, rating);
-    await app.db.saveSrs(card.id, next);
-    final logId = await logF;
-    final undo =
-        _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
+      final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
+      perfLog('rate.db', sw);
+      if (!mounted) return;
+      setState(() {
+        _plan = plan;
+        _index++;
 
-    final willRequeue = StudyScreen.needsRequeue(next);
+        _flipped = false;
 
-    final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
-    perfLog('rate.db', sw);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _plan = plan;
-      _index++;
-
-      _flipped = false;
-
-      if (_scroll.hasClients) _scroll.jumpTo(0);
-      if (willRequeue) {
-
-        undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
-        _queue.insert(undo.insertedAt!, (id: card.id, isNew: wasNew));
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+        if (willRequeue) {
+          undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
+          _queue.insert(undo.insertedAt!, (id: card.id, isNew: wasNew));
+        }
+      });
+      _undo.add(undo);
+      app.bumpPlan();
+      advanced = true;
+      perfLog('rate.next', sw);
+    } catch (e) {
+      debugPrint('评分写库失败: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('保存进度失败，请稍后重试')),
+        );
       }
-    });
-    _undo.add(undo);
+    } finally {
+      _busy = false;
+    }
 
-    app.bumpPlan();
+    if (!advanced || !mounted) return;
     if (_index < _queue.length) {
       await _loadCurrent();
-      perfLog('rate.next', sw);
       return;
     }
-
-    if (await _autoContinue()) return;
-
+    await _autoContinue();
   }
 
   Future<void> _undoLast() async {
     if (_previewMode) return;
     if (_busy) return;
     _busy = true;
-    await _writeChain;
-    if (_undo.isEmpty || !mounted) {
+    var undone = false;
+    try {
+      try {
+        await _writeChain;
+      } catch (_) {}
+      if (_undo.isEmpty || !mounted) return;
+      final app = context.read<AppState>();
+      final u = _undo.last;
+      await app.db.undoRating(u.cardId, u.logId, u.prevSrs);
+      _undo.removeLast();
+
+      var removed = 0;
+      final at = u.insertedAt;
+      if (at != null && at < _queue.length && _queue[at].id == u.cardId) {
+        removed = 1;
+      }
+
+      final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
+      if (!mounted) return;
+      setState(() {
+        if (removed == 1) _queue.removeAt(at!);
+        _index = u.index;
+        _plan = plan;
+      });
+      app.bumpPlan();
+      undone = true;
+    } catch (e) {
+      debugPrint('撤销写库失败: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('撤销失败，请稍后重试')),
+        );
+      }
+    } finally {
       _busy = false;
-      return;
     }
-    final app = context.read<AppState>();
-    final u = _undo.removeLast();
-    await app.db.deleteLog(u.logId);
-    if (u.prevSrs == null) {
-
-      await app.db.deleteSrs(u.cardId);
-    } else {
-      await app.db.saveSrs(u.cardId, u.prevSrs!);
+    if (undone && mounted) {
+      await _loadCurrent();
     }
-
-    var removed = 0;
-    final at = u.insertedAt;
-    if (at != null && at < _queue.length && _queue[at].id == u.cardId) {
-      removed = 1;
-    }
-
-    final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (removed == 1) _queue.removeAt(at!);
-      _index = u.index;
-      _plan = plan;
-    });
-    app.bumpPlan();
-    await _loadCurrent();
   }
 
   void _autoPlayCard(WordCard card) {
@@ -958,10 +966,13 @@ class _StudyScreenState extends State<StudyScreen>
     final app = context.watch<AppState>();
     final cardOrNull = _cardAt(_index);
     if (cardOrNull == null) {
-
-      _hydrate(_queue, _index, _cards).then((_) {
-        if (mounted) setState(() {});
-      });
+      if (!_hydrating) {
+        _hydrating = true;
+        _hydrate(_queue, _index, _cards).whenComplete(() {
+          _hydrating = false;
+          if (mounted) setState(() {});
+        });
+      }
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final card = cardOrNull;
