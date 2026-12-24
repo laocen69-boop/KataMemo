@@ -187,7 +187,7 @@
         if (window.caches && caches.keys) {
           tasks.push(caches.keys().then(function (keys) {
             return Promise.all(keys.filter(function (k) {
-              return k !== 'katamemo-audio-v1';
+              return k !== 'katamemo-audio-v2';
             }).map(function (k) { return caches.delete(k); }));
           }).catch(function () {}));
         }
@@ -227,7 +227,7 @@
         if (window.caches && caches.keys) {
           tasks.push(caches.keys().then(function (keys) {
             return Promise.all(keys.filter(function (k) {
-              return k !== 'katamemo-audio-v1';
+              return k !== 'katamemo-audio-v2';
             }).map(function (k) { return caches.delete(k); }));
           }).catch(function () {}));
         }

@@ -62,7 +62,8 @@ extension type _JSCache._(JSObject _) implements JSObject {
   external JSPromise<JSArray<_JSCacheKey>> keys();
 }
 
-const String _kAudioCacheName = 'katamemo-audio-v1';
+const String _kAudioCacheName = 'katamemo-audio-v2';
+const String _kAudioPackRev = '2';
 
 Future<_JSCache?> _openAudioCache() async {
   try {
@@ -172,9 +173,12 @@ Future<bool> seedWebDatabaseFromAsset(
   void Function(double progress)? onProgress,
 }) async {
   ensureWebDatabaseFactory();
-  final url = (cacheBust == null || cacheBust.isEmpty)
+  final effectiveBust = (cacheBust != null && cacheBust.isNotEmpty)
+      ? cacheBust
+      : (assetRelPath.startsWith('assets/audio_pack/') ? _kAudioPackRev : null);
+  final url = (effectiveBust == null || effectiveBust.isEmpty)
       ? 'assets/$assetRelPath'
-      : 'assets/$assetRelPath?v=$cacheBust';
+      : 'assets/$assetRelPath?v=$effectiveBust';
   for (var attempt = 0; attempt < 3; attempt++) {
     try {
       onProgress?.call(0.1);
@@ -211,9 +215,12 @@ Future<String?> loadWebTextAsset(
   String assetRelPath, {
   String? cacheBust,
 }) async {
-  final url = (cacheBust == null || cacheBust.isEmpty)
+  final effectiveBust = (cacheBust != null && cacheBust.isNotEmpty)
+      ? cacheBust
+      : (assetRelPath.startsWith('assets/audio_pack/') ? _kAudioPackRev : null);
+  final url = (effectiveBust == null || effectiveBust.isEmpty)
       ? 'assets/$assetRelPath'
-      : 'assets/$assetRelPath?v=$cacheBust';
+      : 'assets/$assetRelPath?v=$effectiveBust';
   for (var attempt = 0; attempt < 2; attempt++) {
     try {
       final resp =
@@ -241,9 +248,12 @@ Future<String?> loadWebGzipTextAsset(
   String? cacheBust,
   bool persist = false,
 }) async {
-  final url = (cacheBust == null || cacheBust.isEmpty)
+  final effectiveBust = (cacheBust != null && cacheBust.isNotEmpty)
+      ? cacheBust
+      : (assetRelPath.startsWith('assets/audio_pack/') ? _kAudioPackRev : null);
+  final url = (effectiveBust == null || effectiveBust.isEmpty)
       ? 'assets/$assetRelPath'
-      : 'assets/$assetRelPath?v=$cacheBust';
+      : 'assets/$assetRelPath?v=$effectiveBust';
   final maxAttempts = persist ? 1 : 2;
   for (var attempt = 0; attempt < maxAttempts; attempt++) {
     try {
@@ -332,7 +342,7 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
   int offset,
   int length,
 ) async {
-  final url = 'assets/$packAsset';
+  final url = 'assets/$packAsset?v=$_kAudioPackRev';
   try {
     final cache = await _openAudioCache();
     if (cache != null) {
@@ -381,7 +391,8 @@ Future<int> webAudioCachedShardCount() async {
     var count = 0;
     for (final k in keys.toDart) {
       final u = k.url;
-      if (u.contains('ardi_') && u.endsWith('.pak')) count++;
+      final path = Uri.tryParse(u)?.path ?? u;
+      if (u.contains('ardi_') && path.endsWith('.pak')) count++;
     }
     return count;
   } catch (_) {
@@ -416,7 +427,7 @@ Future<void> downloadWebAudioShards(
         () async {
           if (isCancelled?.call() ?? false) return;
           final tag = b.toString().padLeft(2, '0');
-          final url = 'assets/assets/audio_pack/ardi_$tag.pak';
+          final url = 'assets/assets/audio_pack/ardi_$tag.pak?v=$_kAudioPackRev';
           try {
             final hit = await cache.match(url.toJS).toDart;
             if (hit == null) {
