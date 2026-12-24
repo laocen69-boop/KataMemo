@@ -252,11 +252,12 @@ const Map<String, String> kIndoReferenceGen = {
       'n）、§9.3.3 Reran；Kridalaksana dkk. 1985《Tata Bahasa Deskriptif Bahasa Indonesia: Sintaksis》'
       '第 5、6 章；Tata Bahasa Indonesia Praktis untuk Umum（2006）第 2.4 节。',
   'é e 读音 e pepet e taling':
-      '**要点**：字母 e 有两个音，轻的 /ə/ 与清楚的 /e/；书写不区分，靠词典。字母 e 代表两个音：轻的 e（e pepet，/ə/，嘴放松、读得轻短，如 besar、se'
-      'kolah、kemarin、tipe）和清楚的 é（e taling，/e/，嘴角展开、舌位靠前，如 méja、énak、béda、soré）。平时书写都写 e。KBBI 读音栏用'
-      ' ê 标轻的 /ə/（besar 标 bêsar、tipe 标 tipê）；本 App 词形用 é 标清楚的 /e/，两种标法方向相反。记法：前缀 me-、ber-、ter-、pe'
-      '-、se-、ke- 里的 e 一律读轻的 /ə/；外来词里的 e 多读 é（ékonomi、téknik、kafé）；同形词 apel 读 /ə/ 是「苹果」（KBBI 标 apê'
-      'l），读 é 是「集合点名」（apél）。拿不准时查词典，不要凭拼写猜。依据：KBBI VI（读音标注）。',
+      '**要点**：字母 e 有两个音，轻的 /ə/ 与清楚的 /e/；书写不区分，靠词典。字母 e 代表两个音位：轻的 e（e pepet，/ə/，嘴放松、读得轻短，如 besar、s'
+      'ekolah、kemarin、tipe）和清楚的 é（e taling，/e/，嘴角展开、舌位靠前，开音节多读较闭的 [e] 如 soré、méja，闭音节或谐音节多读较开的 [ɛ'
+      '] 如 bébék、nénék；[e] 与 [ɛ] 属同一音位、不区分词义，所以有的资料会说 e 有三个音）。平时书写都写 e。KBBI 读音栏用 ê 标轻的 /ə/（besar '
+      '标 bêsar、tipe 标 tipê）；本 App 词形用 é 标清楚的 /e/，两种标法方向相反。记法：前缀 me-、ber-、ter-、pe-、se-、ke- 里的 e 一律'
+      '读轻的 /ə/；外来词里的 e 多读 é（ékonomi、téknik、kafé）；同形词 apel 读 /ə/ 是「苹果」（KBBI 标 apêl），读 é 是「集合点名」（ap'
+      'él）。拿不准时查词典，不要凭拼写猜。依据：KBBI VI（读音标注）。',
   '句类 陈述句 疑问句 祈使句 感叹句':
       '一般疑问句四种构成：升调加问号（Kamu murid baru?）；句首加 apa / apakah；把 bisa、dapat、mau、sudah、harus 提前加 -kah（H'
       'aruskah kita menunggu lagi?、Bisakah kamu datang besok?），sedang、akan、telah 不能这样提前；名词、形容词谓语提'
