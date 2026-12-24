@@ -103,7 +103,7 @@ List<DerivedParse> indoMorphParses(String folded) {
     }
   }
   for (final c in const ['nya', 'ku', 'mu']) {
-    if (base.endsWith(c) && base.length - c.length >= 4) {
+    if (base.endsWith(c) && base.length - c.length >= 3) {
       base = base.substring(0, base.length - c.length);
       cliticTag = '+-$c$cliticTag';
       candidates.add((word: base, tag: cliticTag));
@@ -167,9 +167,12 @@ void _collectRedupParses(
       }
     }
 
-    // 完全重叠（含附着词：`buku-bukunya`）
+    // 完全重叠（含附着词：`buku-bukunya`）与带词缀重叠（如 `pertanyaan-pertanyaan` → `tanya`）
     if (left == rs) {
       add(left, '重叠式$ct');
+      _collectAffixParses(left, '', (r, t) {
+        if (r != left) add(r, '重叠式+$t$ct');
+      });
     }
 
     // 前缀 + 重叠（含 `sebaik-baiknya` / `berlari-lari` / `dikejar-kejarnya`）
@@ -215,10 +218,11 @@ void _collectAffixParses(
   String cliticTag,
   void Function(String root, String suffix) add,
 ) {
-  if (w.length < 4) return;
+  if (w.length < 3) return;
   if (cliticTag.isNotEmpty) {
     add(w, cliticTag.substring(1));
   }
+  if (w.length < 4) return;
 
   // 2.0 中缀（Sisipan）与部分重叠（Dwipurwa）严格白名单（自动兼容外层附着词与常见派生）
   final infixHit = _kInfixWhitelist[w];
@@ -247,6 +251,22 @@ void _collectAffixParses(
       add(stem, 'ke-tidak-...-an$cliticTag');
     }
   }
+  // 多层派生：keber-...-an（如 keberhasilan → hasil）、berke-...-an（如 berkebangsaan → bangsa）、
+  // berpeN-...-an（如 berpendidikan → didik）
+  if (w.endsWith('an') && w.length >= 9) {
+    final noAn = w.substring(0, w.length - 2);
+    if (noAn.startsWith('keber') && noAn.length >= 8) {
+      add(noAn.substring(5), 'ke-ber-...-an$cliticTag');
+    }
+    if (noAn.startsWith('berke') && noAn.length >= 8) {
+      add(noAn.substring(5), 'ber-ke-...-an$cliticTag');
+    }
+    if (noAn.startsWith('berpe') && noAn.length >= 9) {
+      for (final r in _stripNasalisasi(noAn.substring(3), 'pe')) {
+        add(r, 'ber-peN-...-an$cliticTag');
+      }
+    }
+  }
 
   // 2b. 常规环缀（ke-...-an / peN-...-an / per-...-an / ber-...-an）
   //     注意 Sastrawi 禁配：di-...-an 与 me-...-an 不作为环缀拆解。
@@ -272,9 +292,28 @@ void _collectAffixParses(
     final noKan = w.substring(0, w.length - 3);
     if (noKan.startsWith('memper') && noKan.length >= 9) {
       add(noKan.substring(6), 'memper-...-kan$cliticTag');
+      if (noKan[5] == 'r') {
+        add(noKan.substring(5), 'memper-...-kan$cliticTag'); // r 脱落：memper+rebut→memperebutkan
+      }
+    } else if (noKan.startsWith('mempe') && noKan.length >= 8) {
+      final rest = noKan.substring(5);
+      if (rest.startsWith('r')) add(rest, 'memper-...-kan$cliticTag');
     }
     if (noKan.startsWith('diper') && noKan.length >= 8) {
       add(noKan.substring(5), 'diper-...-kan$cliticTag');
+      if (noKan[4] == 'r') {
+        add(noKan.substring(4), 'diper-...-kan$cliticTag'); // r 脱落：diper+rebut→diperebutkan
+      }
+    } else if (noKan.startsWith('dipe') && noKan.length >= 7) {
+      final rest = noKan.substring(4);
+      if (rest.startsWith('r')) add(rest, 'diper-...-kan$cliticTag');
+    }
+    if (noKan.startsWith('diber') && noKan.length >= 8) {
+      add(noKan.substring(5), 'di-ber-...-kan$cliticTag');
+    }
+    if (noKan.startsWith('ber') && noKan.length >= 6) {
+      add(noKan.substring(3), 'ber-...-kan$cliticTag');
+      add(noKan.substring(2), 'ber-...-kan$cliticTag');
     }
     for (final r in _stripNasalisasi(noKan, 'me')) {
       add(r, 'meN-...-kan$cliticTag');
@@ -284,10 +323,20 @@ void _collectAffixParses(
     }
     if (noKan.startsWith('ter') && noKan.length >= 6) {
       add(noKan.substring(3), 'ter-...-kan$cliticTag');
+      add(noKan.substring(2), 'ter-...-kan$cliticTag');
     }
   }
   if (w.endsWith('i') && w.length >= 6) {
     final noI = w.substring(0, w.length - 1);
+    if (noI.startsWith('mempel') && noI.length >= 9) {
+      add(noI.substring(6), 'mempel-...-i$cliticTag'); // mempelajari → ajar
+    }
+    if (noI.startsWith('dipel') && noI.length >= 8) {
+      add(noI.substring(5), 'dipel-...-i$cliticTag'); // dipelajari → ajar
+    }
+    if (noI.startsWith('dike') && noI.length >= 7) {
+      add(noI.substring(4), 'di-ke-...-i$cliticTag'); // diketahui → tahu
+    }
     if (noI.startsWith('memper') && noI.length >= 9) {
       add(noI.substring(6), 'memper-...-i$cliticTag');
     }
@@ -302,6 +351,7 @@ void _collectAffixParses(
     }
     if (noI.startsWith('ter') && noI.length >= 6) {
       add(noI.substring(3), 'ter-...-i$cliticTag');
+      add(noI.substring(2), 'ter-...-i$cliticTag');
     }
   }
 
@@ -328,6 +378,12 @@ void _collectAffixParses(
   if (w.startsWith('ber') && w.length >= 6) {
     add(w.substring(3), 'ber-$cliticTag');
     add(w.substring(2), 'ber-$cliticTag'); // ber + renang → berenang / ber + rumah → berumah
+    // ber- + peN-（如 berpendapat → dapat）
+    if (w.substring(3).startsWith('pe') && w.length >= 9) {
+      for (final r in _stripNasalisasi(w.substring(3), 'pe')) {
+        add(r, 'ber-peN-$cliticTag');
+      }
+    }
   } else if (w.startsWith('bel') && w.length >= 6) {
     add(w.substring(3), 'ber-$cliticTag');
   } else if (w.startsWith('be') && w.length >= 6) {
@@ -339,6 +395,9 @@ void _collectAffixParses(
   }
   if (w.startsWith('ter') && w.length >= 6) {
     add(w.substring(3), 'ter-$cliticTag');
+    add(w.substring(2), 'ter-$cliticTag'); // ter + rendah → terendah / ter + rasa → terasa
+  } else if (w.startsWith('te') && w.length >= 6 && w[2] == 'r') {
+    add(w.substring(2), 'ter-$cliticTag');
   }
   if (w.startsWith('per') && w.length >= 6) {
     add(w.substring(3), 'per-$cliticTag');
@@ -355,7 +414,11 @@ void _collectAffixParses(
     add(w.substring(3), 'non-$cliticTag');
   }
   if (w.startsWith('se') && w.length >= 6) {
-    add(w.substring(2), 'se-$cliticTag');
+    final rest = w.substring(2);
+    add(rest, 'se-$cliticTag');
+    if (rest.endsWith('an') && rest.length >= 5) {
+      add(rest.substring(0, rest.length - 2), 'se-...-an$cliticTag'); // sebagian → bagi / sehubungan → hubung
+    }
   }
 
   // 6. 单后缀（-kan / -i / -an）

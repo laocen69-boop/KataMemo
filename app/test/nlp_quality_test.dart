@@ -55,6 +55,67 @@ void main() {
       expect(indoMorphParses('gejala').where((e) => e.root == 'jala'), isEmpty);
       expect(indoMorphParses('bekerja').map((e) => e.root), contains('kerja'));
       expect(indoMorphParses('berenang').map((e) => e.root), contains('renang'));
+      // 复合前缀、重叠加词缀与短词干附着词（UD GSD+PUD 基准驱动补齐）
+      expect(
+        indoMorphParses('berdasarkan').map((p) => p.root),
+        contains('dasar'),
+      );
+      expect(
+        indoMorphParses('berkebangsaan').map((p) => p.root),
+        contains('bangsa'),
+      );
+      expect(
+        indoMorphParses('berpendidikan').map((p) => p.root),
+        contains('didik'),
+      );
+      expect(
+        indoMorphParses('berpendapat').map((p) => p.root),
+        contains('dapat'),
+      );
+      expect(
+        indoMorphParses('keberhasilan').map((p) => p.root),
+        contains('hasil'),
+      );
+      expect(
+        indoMorphParses('terendah').map((p) => p.root),
+        contains('rendah'),
+      );
+      expect(
+        indoMorphParses('terasa').map((p) => p.root),
+        contains('rasa'),
+      );
+      expect(
+        indoMorphParses('memperebutkan').map((p) => p.root),
+        contains('rebut'),
+      );
+      expect(
+        indoMorphParses('diperebutkan').map((p) => p.root),
+        contains('rebut'),
+      );
+      expect(
+        indoMorphParses('diberlakukan').map((p) => p.root),
+        contains('laku'),
+      );
+      expect(
+        indoMorphParses('mempelajari').map((p) => p.root),
+        contains('ajar'),
+      );
+      expect(
+        indoMorphParses('diketahui').map((p) => p.root),
+        contains('tahu'),
+      );
+      expect(
+        indoMorphParses('sebagian').map((p) => p.root),
+        contains('bagi'),
+      );
+      expect(
+        indoMorphParses('pertanyaan-pertanyaan').map((p) => p.root),
+        contains('tanya'),
+      );
+      expect(
+        indoMorphParses('ibunya').map((p) => p.root),
+        contains('ibu'),
+      );
     });
   });
 
