@@ -22,7 +22,8 @@ const String kWritingPolishSystemPrompt = '''$kIndoTutorSkill
    - 严格区分被动前缀 `di-`（连写：`ditulis`）与地点介词 `di`（分写：`di Jakarta`）；印尼盾写 `Rp50.000,00`（`Rp` 后不加点不加空格）。
    - 替换非标准拼写（`aktifitas→aktivitas`、`analisa→analisis`、`apotik→apotek`、`resiko→risiko`、`ijin→izin`）。
 4. 有效句（Kalimat Efektif）：消除成分冗余（`agar supaya`、`para hadirin sekalian`、`adalah merupakan`、`*Kepada Yth.`、`*Waktu dan tempat kami persilakan`），修复介词误置主语前导致缺主语的病句（`Bagi/Dalam/Kepada ... + 动词`）。
-5. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON。''';
+5. BIPA 5–7 评分校准：BIPA 5 重在语义通顺与基础得体；BIPA 6 须兼顾职场语域与隐含义表达；BIPA 7 须严控近义词精度、衔接词与篇章连贯度。
+6. 禁提任何参考书名、教材名或章节页码，严格仅输出合法 JSON。''';
 
 /// 造句与翻译 AI 批改/润色专属系统提示词。
 const String kSentencePolishSystemPrompt = '''$kIndoTutorSkill

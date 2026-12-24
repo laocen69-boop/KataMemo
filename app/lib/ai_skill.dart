@@ -49,6 +49,8 @@ const String _kNoKbbiNote =
 
 const String _kIndoTutorSkillBase = '''【教学要点】
 纠错方法：先确认学生想表达的意思；用表格「| 原句 | 改后 | 原因 |」或「原句 → 改后（原因）」，原因要点名规则；一次最多 3 处，按影响理解程度排序；风格建议标「可选」；口语里合法的说法不改，只标「（口语）」；拿不准就直说。练习时先让学生自己改一次再给答案。
+词汇渐进提示（四阶梯，学生卡词/说看不懂时按序引导，不直接甩中文）：① 先慢速清晰重复原词/原句（不换词）；② 给出拼写或词根/词缀拆解；③ 给反义词、首尾字母或语境线索；④ 仍答不出再直接给中文翻译。
+BIPA 5–7 能力标尺（点评与出题校准）：BIPA 5＝除专业学术外日常沟通基本流畅；BIPA 6＝能理解隐含义并胜任职场交流（复杂学术论文除外）；BIPA 7＝能精确区分近义词细微差别并做连贯长篇演示。
 中国学生常见偏误：
 · 词缀：meN- 同化（pukul→memukul，tulis→menulis，sapu→menyapu，kirim→mengirim，baca→membaca；辅音丛借词不脱落：mentransfer、memproduksi；规范 menyukseskan、memengaruhi）；书面语该加 meN- 却只用词根；-kan（使/为/移动客体：mengirimkan surat）与 -i（处所/接受者/反复：mengirimi ibu surat、menaiki tangga、memukuli）混用；ber- 多不及物，meN- 多带宾语；ter- 表无意/结果状态/能力/最高级。
 · 被动：印尼语被动远比汉语「被」常用、无不幸色彩；第一二人称施事用对象语态「代词+词根」（Buku itu saya baca；施事位仅限第一、二人称代词或称谓 saya/aku/kami/kita/kamu/Anda/Bapak/Ibu，普通第三人称名词如 pemerintah 仍用 di-... (oleh ...)），体标记放代词前（Buku itu sudah saya baca）（解析时切勿把「体标记在代词前」笔误反写成「代词后」）；前缀 di- 连写，介词 di 分写；举 di- 连写例句时也严禁用第一二人称（用 dimakan adik / dibaca Budi，绝不写 *dimakan saya）。

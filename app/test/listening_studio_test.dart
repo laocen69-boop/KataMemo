@@ -13,9 +13,9 @@ void main() {
       bank = parseListeningBankJson(raw);
     });
 
-    test('1. 90 items (15 per BIPA 1-6), valid audio files < 4.0 MB, 0% overlap',
+    test('1. 108 items (BIPA 1-6, +18 FLEURS), valid audio files < 4.0 MB, 0% overlap',
         () {
-      expect(bank.length, 90);
+      expect(bank.length, 108);
       final stageCounts = <int, int>{};
       final existingTranslationTexts = <String>{
         for (final t in kCuratedTranslations) ...[
@@ -46,8 +46,9 @@ void main() {
         expect(buildClozeSentence(item), contains('_____'), reason: item.id);
       }
 
+      const expectedByStage = {1: 15, 2: 18, 3: 18, 4: 19, 5: 19, 6: 19};
       for (var s = 1; s <= 6; s++) {
-        expect(stageCounts[s], 15, reason: 'Stage $s count');
+        expect(stageCounts[s], expectedByStage[s], reason: 'Stage $s count');
       }
       expect(totalAudioBytes, lessThan(4 * 1024 * 1024));
     });

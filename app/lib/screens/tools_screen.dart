@@ -179,7 +179,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-listening-lab'),
                         icon: Icons.volume_up_outlined,
                         title: '听力精听',
-                        subtitle: 'BIPA 1–6 · 90 题',
+                        subtitle: 'BIPA 1–6 · 108 题',
                         badge: _skillBadge(SkillKind.listening),
                         badgeAlert:
                             (_skills?.of(SkillKind.listening).due ?? 0) > 0,

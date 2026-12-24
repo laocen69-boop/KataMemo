@@ -603,6 +603,66 @@
       "grammarNote": "kemunculannya＝ke-…-an 名词化＋-nya，“它的出现”。"
     },
     {
+      "id": "ls-b2-16",
+      "stage": 2,
+      "idText": "Ia melakukan pembuatan bel pintu dengan teknologi WiFi, katanya.",
+      "audioAsset": "audio_listen/ls-b2-16.mp3",
+      "durationSec": 6.78,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "科技生活",
+      "zh": "他说自己用 WiFi 技术做了一个门铃。",
+      "distractorsZh": [
+        "他买了一个带摄像头的智能门锁。",
+        "她说自己不会修理坏掉的门铃。",
+        "他们计划明年在家里安装无线网络。"
+      ],
+      "clozeWord": "pintu",
+      "grammarNote": "bel pintu＝门铃；katanya＝据他/她说。"
+    },
+    {
+      "id": "ls-b2-17",
+      "stage": 2,
+      "idText": "Begitu keluar dari arus, berenang kembali tidak sesulit biasanya.",
+      "audioAsset": "audio_listen/ls-b2-17.mp3",
+      "durationSec": 7.26,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "运动日常",
+      "zh": "一旦脱离水流，游回去就不像平时那么难了。",
+      "distractorsZh": [
+        "一旦进入急流，就很难再游回岸边。",
+        "只要天气晴朗，今天去游泳非常轻松。",
+        "游出泳池以后，身体比平时更加疲惫。"
+      ],
+      "clozeWord": "arus",
+      "grammarNote": "begitu＝一……就……；se- + 形容词（sesulit）＝像……一样难。"
+    },
+    {
+      "id": "ls-b2-18",
+      "stage": 2,
+      "idText": "Sungai-sungai di pedalaman dapat menjadi tema yang bagus untuk liburan.",
+      "audioAsset": "audio_listen/ls-b2-18.mp3",
+      "durationSec": 4.98,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅游休闲",
+      "zh": "内陆地区的河流可以成为很好的度假主题。",
+      "distractorsZh": [
+        "沿海地区的海滩更适合全家短途出游。",
+        "市中心的博物馆是周末最热门的景点。",
+        "山区的铁路已经停止面向游客开放。"
+      ],
+      "clozeWord": "liburan",
+      "grammarNote": "pedalaman＝内陆/腹地；tema＝主题。"
+    },
+    {
       "id": "ls-b3-01",
       "stage": 3,
       "idText": "Populasi adalah kumpulan organisme dari spesies tertentu dalam area geografis tertentu.",
@@ -901,6 +961,66 @@
       ],
       "clozeWord": "kerak",
       "grammarNote": "tersusun dari＝由……构成；dinamakan＝被命名为。"
+    },
+    {
+      "id": "ls-b3-16",
+      "stage": 3,
+      "idText": "Hasil analisis grafik akan dikirim ke situs web publik.",
+      "audioAsset": "audio_listen/ls-b3-16.mp3",
+      "durationSec": 8.1,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "办公数据",
+      "zh": "图表分析结果将被发送到公共网站。",
+      "distractorsZh": [
+        "原始调查表格将通过邮件发给项目经理。",
+        "财务报表已经从公司内网全部删除。",
+        "新的产品设计图明天才会开始绘制。"
+      ],
+      "clozeWord": "grafik",
+      "grammarNote": "akan dikirim＝将被发送（被动）；situs web publik＝公共网站。"
+    },
+    {
+      "id": "ls-b3-17",
+      "stage": 3,
+      "idText": "Berkeliling di desa yang menarik tersebut menghabiskan waktu setengah jam.",
+      "audioAsset": "audio_listen/ls-b3-17.mp3",
+      "durationSec": 7.02,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "旅游体验",
+      "zh": "在这个有趣的村庄里逛一圈需要半个小时。",
+      "distractorsZh": [
+        "从市区坐大巴到这个村庄需要两个小时。",
+        "参观这座古老的寺庙只花了十分钟。",
+        "整个村庄的修复工程耗费了半年时间。"
+      ],
+      "clozeWord": "setengah",
+      "grammarNote": "berkeliling＝四处逛/环游；menghabiskan waktu＝花费时间。"
+    },
+    {
+      "id": "ls-b3-18",
+      "stage": 3,
+      "idText": "Musim ini, kasus pertama penyakit ini dilaporkan pada akhir Juli.",
+      "audioAsset": "audio_listen/ls-b3-18.mp3",
+      "durationSec": 8.16,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "医疗健康",
+      "zh": "本季该疾病的首例病例是在七月底报告的。",
+      "distractorsZh": [
+        "去年冬季，该医院接待了大批流感患者。",
+        "这种传染病的疫苗将在八月初全面上市。",
+        "目前所有疑似病例都已经排除了感染风险。"
+      ],
+      "clozeWord": "dilaporkan",
+      "grammarNote": "dilaporkan＝被报告；pada akhir Juli＝在七月底。"
     },
     {
       "id": "ls-b4-01",
@@ -1203,6 +1323,86 @@
       "grammarNote": "dianggap sebagai …＝“被视为……”；andalan＝依靠、招牌。"
     },
     {
+      "id": "ls-b4-16",
+      "stage": 4,
+      "idText": "Satelit di luar angkasa menerima panggilan kemudian memantulkannya kembali, nyaris seketika.",
+      "audioAsset": "audio_listen/ls-b4-16.mp3",
+      "durationSec": 7.14,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "通信科技",
+      "zh": "太空中的卫星接收通话信号后几乎瞬间将其反射回去。",
+      "distractorsZh": [
+        "海底光缆把国际短信直接储存起来，隔天才转发出去。",
+        "地面基站需要几分钟才能把语音转换成文字消息。",
+        "气象卫星主要用来监测台风路线，无法传输电话信号。"
+      ],
+      "clozeWord": "satelit",
+      "grammarNote": "memantulkannya＝把它反射回去；nyaris seketika＝几乎瞬间。"
+    },
+    {
+      "id": "ls-b4-17",
+      "stage": 4,
+      "idText": "Saat Anda menelepon seseorang yang jaraknya ribuan mil, maka Anda menggunakan satelit.",
+      "audioAsset": "audio_listen/ls-b4-17.mp3",
+      "durationSec": 6.42,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "通信科技",
+      "zh": "当您给数千英里外的人打电话时，您使用的就是卫星通信。",
+      "distractorsZh": [
+        "当您和隔壁城市的同事发邮件时，完全不需要经过网络。",
+        "在短距离内使用对讲机沟通，比卫星电话更加昂贵。",
+        "只有政府部门在紧急情况下，才能拨打国际长途电话。"
+      ],
+      "clozeWord": "jaraknya",
+      "grammarNote": "jaraknya＝其距离（-nya 表定指/所属）；ribuan mil＝数千英里。"
+    },
+    {
+      "id": "ls-b4-18",
+      "stage": 4,
+      "idText": "Beberapa festival punya area perkemahan yang dikhususkan untuk keluarga yang memiliki anak kecil.",
+      "audioAsset": "audio_listen/ls-b4-18.mp3",
+      "durationSec": 9.12,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "文化家庭",
+      "zh": "一些节日活动设有专门供带小孩家庭使用的露营区。",
+      "distractorsZh": [
+        "所有大型音乐节都严禁携带婴幼儿进入夜间活动场地。",
+        "这座国家公园只在工作日向专业登山团队开放露营。",
+        "当地社区举办的集市主要提供给退休老人交流聚会。"
+      ],
+      "clozeWord": "perkemahan",
+      "grammarNote": "dikhususkan untuk＝专门用于……；area perkemahan＝露营区。"
+    },
+    {
+      "id": "ls-b4-19",
+      "stage": 4,
+      "idText": "Amazon juga merupakan sungai paling luas di dunia, dengan lebar sekitar 9,6 kilometer.",
+      "audioAsset": "audio_listen/ls-b4-19.mp3",
+      "durationSec": 8.1,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "地理自然",
+      "zh": "亚马逊河也是世界上最宽的河流，宽度约为9.6公里。",
+      "distractorsZh": [
+        "尼罗河是全球最窄的运河，最宽处还不到一公里。",
+        "这条山区溪流全年水量极小，平均深度不足半米。",
+        "当地新建的跨海大桥全长约九十六公里，去年通车。"
+      ],
+      "clozeWord": "lebar",
+      "grammarNote": "印尼语小数用逗号（9,6 kilometer）；merupakan＝是（正式书面语）。"
+    },
+    {
       "id": "ls-b5-01",
       "stage": 5,
       "idText": "Acara ini biasanya berlangsung antara tiga dan enam bulan, dan diselenggarakan di sebuah tempat yang minimal berukuran 50 hektare.",
@@ -1503,6 +1703,86 @@
       "grammarNote": "Tentu saja＝当然；mungkin merupakan …＝可能是……；sebelum＝在……之前。"
     },
     {
+      "id": "ls-b5-16",
+      "stage": 5,
+      "idText": "Penelitian dalam Kecerdasan Buatan melibatkan membuat mesin untuk mengotomatiskan pekerjaan yang membutuhkan perilaku cerdas.",
+      "audioAsset": "audio_listen/ls-b5-16.mp3",
+      "durationSec": 9.42,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "人工智能",
+      "zh": "人工智能研究涉及制造能够自动化完成需要智能行为的工作的机器。",
+      "distractorsZh": [
+        "人工智能研究只关注提高电脑屏幕的亮度，而不涉及任务自动化。",
+        "机械工程的目标是减少机器运转速度，让工人全程手动操作。",
+        "这项心理学实验旨在让儿童远离电子设备，培养传统书写习惯。"
+      ],
+      "clozeWord": "mengotomatiskan",
+      "grammarNote": "Kecerdasan Buatan＝人工智能（AI）；mengotomatiskan＝使自动化。"
+    },
+    {
+      "id": "ls-b5-17",
+      "stage": 5,
+      "idText": "Ia juga tidak memiliki otoritas untuk mengesampingkan peraturan pajak dan tarif antar negara bagian.",
+      "audioAsset": "audio_listen/ls-b5-17.mp3",
+      "durationSec": 8.52,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "法律财税",
+      "zh": "他也没有权限绕开各州之间的税收和关税规定。",
+      "distractorsZh": [
+        "他有权立即取消全国所有进口商品的增值税和关税。",
+        "各州议会必须无条件服从他制定的最新个人所得税标准。",
+        "他已获得授权，可以随时修改企业跨国贸易的清算流程。"
+      ],
+      "clozeWord": "otoritas",
+      "grammarNote": "otoritas＝权限/权威；mengesampingkan＝搁置/绕开/忽略。"
+    },
+    {
+      "id": "ls-b5-18",
+      "stage": 5,
+      "idText": "Pilihan yang makin populer bagi mereka yang merencanakan tunda kuliah yaitu: melancong dan belajar.",
+      "audioAsset": "audio_listen/ls-b5-18.mp3",
+      "durationSec": 7.68,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "教育升学",
+      "zh": "对计划延迟入学（间隔年）的人来说，越来越受欢迎的选择是：旅行与学习。",
+      "distractorsZh": [
+        "大多数高中毕业生现在被要求放弃大学学业，直接进入工厂工作。",
+        "提前申请研究生院的学生通常不愿参加任何海外文化交流活动。",
+        "高校建议新生在入学前半年内必须待在家乡准备资格考试。"
+      ],
+      "clozeWord": "melancong",
+      "grammarNote": "tunda kuliah＝推迟上大学（gap year）；melancong＝旅行/游历。"
+    },
+    {
+      "id": "ls-b5-19",
+      "stage": 5,
+      "idText": "Pada akhirnya, roda kayu digantikan oleh roda besi. Di tahun 1767, lahirlah rel pertama yang sepenuhnya terbuat dari besi.",
+      "audioAsset": "audio_listen/ls-b5-19.mp3",
+      "durationSec": 12.66,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "工业历史",
+      "zh": "最终，木轮被铁轮取代。1767年，第一条完全由铁制成的铁轨诞生了。",
+      "distractorsZh": [
+        "早期火车一直使用塑料车轮，直到二十世纪才首次铺设木制轨道。",
+        "1767年，工程队用纯铜打造了世界上第一座跨海公路大桥。",
+        "由于钢铁产量过低，当地矿场在十九世纪末重新改回使用木轮。"
+      ],
+      "clozeWord": "digantikan",
+      "grammarNote": "digantikan oleh＝被……取代；terbuat dari＝由……制成。"
+    },
+    {
       "id": "ls-b6-01",
       "stage": 6,
       "idText": "Perubahan dibuat pada sesi legislatif ketika kalimat kedua dihapuskan lebih dahulu oleh Parlemen dan kemudian diloloskan dalam format yang serupa oleh Senat pada hari Senin.",
@@ -1801,6 +2081,86 @@
       ],
       "clozeWord": "zaitun",
       "grammarNote": "yang tersedia＝现有的；dan lain-lain（dll.）＝等等；terutama＝尤其。"
+    },
+    {
+      "id": "ls-b6-16",
+      "stage": 6,
+      "idText": "Sasaran utama sains ialah mengetahui cara dunia bekerja melalui metode ilmiah. Metode ini sebenarnya memandu sebagian besar penelitian ilmiah.",
+      "audioAsset": "audio_listen/ls-b6-16.mp3",
+      "durationSec": 12.0,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "科学研究",
+      "zh": "科学的主要目标是通过科学方法了解世界如何运转。这一方法实际上指导着大多数科学研究。",
+      "distractorsZh": [
+        "科学的唯一任务是记录古代神话，而无需依赖实验观察和验证。",
+        "大多数科研人员认为方法论并不重要，实验结果全靠个人直觉。",
+        "现代科学已经完全放弃理论假设，只靠市场调查来决定研究方向。"
+      ],
+      "clozeWord": "ilmiah",
+      "grammarNote": "sasaran utama＝主要目标；metode ilmiah＝科学方法；memandu＝指导。"
+    },
+    {
+      "id": "ls-b6-17",
+      "stage": 6,
+      "idText": "Saat Anda pergi ke luar negeri pertama kali, orang-orang mungkin sabar dan pengertian karena mengetahui bahwa wisatawan di negara baru perlu beradaptasi.",
+      "audioAsset": "audio_listen/ls-b6-17.mp3",
+      "durationSec": 9.9,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "跨文化交际",
+      "zh": "当您第一次出国时，当地人可能会保持耐心并表示理解，因为他们知道初到新国家的游客需要适应。",
+      "distractorsZh": [
+        "首次出国旅行的游客往往因语言不通而立即遭到当地人的排斥。",
+        "当地居民通常要求外国游客在抵达第一天就完全掌握所有习俗。",
+        "经常出国的人比新手更容易因为文化差异而产生严重的心理焦虑。"
+      ],
+      "clozeWord": "beradaptasi",
+      "grammarNote": "pengertian＝体谅/理解；beradaptasi＝适应（环境/文化）。"
+    },
+    {
+      "id": "ls-b6-18",
+      "stage": 6,
+      "idText": "Telepon satelit biasanya bukan merupakan pengganti telepon seluler karena Anda harus berada di luar ruangan dengan jarak pandang yang jelas ke satelit untuk menelepon.",
+      "audioAsset": "audio_listen/ls-b6-18.mp3",
+      "durationSec": 11.64,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "通信科技",
+      "zh": "卫星电话通常不是手机的替代品，因为您必须在室外且能清晰直视卫星的位置才能拨打电话。",
+      "distractorsZh": [
+        "卫星电话已经彻底取代普通手机，在地下车库和室内也能满格通话。",
+        "使用卫星电话不需要任何信号条件，在浓密森林里比手机更省电。",
+        "普通手机只能连接到高空卫星，因此在城市高楼之间无法正常使用。"
+      ],
+      "clozeWord": "pengganti",
+      "grammarNote": "pengganti＝替代品；jarak pandang yang jelas＝清晰的视距/视线。"
+    },
+    {
+      "id": "ls-b6-19",
+      "stage": 6,
+      "idText": "Saya tidak tahu apakah Anda menyadarinya atau tidak, tetapi sebagian besar barang dari Amerika Tengah masuk ke negara ini bebas pajak.",
+      "audioAsset": "audio_listen/ls-b6-19.mp3",
+      "durationSec": 10.62,
+      "speakerGender": "male",
+      "source": "Google FLEURS",
+      "license": "CC-BY 4.0",
+      "attribution": "Google FLEURS id_id (CC-BY 4.0)",
+      "topic": "国际贸易",
+      "zh": "我不知道您是否注意到了，但来自中美洲的大部分商品进入该国都是免税的。",
+      "distractorsZh": [
+        "根据新规，所有来自中美洲的农产品进口时都必须缴纳双倍关税。",
+        "两国早已全面中断跨境贸易，因此市场上已买不到进口日用品。",
+        "只有少量奢侈品可以申请退税，其余工业原料仍需全额缴纳消费税。"
+      ],
+      "clozeWord": "menyadarinya",
+      "grammarNote": "apakah ... atau tidak＝是否……；bebas pajak＝免税。"
     }
   ]
 }
