@@ -83,5 +83,36 @@ void main() {
       expect(resolveIndoSlang('bgt'), 'sangat');
       expect(resolveIndoSlang('normal'), isNull);
     });
+
+    test('indo-collex 扩容覆盖去元音、口语词缀、缩合词与误连写', () {
+      expect(kIndoSlangToStandard.length, greaterThanOrEqualTo(500));
+      // 去元音与勘误
+      expect(resolveIndoSlang('bgmn'), 'bagaimana');
+      expect(resolveIndoSlang('bhs'), 'bahasa');
+      expect(resolveIndoSlang('blg'), 'bilang');
+      expect(resolveIndoSlang('ngutang'), 'berutang');
+      // 雅加达口语 N-/nge-/-in/ke- 动词形
+      expect(resolveIndoSlang('cobain'), 'mencoba');
+      expect(resolveIndoSlang('dengerin'), 'mendengarkan');
+      expect(resolveIndoSlang('jelasin'), 'menjelaskan');
+      expect(resolveIndoSlang('kejebak'), 'terjebak');
+      expect(resolveIndoSlang('nyanyiin'), 'menyanyikan');
+      // 现代缩合词与误连写
+      expect(resolveIndoSlang('japri'), 'jalur pribadi');
+      expect(resolveIndoSlang('jastip'), 'jasa titip');
+      expect(resolveIndoSlang('diatas'), 'di atas');
+      expect(resolveIndoSlang('kerjasama'), 'kerja sama');
+      expect(resolveIndoSlang('terimakasih'), 'terima kasih');
+      // 排除歧义/粗俗词
+      expect(resolveIndoSlang('km'), 'kamu');
+      expect(resolveIndoSlang('ajg'), isNull);
+      expect(resolveIndoSlang('bgst'), isNull);
+      // 基本不变量：键全小写无首尾空白、值非空且不自映射
+      for (final e in kIndoSlangToStandard.entries) {
+        expect(e.key, equals(e.key.trim().toLowerCase()));
+        expect(e.value.trim(), isNotEmpty);
+        expect(e.key, isNot(equals(e.value)));
+      }
+    });
   });
 }

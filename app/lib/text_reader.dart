@@ -221,7 +221,7 @@ Future<TextReaderResult> analyzeReadingText(
         }
         buf.write(segs[curIdx].fold);
         candidateFolds.add(buf.toString());
-        if (span == 0) {
+        if (span == 1) {
           final slangStd = resolveIndoSlang(segs[curIdx].fold);
           if (slangStd != null) candidateFolds.add(slangStd);
         }
