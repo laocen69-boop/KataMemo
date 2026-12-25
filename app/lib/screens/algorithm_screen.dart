@@ -19,6 +19,7 @@ import '../db.dart';
 import '../fsrs.dart';
 import '../fsrs_ffi.dart';
 import '../fsrs_personalize.dart';
+import '../research_export.dart';
 import '../version.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 
@@ -636,6 +637,105 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
         }
       });
 
+  Future<void> _exportResearch() => _guard(() async {
+        final cfg = await showDialog<
+            ({
+              ResearchWindow window,
+              ResearchExportKind kind,
+              String participantId,
+            })>(
+          context: context,
+          builder: (_) => const _ResearchExportDialog(),
+        );
+        if (cfg == null || !mounted) return;
+        final app = context.read<AppState>();
+        final d = await app.db.db;
+        final tz = await _tzName();
+        final bundle = await ResearchExporter.build(
+          d,
+          window: cfg.window,
+          participantId: cfg.participantId,
+          appVersion: kAppVersion,
+          buildNumber: kBuildNumber,
+          edition: kOpenTheme ? 'open' : 'pro',
+          platform: kIsWeb
+              ? 'web'
+              : (Platform.isAndroid
+                  ? 'android'
+                  : (Platform.isIOS ? 'ios' : 'desktop')),
+          timezoneName: tz,
+          schemaVersion: kSchemaVersion,
+          dataVersion: kDataVersion,
+        );
+        if (bundle.totalAnswers == 0 &&
+            bundle.activeDays == 0 &&
+            cfg.window != ResearchWindow.all) {
+          if (!mounted) return;
+          await _info(
+            '该时段暂无作答记录',
+            '${cfg.window.label}内没有找到背词作答记录。你可以先背几天再来导出，'
+                '或改选「全部历史」查看以往记录。',
+          );
+          return;
+        }
+        final content = switch (cfg.kind) {
+          ResearchExportKind.jsonBundle => bundle.toJsonString(pretty: false),
+          ResearchExportKind.enrichedCsv => bundle.toEnrichedCsv(),
+          ResearchExportKind.fsrsCsv => bundle.toFsrsCsv(),
+        };
+        final name = ResearchExporter.fileName(
+          window: cfg.window,
+          kind: cfg.kind,
+          participantId: cfg.participantId,
+        );
+        final dir = await _exportDir();
+        final file = File('${dir.path}${Platform.pathSeparator}$name');
+        await file.writeAsString(content);
+        final summary = bundle.formatHumanSummary();
+        if (!mounted) return;
+        await _info(
+          kIsWeb ? '研究数据已开始下载' : '研究数据已保存',
+          kIsWeb
+              ? '已生成「${cfg.window.label} · ${cfg.kind.label}」，请在浏览器「下载记录」中查看并发送给测试组织者。'
+              : '已生成「${cfg.window.label} · ${cfg.kind.label}」。可点下方按钮复制打卡摘要先发群聊，再将文件发给组织者。',
+          extra: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.k.alt,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: context.k.border),
+                ),
+                child: SelectableText(
+                  summary,
+                  style: const TextStyle(fontSize: 11.5, height: 1.45),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('复制研究摘要（可直接发微信）'),
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(ClipboardData(text: summary));
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('研究摘要已复制')),
+                  );
+                },
+              ),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 10),
+                _pathBox(file.path),
+              ],
+            ],
+          ),
+        );
+      });
+
   Future<void> _exportPack() => _guard(() async {
         final app = context.read<AppState>();
         final d = await app.db.db;
@@ -999,6 +1099,28 @@ class _AlgorithmScreenState extends State<AlgorithmScreen> {
                 ),
               ),
             _Section(
+              title: '研究与测试导出（默认 21 天）',
+              child: Column(
+                children: [
+                  ListTile(
+                    key: const ValueKey('algo-research-export'),
+                    leading: Icon(Icons.science_outlined, color: kSpeakGreen),
+                    title: const Text('导出 21 天学习研究报告'),
+                    subtitle: const Text('含每日面板、首答回忆率、间隔曲线与脱敏事件明细（可选 JSON / CSV / 时间窗）'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _exportResearch,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(
+                      '隐私脱敏：自动剔除 API Key、同步码、写作草稿、对话记录、搜索词与自建词原文（自建词仅保留哈希编号）。',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _Section(
               key: _backupKey,
               title: '备份与换机',
               child: Column(
@@ -1101,6 +1223,115 @@ class _Step extends StatelessWidget {
       subtitle: Text(subtitle),
       trailing: onTap == null ? null : const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+}
+
+class _ResearchExportDialog extends StatefulWidget {
+  const _ResearchExportDialog();
+
+  @override
+  State<_ResearchExportDialog> createState() => _ResearchExportDialogState();
+}
+
+class _ResearchExportDialogState extends State<_ResearchExportDialog> {
+  ResearchWindow _window = ResearchWindow.days21;
+  ResearchExportKind _kind = ResearchExportKind.jsonBundle;
+  final TextEditingController _pidCtl = TextEditingController();
+
+  @override
+  void dispose() {
+    _pidCtl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return AlertDialog(
+      title: const Text('导出学习研究数据'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('时间范围', style: TextStyle(fontSize: 12.5, color: k.t2)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final w in ResearchWindow.values)
+                  ChoiceChip(
+                    label: Text(w.label),
+                    selected: _window == w,
+                    onSelected: (_) => setState(() => _window = w),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text('导出格式', style: TextStyle(fontSize: 12.5, color: k.t2)),
+            const SizedBox(height: 6),
+            RadioGroup<ResearchExportKind>(
+              groupValue: _kind,
+              onChanged: (v) {
+                if (v != null) setState(() => _kind = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final kind in ResearchExportKind.values)
+                    RadioListTile<ResearchExportKind>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: kind,
+                      title: Text(kind.label,
+                          style: const TextStyle(fontSize: 13)),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _pidCtl,
+              maxLength: 24,
+              decoration: InputDecoration(
+                labelText: '测试者编号（选填，如 P01）',
+                helperText: '仅用于区分不同测试样本，勿填真实姓名或手机号',
+                helperMaxLines: 2,
+                filled: true,
+                fillColor: k.alt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: k.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: k.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: k.brand, width: 1.4),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (
+            window: _window,
+            kind: _kind,
+            participantId: _pidCtl.text,
+          )),
+          child: const Text('生成并导出'),
+        ),
+      ],
     );
   }
 }
