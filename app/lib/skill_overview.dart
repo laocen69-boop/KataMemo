@@ -112,7 +112,7 @@ class SkillOverview {
           kind: SkillKind.listening,
           label: '听力',
           mastered: listen.doneIds.length,
-          total: 90,
+          total: 108,
           wrong: listen.wrongIds.length,
           due: _countDue(listen.nextReviewMs.values, now),
         ),

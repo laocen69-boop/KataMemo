@@ -9,6 +9,7 @@ import '../db.dart';
 import '../version.dart';
 import '../widgets/day_stats_sheet.dart';
 import '../widgets/first_notice.dart';
+import 'exp_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -366,6 +367,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _ProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: _ProfileTile(
+              key: const Key('profile.expSandbox'),
+              icon: Icons.science_outlined,
+              title: '21 天词汇记忆实验',
+              subtitle: '独立沙盒 · 120 实用词 · 零干扰日常进度',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ExpScreen()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: _ProfileTile(
               icon: Icons.info_outline,
               iconTint: context.k.nT1,
               tileBg: context.k.nFaint2.withValues(alpha: 0.10),
@@ -545,6 +562,7 @@ class _ProfileTile extends StatelessWidget {
   final Color? iconTint;
   final Color? tileBg;
   const _ProfileTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
