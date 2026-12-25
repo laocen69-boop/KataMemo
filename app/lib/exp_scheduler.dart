@@ -33,12 +33,13 @@ const int kMaxConsecutiveBuries = 2;
 /// 组内答错回队间距（与主 App 一致，确保同簇 4 词对比完后再隔 2 张复测）。
 const int kExpRelearnGap = 6;
 
-/// 2×2 实验条件枚举。
+/// 2×2 实验条件枚举（另含 `filler` 孤立填充词，走标准独立 FSRS-6，不计入 2×2 主效应）。
 enum ExpCondition {
   ceCi('ce_ci', clusteredEncoding: true, dispersedReview: false),
   ceDb('ce_db', clusteredEncoding: true, dispersedReview: true),
   deCi('de_ci', clusteredEncoding: false, dispersedReview: false),
-  deDb('de_db', clusteredEncoding: false, dispersedReview: true);
+  deDb('de_db', clusteredEncoding: false, dispersedReview: true),
+  filler('filler', clusteredEncoding: false, dispersedReview: false);
 
   final String code;
   final bool clusteredEncoding;
@@ -48,6 +49,15 @@ enum ExpCondition {
     required this.clusteredEncoding,
     required this.dispersedReview,
   });
+
+  bool get isExperimental => this != ExpCondition.filler;
+
+  static const List<ExpCondition> experimentalValues = [
+    ExpCondition.ceCi,
+    ExpCondition.ceDb,
+    ExpCondition.deCi,
+    ExpCondition.deDb,
+  ];
 
   static ExpCondition fromCode(String code) => ExpCondition.values.firstWhere(
         (c) => c.code == code,
@@ -383,10 +393,11 @@ class ExpScheduler {
     return h % 4;
   }
 
-  /// 为指定分臂初始化全部 96 张实验卡的状态映射（24 簇 × 4 词）。
+  /// 为指定分臂初始化全部实验卡（24 簇 × 4 词 = 96 词，外加可选 24 个孤立填充词 = 120 词）。
   static Map<String, ExpCardState> initializeCards(
     List<ExpRootFamily> families, {
     required int arm,
+    List<String> fillerCardIds = const [],
   }) {
     final row = latinSquare[arm.abs() % 4];
     final out = <String, ExpCardState>{};
@@ -400,31 +411,39 @@ class ExpScheduler {
         );
       }
     }
+    for (final fid in fillerCardIds) {
+      out[fid] = ExpCardState(
+        cardId: fid,
+        rootId: 'filler:$fid',
+        condition: ExpCondition.filler,
+      );
+    }
     return out;
   }
 
   /// 生成 12 个新学会话（Sessions 1..12）的**严格对称排课表**（3 个 4 会话周期）。
   ///
-  /// 要求：24 个词根簇，4 个等价词组（`setIndex = 0..3`）各 6 簇，每簇 4 词 = 96 词。
-  /// 每个周期（4 会话）：
-  /// - S1：`CE+CI` 整簇（4词无缝相邻）+ 4 个 `DE` 簇各第 1 词
-  /// - S2：`CE+DB` 整簇（4词无缝相邻）+ 同 4 个 `DE` 簇各第 2 词
-  /// - S3：`CE+DB` 整簇（4词无缝相邻）+ 同 4 个 `DE` 簇各第 3 词
-  /// - S4：`CE+CI` 整簇（4词无缝相邻）+ 同 4 个 `DE` 簇各第 4 词
-  /// 奇数会话 `CE` 在前、偶数会话 `DE` 在前，抵消单次会话内的前后疲劳偏差。
-  /// 数学保证：四格在每一周期与全 12 会话上的**平均引入会话号严格等于 2.5 / 6.5 / 10.5（全期 6.500）**。
+  /// 要求：24 个词根簇，4 个等价词组（`setIndex = 0..3`）各 6 簇，每簇 4 词 = 96 词；
+  /// 若传入 24 个无关填充词（`fillerCardIds`），每会话插入 2 个（置中隔开 CE 与 DE，
+  /// 末尾 1 个，共 10 新词/会话 = 120 词），同时完整保留 CE 4 词无缝相邻与四格均值 6.500。
   static List<List<String>> buildSymmetricEncodingSchedule(
     List<ExpRootFamily> families, {
     required int arm,
+    List<String> fillerCardIds = const [],
   }) {
+    if (fillerCardIds.isNotEmpty && fillerCardIds.length != 24) {
+      throw ArgumentError(
+        'fillerCardIds must be empty or length 24, got ${fillerCardIds.length}',
+      );
+    }
     final row = latinSquare[arm.abs() % 4];
     final byCond = <ExpCondition, List<ExpRootFamily>>{
-      for (final c in ExpCondition.values) c: <ExpRootFamily>[],
+      for (final c in ExpCondition.experimentalValues) c: <ExpRootFamily>[],
     };
     for (final f in families) {
       byCond[row[f.setIndex.clamp(0, 3)]]!.add(f);
     }
-    for (final c in ExpCondition.values) {
+    for (final c in ExpCondition.experimentalValues) {
       if (byCond[c]!.length != 6) {
         throw ArgumentError(
           'Expected 6 families for ${c.code}, got ${byCond[c]!.length}',
@@ -453,6 +472,7 @@ class ExpScheduler {
       ];
 
       for (var offset = 0; offset < 4; offset++) {
+        final sIdx = cycle * 4 + offset;
         // 无缝衔接的 4 词成簇块
         final ceCards = List<String>.from(ceOrder[offset].cardIds);
         // 来自 4 个不同词根簇的各 1 词（打散；顺位微轮换避免固定同序）
@@ -461,7 +481,16 @@ class ExpScheduler {
             dePool[(k + offset) % 4].cardIds[offset],
         ];
         final ceFirst = (offset % 2 == 0);
-        sessions.add(ceFirst ? [...ceCards, ...deCards] : [...deCards, ...ceCards]);
+        if (fillerCardIds.isEmpty) {
+          sessions.add(
+              ceFirst ? [...ceCards, ...deCards] : [...deCards, ...ceCards]);
+        } else {
+          final f1 = fillerCardIds[sIdx * 2];
+          final f2 = fillerCardIds[sIdx * 2 + 1];
+          sessions.add(ceFirst
+              ? [...ceCards, f1, ...deCards, f2]
+              : [...deCards, f1, ...ceCards, f2]);
+        }
       }
     }
     return sessions;

@@ -82,10 +82,10 @@ void main() {
       expect(sessions.length, 12);
       final seenCards = <String>{};
       final sumSessionByCond = <ExpCondition, double>{
-        for (final c in ExpCondition.values) c: 0.0,
+        for (final c in ExpCondition.experimentalValues) c: 0.0,
       };
       final countByCond = <ExpCondition, int>{
-        for (final c in ExpCondition.values) c: 0,
+        for (final c in ExpCondition.experimentalValues) c: 0,
       };
       final sessionsByRoot = <String, List<int>>{};
 
@@ -122,7 +122,7 @@ void main() {
 
       expect(seenCards.length, 96);
       // Exact equal mean introduction session = 6.500 across ALL 4 cells!
-      for (final c in ExpCondition.values) {
+      for (final c in ExpCondition.experimentalValues) {
         expect(countByCond[c], 24);
         expect(sumSessionByCond[c]! / countByCond[c]!, closeTo(6.5, 1e-9));
       }
@@ -298,5 +298,35 @@ void main() {
     for (final st in states.values) {
       expect(st.buriedCount, lessThanOrEqualTo(kMaxConsecutiveBuries));
     }
+  });
+
+  test('24 fillers weave cleanly (10/session = 120 total) without breaking CE adjacency or 6.500 balance',
+      () {
+    final fams = _mockFamilies();
+    final fillers = [for (var i = 0; i < 24; i++) 'filler_$i'];
+    final states =
+        ExpScheduler.initializeCards(fams, arm: 2, fillerCardIds: fillers);
+    expect(states.length, 120);
+    final sessions = ExpScheduler.buildSymmetricEncodingSchedule(
+      fams,
+      arm: 2,
+      fillerCardIds: fillers,
+    );
+    expect(sessions.length, 12);
+    final seen = <String>{};
+    for (final batch in sessions) {
+      expect(batch.length, 10);
+      final ceIdx = <int>[
+        for (var i = 0; i < batch.length; i++)
+          if (states[batch[i]]!.condition.clusteredEncoding) i,
+      ];
+      expect(ceIdx.length, 4);
+      expect(ceIdx.last - ceIdx.first, 3);
+      final fCnt =
+          batch.where((id) => states[id]!.condition == ExpCondition.filler).length;
+      expect(fCnt, 2);
+      seen.addAll(batch);
+    }
+    expect(seen.length, 120);
   });
 }

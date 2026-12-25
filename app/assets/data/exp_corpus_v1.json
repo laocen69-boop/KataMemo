@@ -1,0 +1,1160 @@
+{
+ "version": 1,
+ "design": "2x2_latin_square_96_plus_24_fillers",
+ "stats": {
+  "familyCount": 24,
+  "experimentalCardCount": 96,
+  "fillerCardCount": 24,
+  "totalCardCount": 120,
+  "sets": {
+   "G0": {
+    "families": 6,
+    "meanRank": 7483,
+    "medianRank": 7430,
+    "tiers": {
+     "t4": 6,
+     "t5": 7,
+     "t6": 11
+    }
+   },
+   "G1": {
+    "families": 6,
+    "meanRank": 7136,
+    "medianRank": 6214,
+    "tiers": {
+     "t4": 8,
+     "t5": 8,
+     "t6": 8
+    }
+   },
+   "G2": {
+    "families": 6,
+    "meanRank": 7095,
+    "medianRank": 6263,
+    "tiers": {
+     "t4": 7,
+     "t5": 12,
+     "t6": 5
+    }
+   },
+   "G3": {
+    "families": 6,
+    "meanRank": 7104,
+    "medianRank": 6152,
+    "tiers": {
+     "t4": 3,
+     "t5": 10,
+     "t6": 11
+    }
+   }
+  }
+ },
+ "families": [
+  {
+   "rootId": "lintas",
+   "setIndex": 0,
+   "meanRank": 4257,
+   "cards": [
+    {
+     "id": "melintasi",
+     "tier": "t4",
+     "rank": 2511,
+     "affixCat": "meN-i",
+     "exI": "Kereta api melintasi jembatan tua itu setiap pagi.",
+     "exZ": "火车每天早上驶过那座老桥。"
+    },
+    {
+     "id": "terlintas",
+     "tier": "t5",
+     "rank": 4853,
+     "affixCat": "ter-",
+     "exI": "Tidak pernah terlintas bahwa dia akan pergi.",
+     "exZ": "我从没想过他会离开。"
+    },
+    {
+     "id": "melintas",
+     "tier": "t5",
+     "rank": 5585,
+     "affixCat": "meN-",
+     "exI": "Seekor kucing melintas di depan mobil.",
+     "exZ": "一只猫从车前窜过。"
+    },
+    {
+     "id": "lintasan",
+     "tier": "t4",
+     "rank": 4080,
+     "affixCat": "-an",
+     "exI": "Pelari menyelesaikan lintasan lima ratus meter.",
+     "exZ": "选手跑完了五百米的赛道。"
+    }
+   ]
+  },
+  {
+   "rootId": "waris",
+   "setIndex": 1,
+   "meanRank": 4639,
+   "cards": [
+    {
+     "id": "mewarisi",
+     "tier": "t5",
+     "rank": 4211,
+     "affixCat": "meN-i",
+     "exI": "Anak itu mewarisi bakat musik dari ibunya.",
+     "exZ": "那孩子从妈妈那里继承了音乐天赋。"
+    },
+    {
+     "id": "mewariskan",
+     "tier": "t6",
+     "rank": 8206,
+     "affixCat": "meN-kan",
+     "exI": "Pengrajin batik senior itu mewariskan keahlian membatik kepada anak perempuannya.",
+     "exZ": "那位资深蜡染匠人把蜡染手艺传给了她的女儿。"
+    },
+    {
+     "id": "warisan",
+     "tier": "t4",
+     "rank": 2979,
+     "affixCat": "-an",
+     "exI": "Batik adalah warisan budaya yang harus dijaga.",
+     "exZ": "蜡染是应当守护的文化遗产。"
+    },
+    {
+     "id": "pewaris",
+     "tier": "t4",
+     "rank": 3160,
+     "affixCat": "peN-",
+     "exI": "Pewaris tunggal rumah itu tinggal di luar kota.",
+     "exZ": "那座房子唯一的继承人住在城外。"
+    }
+   ]
+  },
+  {
+   "rootId": "cuci",
+   "setIndex": 2,
+   "meanRank": 4810,
+   "cards": [
+    {
+     "id": "pencucian",
+     "tier": "t5",
+     "rank": 5670,
+     "affixCat": "peN-an",
+     "exI": "Tempat pencucian pakaian ada di belakang rumah.",
+     "exZ": "洗衣的地方在房子后面。"
+    },
+    {
+     "id": "pencuci",
+     "tier": "t5",
+     "rank": 5605,
+     "affixCat": "peN-",
+     "exI": "Pencuci piring ini dapat membersihkan kotoran pada peralatan makan.",
+     "exZ": "这个洗碗工具可以清除餐具上的污渍。"
+    },
+    {
+     "id": "cucian",
+     "tier": "t5",
+     "rank": 5873,
+     "affixCat": "-an",
+     "exI": "Cucian kotor menumpuk di keranjang.",
+     "exZ": "脏衣服堆在篮子里。"
+    },
+    {
+     "id": "mencuci",
+     "tier": "t4",
+     "rank": 2093,
+     "affixCat": "meN-",
+     "exI": "Aku mencuci piring setelah makan malam.",
+     "exZ": "晚饭后我洗了碗。"
+    }
+   ]
+  },
+  {
+   "rootId": "lempar",
+   "setIndex": 3,
+   "meanRank": 5492,
+   "cards": [
+    {
+     "id": "melempari",
+     "tier": "t6",
+     "rank": 9302,
+     "affixCat": "meN-i",
+     "exI": "Anak-anak melempari bola ke arah tembok rumah.",
+     "exZ": "孩子们把球反复投向房屋的墙壁。"
+    },
+    {
+     "id": "melemparkan",
+     "tier": "t4",
+     "rank": 1959,
+     "affixCat": "meN-kan",
+     "exI": "Dia melemparkan bola ke arah temannya.",
+     "exZ": "他把球扔向朋友。"
+    },
+    {
+     "id": "lemparan",
+     "tier": "t5",
+     "rank": 4393,
+     "affixCat": "-an",
+     "exI": "Lemparan bola itu sangat jauh.",
+     "exZ": "那一下投球扔得很远。"
+    },
+    {
+     "id": "terlempar",
+     "tier": "t5",
+     "rank": 6316,
+     "affixCat": "ter-",
+     "exI": "Bola tenis itu terlempar jauh melewati pagar lapangan ke kebun tetangga.",
+     "exZ": "那个网球远远地飞出了球场围栏，落进了邻居的院子里。"
+    }
+   ]
+  },
+  {
+   "rootId": "lemah",
+   "setIndex": 3,
+   "meanRank": 5736,
+   "cards": [
+    {
+     "id": "melemahkan",
+     "tier": "t5",
+     "rank": 5406,
+     "affixCat": "meN-kan",
+     "exI": "Kritik terus-menerus bisa melemahkan semangat.",
+     "exZ": "不断的批评会削弱斗志。"
+    },
+    {
+     "id": "kelemahan",
+     "tier": "t4",
+     "rank": 2411,
+     "affixCat": "ke-an",
+     "exI": "Dia sadar akan kelemahannya dan mau belajar.",
+     "exZ": "他意识到自己的不足,愿意学习。"
+    },
+    {
+     "id": "melemah",
+     "tier": "t5",
+     "rank": 4994,
+     "affixCat": "meN-",
+     "exI": "Nilai rupiah melemah terhadap dolar minggu ini.",
+     "exZ": "本周印尼盾对美元走弱。"
+    },
+    {
+     "id": "terlemah",
+     "tier": "t6",
+     "rank": 10134,
+     "affixCat": "ter-",
+     "exI": "Bagian terlemah dari jembatan kayu itu sudah diganti dengan balok baru.",
+     "exZ": "那座木桥最薄弱的部分已经换上了新木梁。"
+    }
+   ]
+  },
+  {
+   "rootId": "ajar",
+   "setIndex": 2,
+   "meanRank": 5921,
+   "cards": [
+    {
+     "id": "pengajaran",
+     "tier": "t5",
+     "rank": 8704,
+     "affixCat": "peN-an",
+     "exI": "Pengajaran bahasa Indonesia dimulai dari kelas satu.",
+     "exZ": "印尼语教学从一年级开始。"
+    },
+    {
+     "id": "mengajari",
+     "tier": "t4",
+     "rank": 2422,
+     "affixCat": "meN-i",
+     "exI": "Kakak mengajari adiknya naik sepeda.",
+     "exZ": "哥哥教弟弟骑自行车。"
+    },
+    {
+     "id": "pengajar",
+     "tier": "t5",
+     "rank": 7686,
+     "affixCat": "peN-",
+     "exI": "Dia melamar menjadi pengajar bahasa Inggris.",
+     "exZ": "他应聘当英语教师。"
+    },
+    {
+     "id": "ajaran",
+     "tier": "t4",
+     "rank": 4872,
+     "affixCat": "-an",
+     "exI": "Dia selalu mengingat ajaran gurunya.",
+     "exZ": "他总是记得老师的教诲。"
+    }
+   ]
+  },
+  {
+   "rootId": "buru",
+   "setIndex": 1,
+   "meanRank": 6207,
+   "cards": [
+    {
+     "id": "pemburuan",
+     "tier": "t6",
+     "rank": 11634,
+     "affixCat": "peN-an",
+     "exI": "Aturan taman nasional melarang keras segala bentuk pemburuan satwa dilindungi.",
+     "exZ": "国家公园条例严禁一切猎捕受保护动物的行为。"
+    },
+    {
+     "id": "perburuan",
+     "tier": "t4",
+     "rank": 3674,
+     "affixCat": "per-an",
+     "exI": "Polisi memulai perburuan terhadap pencuri sepeda.",
+     "exZ": "警方开始追捕那名偷自行车的贼。"
+    },
+    {
+     "id": "terburu",
+     "tier": "t5",
+     "rank": 8066,
+     "affixCat": "ter-",
+     "exI": "Pencuri itu terburu oleh warga sebelum sempat kabur.",
+     "exZ": "小偷还没来得及逃走就被居民追上了。"
+    },
+    {
+     "id": "pemburu",
+     "tier": "t4",
+     "rank": 1453,
+     "affixCat": "peN-",
+     "exI": "Pemburu itu membawa anjing terlatih ke hutan.",
+     "exZ": "猎人带着训练有素的狗进了森林。"
+    }
+   ]
+  },
+  {
+   "rootId": "hias",
+   "setIndex": 0,
+   "meanRank": 6230,
+   "cards": [
+    {
+     "id": "menghiasi",
+     "tier": "t5",
+     "rank": 7381,
+     "affixCat": "meN-i",
+     "exI": "Kita menghiasi meja dengan bunga‑bunga cantik itu.",
+     "exZ": "我们用那些漂亮花朵装点桌子。"
+    },
+    {
+     "id": "perhiasan",
+     "tier": "t4",
+     "rank": 2705,
+     "affixCat": "per-an",
+     "exI": "Ibu menyimpan perhiasan emasnya di dalam lemari.",
+     "exZ": "妈妈把她的金首饰收在柜子里。"
+    },
+    {
+     "id": "hiasan",
+     "tier": "t5",
+     "rank": 5600,
+     "affixCat": "-an",
+     "exI": "Hiasan dinding itu dibuat dari kain batik.",
+     "exZ": "那件墙饰是用蜡染布做的。"
+    },
+    {
+     "id": "menghias",
+     "tier": "t6",
+     "rank": 9232,
+     "affixCat": "meN-",
+     "exI": "Siswa kelas empat menghias dinding kelas dengan gambar karya mereka sendiri.",
+     "exZ": "四年级的学生用自己画的作品装饰教室墙壁。"
+    }
+   ]
+  },
+  {
+   "rootId": "cium",
+   "setIndex": 0,
+   "meanRank": 7167,
+   "cards": [
+    {
+     "id": "penciuman",
+     "tier": "t6",
+     "rank": 8978,
+     "affixCat": "peN-an",
+     "exI": "Penciuman bunga membuat hati saya merasa tenang.",
+     "exZ": "闻花香让我的内心感到平静。"
+    },
+    {
+     "id": "tercium",
+     "tier": "t5",
+     "rank": 7016,
+     "affixCat": "ter-",
+     "exI": "Bau roti panggang yang harum sudah tercium sejak kami membuka pintu pagar.",
+     "exZ": "我们一打开院门，就已经闻到了烤面包的香味。"
+    },
+    {
+     "id": "pencium",
+     "tier": "t6",
+     "rank": 9234,
+     "affixCat": "peN-",
+     "exI": "Pencium manusia bisa mendeteksi banyak bau yang berbeda.",
+     "exZ": "人的嗅觉器官可以分辨很多不同气味。"
+    },
+    {
+     "id": "berciuman",
+     "tier": "t4",
+     "rank": 3439,
+     "affixCat": "ber-",
+     "exI": "Kedua pengantin berciuman pipi di hadapan keluarga setelah akad nikah selesai.",
+     "exZ": "婚礼仪式结束后，这对新人在家人面前亲吻脸颊。"
+    }
+   ]
+  },
+  {
+   "rootId": "balik",
+   "setIndex": 1,
+   "meanRank": 7180,
+   "cards": [
+    {
+     "id": "membalikkan",
+     "tier": "t5",
+     "rank": 4404,
+     "affixCat": "meN-kan",
+     "exI": "Ibu membalikkan telur di wajan.",
+     "exZ": "妈妈在平底锅里翻煎蛋。"
+    },
+    {
+     "id": "kebalikan",
+     "tier": "t5",
+     "rank": 6670,
+     "affixCat": "ke-an",
+     "exI": "Sifat adik yang sangat pendiam adalah kebalikan dari kakaknya yang ramah.",
+     "exZ": "弟弟非常安静内向的性格，与他热情开朗的哥哥恰恰相反。"
+    },
+    {
+     "id": "pembalikan",
+     "tier": "t6",
+     "rank": 11890,
+     "affixCat": "peN-an",
+     "exI": "Pembalikan air laut terjadi pada musim tertentu.",
+     "exZ": "海水的对流会在特定季节发生。"
+    },
+    {
+     "id": "membalik",
+     "tier": "t5",
+     "rank": 5758,
+     "affixCat": "meN-",
+     "exI": "Ibu membalik halaman buku resep.",
+     "exZ": "妈妈翻动食谱的书页。"
+    }
+   ]
+  },
+  {
+   "rootId": "hibur",
+   "setIndex": 2,
+   "meanRank": 7182,
+   "cards": [
+    {
+     "id": "penghiburan",
+     "tier": "t6",
+     "rank": 11243,
+     "affixCat": "peN-an",
+     "exI": "Dia memberikan penghiburan kepada saudaranya yang sedih.",
+     "exZ": "他给予伤心的兄弟安慰。"
+    },
+    {
+     "id": "penghibur",
+     "tier": "t5",
+     "rank": 7035,
+     "affixCat": "peN-",
+     "exI": "Musik menjadi penghibur yang baik saat aku sedih.",
+     "exZ": "难过的时候音乐是很好的慰藉物。"
+    },
+    {
+     "id": "terhibur",
+     "tier": "t5",
+     "rank": 7743,
+     "affixCat": "ter-",
+     "exI": "Penonton di alun-alun kota sangat terhibur oleh pertunjukan musik tradisional malam itu.",
+     "exZ": "那天晚上，城市广场上的观众被传统音乐表演逗得十分开心。"
+    },
+    {
+     "id": "menghibur",
+     "tier": "t4",
+     "rank": 2707,
+     "affixCat": "meN-",
+     "exI": "Badut itu datang untuk menghibur anak-anak di rumah sakit.",
+     "exZ": "小丑来医院给孩子们解闷。"
+    }
+   ]
+  },
+  {
+   "rootId": "bentur",
+   "setIndex": 3,
+   "meanRank": 7225,
+   "cards": [
+    {
+     "id": "membenturkan",
+     "tier": "t6",
+     "rank": 7855,
+     "affixCat": "meN-kan",
+     "exI": "Gerakan kasar itu hampir membenturkan siku pemain ke tiang gawang besi.",
+     "exZ": "那个粗鲁的动作差点让球员的手肘撞到铁制球门柱上。"
+    },
+    {
+     "id": "terbentur",
+     "tier": "t5",
+     "rank": 5300,
+     "affixCat": "ter-",
+     "exI": "Kepalanya terbentur pintu lemari.",
+     "exZ": "他的头撞到了柜门。"
+    },
+    {
+     "id": "benturan",
+     "tier": "t5",
+     "rank": 5631,
+     "affixCat": "-an",
+     "exI": "Benturan keras membuat helm itu retak.",
+     "exZ": "猛烈的撞击使头盔裂开。"
+    },
+    {
+     "id": "membentur",
+     "tier": "t6",
+     "rank": 10114,
+     "affixCat": "meN-",
+     "exI": "Bola itu membentur tiang gawang dengan keras sehingga gagal menjadi gol.",
+     "exZ": "那个球重重撞在球门柱上，因此没能进球。"
+    }
+   ]
+  },
+  {
+   "rootId": "usir",
+   "setIndex": 3,
+   "meanRank": 7228,
+   "cards": [
+    {
+     "id": "pengusiran",
+     "tier": "t5",
+     "rank": 5030,
+     "affixCat": "peN-an",
+     "exI": "Pengusiran burung dari sawah dilakukan dengan orang-orangan.",
+     "exZ": "用稻草人把鸟从稻田里赶走。"
+    },
+    {
+     "id": "pengusir",
+     "tier": "t6",
+     "rank": 8801,
+     "affixCat": "peN-",
+     "exI": "Pengusir nyamuk ini sangat berguna di malam hari.",
+     "exZ": "这个驱蚊工具在晚上非常好用。"
+    },
+    {
+     "id": "terusir",
+     "tier": "t6",
+     "rank": 12628,
+     "affixCat": "ter-",
+     "exI": "Keluarga itu terusir dari kampung halamannya akibat perang.",
+     "exZ": "那家人因为战争被迫离开了家乡。"
+    },
+    {
+     "id": "mengusir",
+     "tier": "t4",
+     "rank": 2455,
+     "affixCat": "meN-",
+     "exI": "Petugas mengusir pedagang yang berjualan di trotoar.",
+     "exZ": "工作人员驱赶在人行道上摆摊的小贩。"
+    }
+   ]
+  },
+  {
+   "rootId": "bagi",
+   "setIndex": 2,
+   "meanRank": 7619,
+   "cards": [
+    {
+     "id": "membagikan",
+     "tier": "t5",
+     "rank": 5627,
+     "affixCat": "meN-kan",
+     "exI": "Guru membagikan buku kepada murid-murid.",
+     "exZ": "老师把书发给学生们。"
+    },
+    {
+     "id": "kebagian",
+     "tier": "t6",
+     "rank": 10730,
+     "affixCat": "ke-an",
+     "exI": "Datanglah lebih awal supaya kamu tetap kebagian kursi di barisan depan.",
+     "exZ": "早点来吧，这样你还能分到前排座位。"
+    },
+    {
+     "id": "pembagian",
+     "tier": "t4",
+     "rank": 6454,
+     "affixCat": "peN-an",
+     "exI": "Pembagian tugas dilakukan secara adil.",
+     "exZ": "任务分配得很公平。"
+    },
+    {
+     "id": "terbagi",
+     "tier": "t5",
+     "rank": 7666,
+     "affixCat": "ter-",
+     "exI": "Kelas kami terbagi menjadi empat kelompok.",
+     "exZ": "我们班被分成四个小组。"
+    }
+   ]
+  },
+  {
+   "rootId": "balas",
+   "setIndex": 1,
+   "meanRank": 7664,
+   "cards": [
+    {
+     "id": "pembalasan",
+     "tier": "t4",
+     "rank": 3424,
+     "affixCat": "peN-an",
+     "exI": "Dia tidak mau melakukan pembalasan atas kesalahan itu.",
+     "exZ": "他不愿对那件过错进行报复。"
+    },
+    {
+     "id": "terbalas",
+     "tier": "t6",
+     "rank": 11413,
+     "affixCat": "ter-",
+     "exI": "Kebaikannya kepada tetangga akhirnya terbalas dengan bantuan mereka.",
+     "exZ": "他对邻居的好心最终得到了他们的帮助作为回报。"
+    },
+    {
+     "id": "berbalas",
+     "tier": "t6",
+     "rank": 12206,
+     "affixCat": "ber-",
+     "exI": "Mereka berbalas pantun di acara pernikahan.",
+     "exZ": "他们在婚礼上互相应答对颂诗。"
+    },
+    {
+     "id": "balasan",
+     "tier": "t4",
+     "rank": 3614,
+     "affixCat": "-an",
+     "exI": "Balasan atas kebaikannya datang di waktu yang tak terduga.",
+     "exZ": "对他善举的回报在意想不到的时候到来。"
+    }
+   ]
+  },
+  {
+   "rootId": "hina",
+   "setIndex": 0,
+   "meanRank": 7694,
+   "cards": [
+    {
+     "id": "kehinaan",
+     "tier": "t6",
+     "rank": 11362,
+     "affixCat": "ke-an",
+     "exI": "Menjaga kejujuran diri jauh lebih mulia daripada hidup dalam kehinaan.",
+     "exZ": "守住自身诚实远比活在卑劣屈辱中更加高尚。"
+    },
+    {
+     "id": "penghinaan",
+     "tier": "t4",
+     "rank": 3136,
+     "affixCat": "peN-an",
+     "exI": "Penghinaan terhadap orang lain tidak boleh dibiarkan.",
+     "exZ": "不能容忍对他人的侮辱。"
+    },
+    {
+     "id": "hinaan",
+     "tier": "t6",
+     "rank": 7903,
+     "affixCat": "-an",
+     "exI": "Jangan balas hinaan itu dengan kemarahan.",
+     "exZ": "不要用愤怒去回应那种侮辱。"
+    },
+    {
+     "id": "terhina",
+     "tier": "t6",
+     "rank": 8377,
+     "affixCat": "ter-",
+     "exI": "Pekerja itu merasa terhina ketika usahanya diremehkan di depan rekan kerja.",
+     "exZ": "当自己的努力在同事面前遭到轻视时，那名员工感到受了侮辱。"
+    }
+   ]
+  },
+  {
+   "rootId": "belanja",
+   "setIndex": 0,
+   "meanRank": 7738,
+   "cards": [
+    {
+     "id": "perbelanjaan",
+     "tier": "t5",
+     "rank": 7480,
+     "affixCat": "per-an",
+     "exI": "Kita harus mengatur perbelanjaan rumah tangga.",
+     "exZ": "我们要规划家庭的各项开支。"
+    },
+    {
+     "id": "membelanjakan",
+     "tier": "t6",
+     "rank": 11226,
+     "affixCat": "meN-kan",
+     "exI": "Saya tidak boleh membelanjakan uang untuk hal yang tidak perlu.",
+     "exZ": "我不可以把钱花在没必要的事情上。"
+    },
+    {
+     "id": "belanjaan",
+     "tier": "t6",
+     "rank": 8490,
+     "affixCat": "-an",
+     "exI": "Saya meletakkan belanjaan di atas meja rumah.",
+     "exZ": "我把买来的东西放在家里的桌子上。"
+    },
+    {
+     "id": "berbelanja",
+     "tier": "t4",
+     "rank": 3756,
+     "affixCat": "ber-",
+     "exI": "Kami berbelanja kebutuhan dapur di pasar tradisional.",
+     "exZ": "我们在传统市场采购厨房用品。"
+    }
+   ]
+  },
+  {
+   "rootId": "angkut",
+   "setIndex": 1,
+   "meanRank": 7746,
+   "cards": [
+    {
+     "id": "pengangkutan",
+     "tier": "t6",
+     "rank": 10841,
+     "affixCat": "peN-an",
+     "exI": "Pengangkutan barang berjalan lancar di jalan raya.",
+     "exZ": "货物运输在公路上顺利进行。"
+    },
+    {
+     "id": "mengangkut",
+     "tier": "t5",
+     "rank": 4750,
+     "affixCat": "meN-",
+     "exI": "Truk itu mengangkut pasir dari sungai.",
+     "exZ": "那辆卡车从河里运沙子。"
+    },
+    {
+     "id": "pengangkut",
+     "tier": "t5",
+     "rank": 7263,
+     "affixCat": "peN-",
+     "exI": "Pengangkut barang mengirim paket ke seluruh kota.",
+     "exZ": "运输工具把包裹送往整座城市。"
+    },
+    {
+     "id": "angkutan",
+     "tier": "t5",
+     "rank": 8132,
+     "affixCat": "-an",
+     "exI": "Angkutan umum di kota ini murah dan nyaman.",
+     "exZ": "这座城市的公共交通便宜又舒适。"
+    }
+   ]
+  },
+  {
+   "rootId": "murah",
+   "setIndex": 2,
+   "meanRank": 7977,
+   "cards": [
+    {
+     "id": "kemurahan",
+     "tier": "t5",
+     "rank": 5557,
+     "affixCat": "ke-an",
+     "exI": "Harga barang ini sangat bagus karena kemurahan toko.",
+     "exZ": "这家店大方，商品价格十分实惠。"
+    },
+    {
+     "id": "pemurah",
+     "tier": "t6",
+     "rank": 11709,
+     "affixCat": "peN-",
+     "exI": "Paman saya orang yang pemurah kepada tetangga.",
+     "exZ": "我叔叔是个对邻居很大方的人。"
+    },
+    {
+     "id": "termurah",
+     "tier": "t5",
+     "rank": 11912,
+     "affixCat": "ter-",
+     "exI": "Tiket pesawat termurah dijual pagi ini.",
+     "exZ": "最便宜的机票今天早上出售。"
+    },
+    {
+     "id": "murahan",
+     "tier": "t4",
+     "rank": 2730,
+     "affixCat": "-an",
+     "exI": "Sepatu murahan itu rusak setelah dipakai seminggu.",
+     "exZ": "那双廉价鞋穿了一周就坏了。"
+    }
+   ]
+  },
+  {
+   "rootId": "campur",
+   "setIndex": 3,
+   "meanRank": 8113,
+   "cards": [
+    {
+     "id": "mencampuri",
+     "tier": "t5",
+     "rank": 5344,
+     "affixCat": "meN-i",
+     "exI": "Jangan mencampuri urusan rumah tangga orang lain.",
+     "exZ": "不要插手别人的家务事。"
+    },
+    {
+     "id": "mencampurkan",
+     "tier": "t6",
+     "rank": 9877,
+     "affixCat": "meN-kan",
+     "exI": "Koki mencampurkan rempah pilihan ke dalam kuah sup agar aromanya lebih sedap.",
+     "exZ": "厨师把精选香料拌入汤汁里，让香味更浓郁。"
+    },
+    {
+     "id": "pencampuran",
+     "tier": "t6",
+     "rank": 11637,
+     "affixCat": "peN-an",
+     "exI": "Pencampuran air dan gula membuat minuman manis.",
+     "exZ": "水和糖的混合做出甜甜的饮品。"
+    },
+    {
+     "id": "mencampur",
+     "tier": "t5",
+     "rank": 5594,
+     "affixCat": "meN-",
+     "exI": "Jangan mencampur obat tanpa saran dokter.",
+     "exZ": "没有医生建议不要混着吃药。"
+    }
+   ]
+  },
+  {
+   "rootId": "jarah",
+   "setIndex": 3,
+   "meanRank": 8828,
+   "cards": [
+    {
+     "id": "penjarahan",
+     "tier": "t6",
+     "rank": 9805,
+     "affixCat": "peN-an",
+     "exI": "Penjarahan barang milik warga tidak boleh dibiarkan terjadi.",
+     "exZ": "掠夺居民财物的行为不能放任发生。"
+    },
+    {
+     "id": "menjarah",
+     "tier": "t5",
+     "rank": 5989,
+     "affixCat": "meN-",
+     "exI": "Pasukan jahat pernah menjarah rumah‑rumah di desa tersebut.",
+     "exZ": "恶势力曾经劫掠那座村子里的房屋。"
+    },
+    {
+     "id": "penjarah",
+     "tier": "t6",
+     "rank": 9310,
+     "affixCat": "peN-",
+     "exI": "Penjarah mengambil barang berharga dari rumah yang kosong.",
+     "exZ": "掠夺者从空房子里拿走贵重物品。"
+    },
+    {
+     "id": "jarahan",
+     "tier": "t6",
+     "rank": 10207,
+     "affixCat": "-an",
+     "exI": "Penduduk desa menyembunyikan jarahan dari para perampok itu.",
+     "exZ": "村民们把强盗的掠夺物藏了起来。"
+    }
+   ]
+  },
+  {
+   "rootId": "duduk",
+   "setIndex": 2,
+   "meanRank": 9058,
+   "cards": [
+    {
+     "id": "kedudukan",
+     "tier": "t5",
+     "rank": 6072,
+     "affixCat": "ke-an",
+     "exI": "Kedudukan kantor pusat perusahaan itu di Jakarta.",
+     "exZ": "那家公司总部设在雅加达。"
+    },
+    {
+     "id": "pendudukan",
+     "tier": "t6",
+     "rank": 10224,
+     "affixCat": "peN-an",
+     "exI": "Wilayah itu berada di bawah pendudukan selama beberapa tahun.",
+     "exZ": "该地区曾处于占领之下数年。"
+    },
+    {
+     "id": "menduduki",
+     "tier": "t4",
+     "rank": 5379,
+     "affixCat": "meN-i",
+     "exI": "Dia menduduki jabatan manajer sejak tahun lalu.",
+     "exZ": "他从去年起担任经理职务。"
+    },
+    {
+     "id": "dudukan",
+     "tier": "t6",
+     "rank": 14556,
+     "affixCat": "-an",
+     "exI": "Dudukan kursi ini sudah rusak dan perlu diganti.",
+     "exZ": "这把椅子的支座已经坏了，需要更换。"
+    }
+   ]
+  },
+  {
+   "rootId": "catat",
+   "setIndex": 1,
+   "meanRank": 9380,
+   "cards": [
+    {
+     "id": "pencatatan",
+     "tier": "t6",
+     "rank": 13819,
+     "affixCat": "peN-an",
+     "exI": "Pencatatan data harus dilakukan dengan sangat teliti.",
+     "exZ": "数据登记必须做得十分仔细。"
+    },
+    {
+     "id": "mencatatkan",
+     "tier": "t6",
+     "rank": 15370,
+     "affixCat": "meN-kan",
+     "exI": "Petugas akan mencatatkan data diri kita di buku.",
+     "exZ": "工作人员会把我们的个人信息登记在本子上。"
+    },
+    {
+     "id": "mencatat",
+     "tier": "t4",
+     "rank": 3481,
+     "affixCat": "meN-",
+     "exI": "Dia mencatat penjelasan guru di buku.",
+     "exZ": "他把老师的讲解记在本子上。"
+    },
+    {
+     "id": "tercatat",
+     "tier": "t4",
+     "rank": 4852,
+     "affixCat": "ter-",
+     "exI": "Nama kamu sudah tercatat di daftar peserta lomba.",
+     "exZ": "你的名字已经登记在比赛参与者名单上。"
+    }
+   ]
+  },
+  {
+   "rootId": "didik",
+   "setIndex": 0,
+   "meanRank": 11812,
+   "cards": [
+    {
+     "id": "mendidik",
+     "tier": "t5",
+     "rank": 6028,
+     "affixCat": "meN-",
+     "exI": "Orang tua mendidik anak dengan penuh kasih sayang.",
+     "exZ": "父母满怀慈爱地教育孩子。"
+    },
+    {
+     "id": "terdidik",
+     "tier": "t6",
+     "rank": 13176,
+     "affixCat": "ter-",
+     "exI": "Orang terdidik selalu menghargai pendapat orang lain.",
+     "exZ": "受过教育的人总会尊重他人的想法。"
+    },
+    {
+     "id": "pendidik",
+     "tier": "t6",
+     "rank": 13667,
+     "affixCat": "peN-",
+     "exI": "Pendidik yang baik selalu menyayangi semua murid.",
+     "exZ": "优秀的教育者会爱护所有学生。"
+    },
+    {
+     "id": "didikan",
+     "tier": "t6",
+     "rank": 14379,
+     "affixCat": "-an",
+     "exI": "Kesopanan anak itu merupakan hasil didikan yang sabar dari kedua orang tuanya.",
+     "exZ": "那孩子的礼貌举止来自父母耐心的教养。"
+    }
+   ]
+  }
+ ],
+ "fillers": [
+  {
+   "id": "perunggu",
+   "tier": "t5",
+   "rank": 6559,
+   "exI": "Atlet itu berhasil meraih medali perunggu di kejuaraan nasional.",
+   "exZ": "那位运动员在全国锦标赛上夺得了铜牌。"
+  },
+  {
+   "id": "kedelai",
+   "tier": "t5",
+   "rank": 6547,
+   "exI": "Kita bisa membuat susu dari biji kedelai yang segar.",
+   "exZ": "我们可以用新鲜大豆制作豆浆。"
+  },
+  {
+   "id": "kawah",
+   "tier": "t5",
+   "rank": 6546,
+   "exI": "Kawah gunung berapi memiliki pemandangan unik.",
+   "exZ": "火山口有着独特的景色。"
+  },
+  {
+   "id": "culik",
+   "tier": "t5",
+   "rank": 6544,
+   "exI": "Polisi menyelidiki kasus culik yang terjadi di dekat sekolah.",
+   "exZ": "警方正在调查发生在学校附近的绑架案。"
+  },
+  {
+   "id": "sisir",
+   "tier": "t5",
+   "rank": 6580,
+   "exI": "Saya selalu membawa sisir lipat kecil di dalam tas kerja setiap hari.",
+   "exZ": "我每天都会在公文包里带一把小折叠梳。"
+  },
+  {
+   "id": "sorot",
+   "tier": "t5",
+   "rank": 6581,
+   "exI": "Sorot lampu itu menerangi seluruh ruangan.",
+   "exZ": "那道光束照亮了整个房间。"
+  },
+  {
+   "id": "tandu",
+   "tier": "t6",
+   "rank": 6536,
+   "exI": "Petugas membawa tandu berisi orang sakit menuju ambulans.",
+   "exZ": "工作人员抬着载有病人的担架走向救护车。"
+  },
+  {
+   "id": "nisan",
+   "tier": "t5",
+   "rank": 6529,
+   "exI": "Di tepi makam itu berdiri sebuah nisan batu berwarna putih.",
+   "exZ": "那座坟墓旁立着一块白色的石墓碑。"
+  },
+  {
+   "id": "teropong",
+   "tier": "t5",
+   "rank": 6521,
+   "exI": "Dia menggunakan teropong untuk melihat burung dari jauh.",
+   "exZ": "他用望远镜从远处观察鸟儿。"
+  },
+  {
+   "id": "talon",
+   "tier": "t5",
+   "rank": 6608,
+   "exI": "Paman menyimpan talon itu di dalam lemari besi kantornya.",
+   "exZ": "叔叔把那张息票收在办公室的保险柜里。"
+  },
+  {
+   "id": "tanam",
+   "tier": "t5",
+   "rank": 6504,
+   "exI": "Tanam bunga ini di tempat yang terkena sinar matahari.",
+   "exZ": "把这种花种在有阳光的地方。"
+  },
+  {
+   "id": "luput",
+   "tier": "t5",
+   "rank": 6496,
+   "exI": "Satu kesalahan ketik sempat luput dari pemeriksaan kami sebelum buku dicetak.",
+   "exZ": "在书本印刷前，有一处打字错误险些从我们的检查中漏掉。"
+  },
+  {
+   "id": "panjat",
+   "tier": "t5",
+   "rank": 6630,
+   "exI": "Anak-anak bisa panjat pohon mangga di belakang rumah.",
+   "exZ": "孩子们能在屋后爬芒果树。"
+  },
+  {
+   "id": "kejut",
+   "tier": "t5",
+   "rank": 6639,
+   "exI": "Suara keras itu membuat saya sangat kejut.",
+   "exZ": "那巨大的声音让我吓了一跳。"
+  },
+  {
+   "id": "kilang",
+   "tier": "t5",
+   "rank": 6640,
+   "exI": "Pekerja memeriksa mesin besar di kilang minyak itu.",
+   "exZ": "工人们正在检查那座炼油厂里的大型机器。"
+  },
+  {
+   "id": "lunas",
+   "tier": "t5",
+   "rank": 6482,
+   "exI": "Semua cicilan rumah itu akhirnya sudah lunas bulan ini.",
+   "exZ": "那套房子的所有分期款项终于在本月还清了。"
+  },
+  {
+   "id": "kumpul",
+   "tier": "t5",
+   "rank": 6642,
+   "exI": "Siswa diminta kumpul di lapangan sebelum upacara dimulai.",
+   "exZ": "学生们被要求在仪式开始前在操场集合。"
+  },
+  {
+   "id": "kubis",
+   "tier": "t5",
+   "rank": 6481,
+   "exI": "Ibu membeli kubis segar di pasar untuk sup ayam malam ini.",
+   "exZ": "妈妈在市场买了新鲜卷心菜，打算今晚做鸡汤。"
+  },
+  {
+   "id": "ketuk",
+   "tier": "t5",
+   "rank": 6480,
+   "exI": "Tolong ketuk pintu sebelum kamu masuk ke ruangan.",
+   "exZ": "进入房间之前请叩响房门。"
+  },
+  {
+   "id": "cukai",
+   "tier": "t5",
+   "rank": 6477,
+   "exI": "Barang itu dikenai cukai karena termasuk barang impor.",
+   "exZ": "那件货物属进口商品，需缴纳消费税。"
+  },
+  {
+   "id": "barikade",
+   "tier": "t5",
+   "rank": 6475,
+   "exI": "Polisi memasang barikade di jalan utama kota.",
+   "exZ": "警察在城市主干道设置路障。"
+  },
+  {
+   "id": "surel",
+   "tier": "t5",
+   "rank": 6651,
+   "exI": "Saya mengirim surel kepada teman saya pagi tadi.",
+   "exZ": "我今早给我的朋友发了电子邮件。"
+  },
+  {
+   "id": "paten",
+   "tier": "t5",
+   "rank": 6472,
+   "exI": "Perusahaan itu mendapatkan paten untuk alat baru ini.",
+   "exZ": "这家公司获得了这款新工具的专利。"
+  },
+  {
+   "id": "musikal",
+   "tier": "t5",
+   "rank": 6471,
+   "exI": "Suara biola yang musikal itu membuat semua orang terpesona.",
+   "exZ": "那悦耳的小提琴声让所有人都着迷了。"
+  }
+ ]
+}
