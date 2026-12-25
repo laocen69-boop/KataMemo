@@ -319,5 +319,38 @@ void main() {
       expect(runEydVDiagnostics('Dokter yang saya temui kemarin sangat ramah.'), isEmpty);
       expect(runEydVDiagnostics('Orang yang menjadi dokter itu sangat ramah.'), isEmpty);
     });
+
+    test('7. Expanded EYD V di/ke/pun/tidak-baku rules & zero false positives', () {
+      // Joined di/ke question adverbs
+      final qDiKe = runEydVDiagnostics('Dimana dia pergi kemana dan darimana?');
+      expect(qDiKe.map((e) => e.suggestion),
+          containsAll(<String>['di mana', 'ke mana', 'dari mana']));
+
+      // Joined pun particle
+      final punBad = runEydVDiagnostics('Apapun dan siapapun dari manapun kapanpun.');
+      expect(punBad.map((e) => e.rule), contains('助词 pun 分写'));
+      expect(punBad.map((e) => e.suggestion),
+          containsAll(<String>['apa pun', 'siapa pun', 'mana pun', 'kapan pun']));
+
+      // KBBI-VI-verified tidak baku additions
+      final bakuBad = runEydVDiagnostics(
+          'Obyek dan subyek efektifitas standarisasi pondasi prosentase mengkonsumsi menterjemahkan apotik.');
+      expect(bakuBad.map((e) => e.suggestion), containsAll(<String>[
+        'objek', 'subjek', 'efektivitas', 'standardisasi',
+        'fondasi', 'persentase', 'mengonsumsi', 'menerjemahkan', 'apotek',
+      ]));
+
+      // Legitimate words & frozen pun-conjunctions must NOT trigger
+      expect(
+        runEydVDiagnostics(
+          'Walaupun hujan, dia tetap mengkaji warna mencolok di mana pun berada.',
+        ),
+        isEmpty,
+      );
+      expect(
+        runEydVDiagnostics('Meskipun sibuk maupun lelah, kita siap bekerja.'),
+        isEmpty,
+      );
+    });
   });
 }

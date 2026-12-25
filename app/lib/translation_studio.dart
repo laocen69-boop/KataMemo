@@ -875,6 +875,7 @@ const Map<String, String> _kDiKeJoinedErrors = {
   'dibelakang': 'di belakang',
   'disamping': 'di samping',
   'diantara': 'di antara',
+  'dimana': 'di mana',
   'kesini': 'ke sini',
   'kesana': 'ke sana',
   'kesitu': 'ke situ',
@@ -884,7 +885,17 @@ const Map<String, String> _kDiKeJoinedErrors = {
   'kesekolah': 'ke sekolah',
   'kekampus': 'ke kampus',
   'kedalam': 'ke dalam',
+  'kemana': 'ke mana',
+  'darimana': 'dari mana',
   'keluar': '', // 合法动词 keluar，不报错
+};
+
+/// EYD V：助词 pun 表「也 / 甚至 / 无论」须分写（凝固连词 walaupun/meskipun/maupun 等除外）。
+const Map<String, String> _kPunJoinedErrors = {
+  'apapun': 'apa pun',
+  'siapapun': 'siapa pun',
+  'manapun': 'mana pun',
+  'kapanpun': 'kapan pun',
 };
 
 const Set<String> _kPassiveSplitVerbs = {
@@ -918,6 +929,23 @@ const Map<String, String> _kTidakBakuMap = {
   'kerjasama': 'kerja sama',
   'tanggungjawab': 'tanggung jawab',
   'terimakasih': 'terima kasih',
+  'obyek': 'objek',
+  'subyek': 'subjek',
+  'efektifitas': 'efektivitas',
+  'produktifitas': 'produktivitas',
+  'kreatifitas': 'kreativitas',
+  'standarisasi': 'standardisasi',
+  'pondasi': 'fondasi',
+  'prosentase': 'persentase',
+  'metoda': 'metode',
+  'kongkrit': 'konkret',
+  'mengkonsumsi': 'mengonsumsi',
+  'menterjemahkan': 'menerjemahkan',
+  'antri': 'antre',
+  'tehnik': 'teknik',
+  'komplit': 'komplet',
+  'apotik': 'apotek',
+  'atlit': 'atlet',
   'berletak': 'terletak',
   'mentulis': 'menulis',
   'mempukul': 'memukul',
@@ -989,7 +1017,16 @@ List<EydIssue> runEydVDiagnostics(String idText) {
         '介词 di/ke 分写',
         rawWord,
         diKeFix,
-        '表示处所/方向时 di、ke 为介词，必须与后面词分写（$diKeFix）。',
+        '表示处所/方向时 di、ke 为介词，必须与后面词分写（$diKeFix）；口语/聊天常见连写，但正式写作须分写。',
+      );
+    }
+    final punFix = _kPunJoinedErrors[low];
+    if (punFix != null) {
+      addIssue(
+        '助词 pun 分写',
+        rawWord,
+        punFix,
+        'EYD V 规定 pun 表「也/甚至/无论」须分写为「$punFix」（仅 walaupun、meskipun、maupun 等固定连词连写）；口语常见连写，正式写作须分写。',
       );
     }
     final bakuFix = _kTidakBakuMap[low];
