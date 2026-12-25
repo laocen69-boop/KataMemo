@@ -120,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('lapses >= 4 时卡背显示水蛭卡干预提示条', (tester) async {
+    testWidgets('lapses >= 4 时卡背词性行显示极简易忘微标（不占例句前首屏）', (tester) async {
       late AppDb db;
       late AppState app;
       await tester.runAsync(() async {
@@ -129,13 +129,14 @@ void main() {
 
       await mountStudy(tester, app);
 
+      expect(find.byKey(const Key('study.leechBadge')), findsNothing);
       expect(find.byKey(const Key('study.leechBanner')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('front')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('study.leechBanner')), findsOneWidget);
-      expect(find.textContaining('已遗忘 4 次'), findsOneWidget);
-      expect(find.byKey(const Key('study.leechMnemonic')), findsOneWidget);
+      expect(find.byKey(const Key('study.leechBanner')), findsNothing);
+      expect(find.byKey(const Key('study.leechBadge')), findsOneWidget);
+      expect(find.text('易忘 4'), findsOneWidget);
 
       await tester.runAsync(() => db.close());
     });

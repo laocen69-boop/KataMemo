@@ -287,17 +287,64 @@ extension _StudyHeader on _StudyScreenState {
                       child: Row(
                         children: [
                           Expanded(
-                            child: card.wordClassLabels.isEmpty
-                                ? const SizedBox.shrink()
-
-                                : Align(
-                                    alignment: Alignment.centerLeft,
+                            child: Row(
+                              children: [
+                                if (card.wordClassLabels.isNotEmpty)
+                                  Flexible(
                                     child: _PosChipRow(
                                       labels: card.wordClassLabels,
                                       color: k.bandChipText,
                                       bg: k.bandChipBg,
                                     ),
                                   ),
+                                if (_flipped && (_curSrs?.lapses ?? 0) >= 4) ...[
+                                  if (card.wordClassLabels.isNotEmpty)
+                                    const SizedBox(width: 6),
+                                  Tooltip(
+                                    message:
+                                        '已遗忘 ${_curSrs!.lapses} 次，点击${card.hasOwnMnemonic ? '修改' : '添加'}助记',
+                                    child: GestureDetector(
+                                      key: const Key('study.leechBadge'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _editCard(card, only: 'mn'),
+                                      child: Container(
+                                        height: 20,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: k.orange.withValues(
+                                              alpha: Theme.of(context)
+                                                          .brightness ==
+                                                      Brightness.dark
+                                                  ? 0.22
+                                                  : 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          border: Border.all(
+                                              color: k.orange
+                                                  .withValues(alpha: 0.45),
+                                              width: 0.6),
+                                        ),
+                                        child: Text(
+                                          '易忘 ${_curSrs!.lapses}',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            height: 1.0,
+                                            fontWeight: FontWeight.w600,
+                                            color: Theme.of(context)
+                                                        .brightness ==
+                                                    Brightness.dark
+                                                ? k.orange
+                                                : const Color(0xFFB45309),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                           Visibility(
                             visible: _flipped,
@@ -540,6 +587,26 @@ extension _StudyHeader on _StudyScreenState {
               _goDetail();
             },
           ),
+          if (_overdueCount >= 30)
+            ListTile(
+              key: const Key('study.menuPostpone'),
+              leading: const Icon(Icons.event_repeat_rounded),
+              title: const Text('断签温和顺延'),
+              subtitle: Text('当前积压 $_overdueCount 张逾期复习，按稳定度推迟'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final moved = await showPostponeSheet(
+                  context,
+                  app,
+                  overdueCount: _overdueCount,
+                );
+                if (moved != null && moved > 0 && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
+                  );
+                }
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('设置'),

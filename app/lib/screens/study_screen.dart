@@ -383,7 +383,6 @@ class _StudyScreenState extends State<StudyScreen>
   AppState? _app;
   int _seenRevision = -1;
   int _overdueCount = 0;
-  bool _postponeBannerDismissed = false;
 
   @override
   void initState() {
@@ -1022,10 +1021,6 @@ class _StudyScreenState extends State<StudyScreen>
         child: Column(
           children: [
             _studyHeader(app, card, item, spelling: spelling),
-            if (!_previewMode &&
-                _overdueCount >= 30 &&
-                !_postponeBannerDismissed)
-              _buildOverdueBanner(app),
             Expanded(
               child: CoachAnchor(
                 id: 'study.card',
@@ -1103,58 +1098,6 @@ class _StudyScreenState extends State<StudyScreen>
           ],
         ),
       ),
-      ),
-    );
-  }
-
-  Widget _buildOverdueBanner(AppState app) {
-    final k = context.k;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 6, 14, 2),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: k.tint,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: k.border),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.event_repeat_rounded, size: 16, color: k.deep),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              '积压 $_overdueCount 张逾期复习，可温和顺延',
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w500, color: k.deep),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              final moved = await showPostponeSheet(
-                context,
-                app,
-                overdueCount: _overdueCount,
-              );
-              if (moved != null && moved > 0 && mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('已将 $moved 张逾期复习卡温和顺延')),
-                );
-              }
-            },
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: const Text('去顺延'),
-          ),
-          InkWell(
-            onTap: () => setState(() => _postponeBannerDismissed = true),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(Icons.close, size: 15, color: k.t2),
-            ),
-          ),
-        ],
       ),
     );
   }
