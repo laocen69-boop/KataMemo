@@ -559,9 +559,9 @@ extension AppDbStats on AppDb {
       SELECT w.* FROM words w
       JOIN srs s ON s.card_id = w.id
       WHERE w.enabled = 1
-        AND w.ex IS NOT NULL
-        AND w.ex != ''
-        AND w.ex != '[]'
+        AND w.examples IS NOT NULL
+        AND w.examples != ''
+        AND w.examples != '[]'
       ORDER BY IFNULL(s.last_review, 0) DESC, s.reps DESC
       LIMIT ?
     ''', [limit]);
