@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "design": "2x2_latin_square_96_b1plus_practical_plus_24_b1plus_fillers",
  "stats": {
   "familyCount": 24,
@@ -9,7 +9,7 @@
   "sets": {
    "G0": {
     "families": 6,
-    "meanRank": 5503,
+    "meanRank": 5574,
     "medianRank": 4643,
     "tiers": {
      "t4": 11,
@@ -60,40 +60,40 @@
      "id": "curiga",
      "word": "curiga",
      "pos": "a",
-     "zh": "起疑心；怀疑（某人不轨）",
+     "zh": "起疑心；怀疑；存疑",
      "audio": "edge/ardi/id-curiga.ogg",
      "tier": "t4",
      "rank": 2649,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Polisi curiga terhadap tas yang tertinggal itu.",
-     "exZ": "警察怀疑那个被遗落的包。"
+     "exI": "Warga mulai curiga karena paket tanpa alamat itu dibiarkan sejak pagi.",
+     "exZ": "那个没有地址的包裹从早上就被留在那里，居民们开始起疑心。"
     },
     {
      "id": "mencurigakan",
      "word": "mencurigakan",
      "pos": "v",
-     "zh": "可疑的；令人怀疑",
+     "zh": "令人怀疑；可疑的",
      "audio": "edge/ardi/id-mencurigakan.ogg",
      "tier": "t4",
      "rank": 2439,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 curiga）",
      "exI": "Perilaku pria asing itu terasa sangat mencurigakan.",
-     "exZ": "那个陌生男子的行为十分令人怀疑。"
+     "exZ": "那个陌生男子的举止十分可疑。"
     },
     {
      "id": "mencurigai",
      "word": "mencurigai",
      "pos": "v",
-     "zh": "怀疑；猜疑",
+     "zh": "怀疑（某人/某事）；猜疑",
      "audio": "edge/ardi/id-mencurigai.ogg",
      "tier": "t5",
      "rank": 4027,
      "affixCat": "meN-i",
      "affixHint": "主动处所/对象环缀 meN-…-i（词根 curiga）",
-     "exI": "Polisi mencurigai pria yang membawa tas besar itu.",
-     "exZ": "警方怀疑那个带着大包的男人。"
+     "exI": "Penyidik mencurigai adanya kesalahan pencatatan dalam laporan keuangan tersebut.",
+     "exZ": "调查人员怀疑那份财务报告中存在记录错误。"
     },
     {
      "id": "kecurigaan",
@@ -105,8 +105,8 @@
      "rank": 4588,
      "affixCat": "ke-an",
      "affixHint": "状态/抽象名词环缀 ke-…-an（词根 curiga）",
-     "exI": "Saya punya kecurigaan tentang cerita yang dia ceritakan.",
-     "exZ": "我对他讲的故事存有疑心。"
+     "exI": "Penjelasan yang berubah-ubah itu justru menimbulkan kecurigaan di kalangan wartawan.",
+     "exZ": "前后不一的解释反而在记者当中引起了怀疑。"
     }
    ]
   },
@@ -119,20 +119,20 @@
      "id": "beku",
      "word": "beku",
      "pos": "a",
-     "zh": "冻结的；僵化的",
+     "zh": "冻结的；冷冻的；僵化的",
      "audio": "edge/ardi/id-beku.ogg",
      "tier": "t4",
      "rank": 3179,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Es krim itu beku di dalam kulkas.",
-     "exZ": "冰淇淋在冰箱里冻硬了。"
+     "exI": "Daging beku harus dicairkan terlebih dahulu sebelum dimasak.",
+     "exZ": "冷冻肉在烹饪前必须先解冻。"
     },
     {
      "id": "membeku",
      "word": "membeku",
      "pos": "v",
-     "zh": "冻结；结冰",
+     "zh": "冻结；结冰；凝固",
      "audio": "edge/ardi/id-membeku.ogg",
      "tier": "t5",
      "rank": 3116,
@@ -145,27 +145,27 @@
      "id": "membekukan",
      "word": "membekukan",
      "pos": "v",
-     "zh": "使冻结；封存",
+     "zh": "冻结（账户/资金）；使凝固",
      "audio": "edge/ardi/id-membekukan.ogg",
      "tier": "t5",
      "rank": 5785,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 beku）",
-     "exI": "Bank membekukan rekening yang mencurigakan.",
-     "exZ": "银行冻结了可疑的账户。"
+     "exI": "Otoritas keuangan membekukan rekening perusahaan itu selama proses pemeriksaan.",
+     "exZ": "金融监管机构在审查期间冻结了那家公司的账户。"
     },
     {
      "id": "pembekuan",
      "word": "pembekuan",
      "pos": "n",
-     "zh": "冻结；凝固",
+     "zh": "冻结；冷冻；封存",
      "audio": "edge/ardi/id-pembekuan.ogg",
      "tier": "t5",
      "rank": 7362,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 beku）",
-     "exI": "Pembekuan air terjadi ketika suhu udara sangat dingin.",
-     "exZ": "气温很低的时候水会发生冻结。"
+     "exI": "Pembekuan sementara aset perusahaan itu diumumkan setelah hasil audit keluar.",
+     "exZ": "公司资产的临时冻结在审计结果公布后宣布。"
     }
    ]
   },
@@ -191,40 +191,40 @@
      "id": "ketegangan",
      "word": "ketegangan",
      "pos": "n",
-     "zh": "紧张；紧张局势；对峙",
+     "zh": "紧张气氛；紧张局势；对峙",
      "audio": "edge/ardi/id-ketegangan.ogg",
      "tier": "t4",
      "rank": 3887,
      "affixCat": "ke-an",
      "affixHint": "状态/抽象名词环缀 ke-…-an（词根 tegang）",
-     "exI": "Ketegangan di ruang rapat mereda setelah dia bercanda.",
-     "exZ": "他开了个玩笑后，会议室里的紧张气氛缓和了。"
+     "exI": "Ketegangan di ruang rapat mereda setelah kedua pihak mencapai kesepakatan.",
+     "exZ": "双方达成协议后，会议室里的紧张气氛缓和了下来。"
     },
     {
      "id": "menegangkan",
      "word": "menegangkan",
      "pos": "v",
-     "zh": "拉紧；使紧张",
+     "zh": "拉紧；使紧张；令人紧张",
      "audio": "edge/ardi/id-menegangkan.ogg",
      "tier": "t5",
      "rank": 5949,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 tegang）",
-     "exI": "Dia menegangkan tali sebelum mengikatnya.",
-     "exZ": "他先把绳子拉紧再系上。"
+     "exI": "Pekerja itu menegangkan kabel pengaman sebelum memanjat menara.",
+     "exZ": "那名工人在攀爬铁塔前先拉紧安全缆绳。"
     },
     {
      "id": "tegangan",
      "word": "tegangan",
      "pos": "n",
-     "zh": "张力；拉力；电压",
+     "zh": "电压；张力；拉力",
      "audio": "edge/ardi/id-tegangan.ogg",
      "tier": "t5",
      "rank": 7574,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 tegang）",
-     "exI": "Tegangan tali harus diatur agar tidak putus saat dipakai.",
-     "exZ": "绳子的拉力需要调节以免使用时断裂。"
+     "exI": "Tegangan listrik di gedung lama itu perlu diperiksa secara berkala demi keamanan.",
+     "exZ": "那栋旧楼的电压需要定期检查以确保安全。"
     }
    ]
   },
@@ -237,53 +237,53 @@
      "id": "ungkap",
      "word": "ungkap",
      "pos": "v",
-     "zh": "揭开；揭露",
+     "zh": "揭开；揭露；表达",
      "audio": "edge/ardi/id-ungkap.ogg",
      "tier": "t5",
      "rank": 10093,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Dia berani ungkap kebenaran di hadapan semua orang.",
-     "exZ": "他敢于在众人面前揭露真相。"
+     "exI": "Fakta penting itu berhasil kami ungkap dalam wawancara eksklusif kemarin.",
+     "exZ": "我们在昨天的独家专访中成功揭开了那个重要事实。"
     },
     {
      "id": "terungkap",
      "word": "terungkap",
      "pos": "v",
-     "zh": "被揭露；被泄露；被知晓",
+     "zh": "被揭露；被查明；真相大白",
      "audio": "edge/ardi/id-terungkap.ogg",
      "tier": "t4",
      "rank": 3578,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 ungkap）",
-     "exI": "Penyebab kebakaran itu terungkap dari rekaman kamera.",
-     "exZ": "起火原因从监控录像中查明了。"
+     "exI": "Penyebab kebakaran itu terungkap melalui rekaman kamera pengawas.",
+     "exZ": "起火原因通过监控录像查明了。"
     },
     {
      "id": "mengungkap",
      "word": "mengungkap",
      "pos": "v",
-     "zh": "揭开；吐露",
+     "zh": "揭开；揭示；吐露",
      "audio": "edge/ardi/id-mengungkap.ogg",
      "tier": "t4",
      "rank": 3786,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 ungkap）",
-     "exI": "Penelitian baru mengungkap kebiasaan makan burung itu.",
-     "exZ": "新研究揭示了那种鸟的觅食习性。"
+     "exI": "Penelitian terbaru mengungkap pola migrasi burung laut di kawasan timur.",
+     "exZ": "最新研究揭示了东部海域海鸟的迁徙规律。"
     },
     {
      "id": "ungkapan",
      "word": "ungkapan",
      "pos": "n",
-     "zh": "表述；习语",
+     "zh": "表达；措辞；习语",
      "audio": "edge/ardi/id-ungkapan.ogg",
      "tier": "t4",
      "rank": 4901,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 ungkap）",
-     "exI": "Ungkapan terima kasihnya membuat kami terharu.",
-     "exZ": "他表达的谢意让我们感动。"
+     "exI": "Ungkapan terima kasihnya membuat kami semua terharu.",
+     "exZ": "他表达的谢意让我们所有人都很感动。"
     }
    ]
   },
@@ -296,7 +296,7 @@
      "id": "bocor",
      "word": "bocor",
      "pos": "v",
-     "zh": "渗漏；泄露",
+     "zh": "漏水；渗漏；泄露",
      "audio": "edge/ardi/id-bocor.ogg",
      "tier": "t4",
      "rank": 3412,
@@ -308,100 +308,100 @@
     {
      "id": "kebocoran",
      "word": "kebocoran",
-     "pos": "v",
-     "zh": "渗漏；泄露；泄密",
+     "pos": "n",
+     "zh": "渗漏；漏水；泄密",
      "audio": "edge/ardi/id-kebocoran.ogg",
      "tier": "t4",
      "rank": 3555,
      "affixCat": "ke-an",
      "affixHint": "状态/抽象名词环缀 ke-…-an（词根 bocor）",
-     "exI": "Kebocoran pipa air membuat lantai basah.",
-     "exZ": "水管漏水把地板弄湿了。"
+     "exI": "Kebocoran pipa gas di dapur harus segera ditangani teknisi.",
+     "exZ": "厨房里的燃气管道泄漏必须立即由技术人员处理。"
     },
     {
      "id": "membocorkan",
      "word": "membocorkan",
      "pos": "v",
-     "zh": "使泄漏；泄露",
+     "zh": "使泄漏；泄露（机密）",
      "audio": "edge/ardi/id-membocorkan.ogg",
      "tier": "t5",
      "rank": 4698,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 bocor）",
-     "exI": "Jangan membocorkan rahasia penting kepada orang asing.",
-     "exZ": "不要把重要秘密泄露给陌生人。"
+     "exI": "Karyawan dilarang membocorkan data pelanggan kepada pihak luar.",
+     "exZ": "员工禁止向外部人员泄露客户数据。"
     },
     {
      "id": "bocoran",
      "word": "bocoran",
      "pos": "n",
-     "zh": "漏洞；泄露物",
+     "zh": "漏洞；泄露内容；内幕消息",
      "audio": "edge/ardi/id-bocoran.ogg",
      "tier": "t5",
      "rank": 11146,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 bocor）",
-     "exI": "Bocoran itu membuat banyak orang tahu isi dokumen rahasia.",
-     "exZ": "那个泄露物让很多人知道了机密文件的内容。"
+     "exI": "Bocoran informasi rapat tersebut memicu perdebatan luas di media.",
+     "exZ": "那次会议的内幕消息外泄，在媒体上引发了广泛争论。"
     }
    ]
   },
   {
    "rootId": "olah",
    "setIndex": 0,
-   "meanRank": 8408,
+   "meanRank": 8839,
    "cards": [
     {
      "id": "olah",
      "word": "olah",
      "pos": "n",
-     "zh": "做法；行为；手段；加工（常见搭配 olah vokal 发声练习、olah rasa）",
+     "zh": "处理；加工；操练（如 olah vokal 练声、olah data 数据处理）",
      "audio": "edge/ardi/id-olah.ogg",
      "tier": "t4",
      "rank": 4857,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Ia berlatih olah vokal setiap pagi sebelum tampil.",
-     "exZ": "他每天早上练声，然后登台。"
+     "exI": "Ia berlatih olah vokal setiap pagi sebelum tampil di panggung.",
+     "exZ": "他每天早上登台前都会进行发声练习。"
     },
     {
      "id": "pengolahan",
      "word": "pengolahan",
      "pos": "n",
-     "zh": "加工；处理（名词，行为/过程）",
+     "zh": "加工；处理（过程/行为）",
      "audio": "edge/ardi/id-pengolahan.ogg",
      "tier": "t5",
      "rank": 8182,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 olah）",
-     "exI": "Pengolahan makanan harus dilakukan dengan cara yang bersih.",
-     "exZ": "食品加工必须采用干净的方式进行。"
+     "exI": "Pengolahan limbah pabrik harus memenuhi standar lingkungan yang berlaku.",
+     "exZ": "工厂废水的处理必须符合现行环保标准。"
     },
     {
      "id": "mengolah",
      "word": "mengolah",
      "pos": "v",
-     "zh": "加工；烹饪",
+     "zh": "加工；处理；烹调",
      "audio": "edge/ardi/id-mengolah.ogg",
      "tier": "t5",
      "rank": 8929,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 olah）",
-     "exI": "Kita bisa mengolah sayuran menjadi makanan yang lezat.",
-     "exZ": "我们可以把蔬菜加工成美味的食物。"
+     "exI": "Tim peneliti sedang mengolah data survei dari tiga ratus responden.",
+     "exZ": "研究团队正在处理来自三百名受访者的调查数据。"
     },
     {
-     "id": "berolah",
-     "word": "berolah",
-     "pos": "v",
-     "zh": "戏谑；耍花招",
-     "audio": "edge/ardi/id-berolah.ogg",
+     "id": "olahan",
+     "word": "olahan",
+     "pos": "n",
+     "zh": "加工品；制品；改编作品",
+     "audio": "edge/ardi/id-olahan.ogg",
      "tier": "t6",
-     "rank": 11664,
-     "affixCat": "ber-",
-     "affixHint": "不及物/持有前缀 ber-（词根 olah）",
-     "exI": "Atlet senam berolah tubuh setiap pagi untuk menjaga kelenturan sendi.",
-     "exZ": "体操运动员每天早上锻炼身体，以保持关节柔韧。"
+     "rank": 13387,
+     "affixCat": "-an",
+     "affixHint": "结果/对象名词后缀 -an（词根 olah）",
+     "exI": "Konsumen kini semakin selektif memilih makanan olahan yang rendah gula.",
+     "exZ": "如今消费者在选择低糖加工食品时越来越讲究。"
     }
    ]
   },
@@ -414,20 +414,20 @@
      "id": "tawar",
      "word": "tawar",
      "pos": "a",
-     "zh": "淡的；无味的；还价",
+     "zh": "淡的；无味的；失效的（另：还价）",
      "audio": "edge/ardi/id-tawar.ogg",
      "tier": "t4",
      "rank": 5639,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Kopi tanpa gula terasa tawar.",
-     "exZ": "不加糖的咖啡喝起来很淡。"
+     "exI": "Kuah sup ini terasa agak tawar karena kurang garam.",
+     "exZ": "这碗汤因为盐放少了，喝起来有点淡。"
     },
     {
      "id": "penawaran",
      "word": "penawaran",
      "pos": "n",
-     "zh": "报价；提议（surat penawaran 报价单）",
+     "zh": "报价；提议；供给",
      "audio": "edge/ardi/id-penawaran.ogg",
      "tier": "t4",
      "rank": 2601,
@@ -440,27 +440,27 @@
      "id": "penawar",
      "word": "penawar",
      "pos": "n",
-     "zh": "解毒药；辟邪咒语",
+     "zh": "解毒药；解药；缓解之物",
      "audio": "edge/ardi/id-penawar.ogg",
      "tier": "t5",
      "rank": 3766,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 tawar）",
-     "exI": "Obat ini berfungsi sebagai penawar racun.",
-     "exZ": "这个药物可以用作解毒药。"
+     "exI": "Serum tersebut berfungsi sebagai penawar racun gigitan ular berbisa.",
+     "exZ": "那种血清可用作毒蛇咬伤的解毒剂。"
     },
     {
      "id": "menawar",
      "word": "menawar",
      "pos": "v",
-     "zh": "出价；还价；解毒；解除（毒液、咒语）的效力",
+     "zh": "还价；出价；解毒",
      "audio": "edge/ardi/id-menawar.ogg",
      "tier": "t5",
      "rank": 4908,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 tawar）",
-     "exI": "Ibu pandai menawar harga di pasar.",
-     "exZ": "妈妈很会在市场上讲价。"
+     "exI": "Pembeli biasanya menawar harga terlebih dahulu saat berbelanja di pasar tradisional.",
+     "exZ": "顾客在传统市场购物时通常会先还价。"
     }
    ]
   },
@@ -473,7 +473,7 @@
      "id": "tunda",
      "word": "tunda",
      "pos": "v",
-     "zh": "推迟、延期；暂缓",
+     "zh": "推迟；延期；暂缓",
      "audio": "edge/ardi/id-tunda.ogg",
      "tier": "t5",
      "rank": 5265,
@@ -486,40 +486,40 @@
      "id": "menunda",
      "word": "menunda",
      "pos": "v",
-     "zh": "推迟；拖延",
+     "zh": "推迟；拖延；延缓",
      "audio": "edge/ardi/id-menunda.ogg",
      "tier": "t4",
      "rank": 3096,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 tunda）",
-     "exI": "Kami terpaksa menunda keberangkatan karena cuaca buruk.",
-     "exZ": "因为天气恶劣，我们只好推迟出发。"
+     "exI": "Panitia memutuskan untuk menunda jadwal lomba karena cuaca buruk.",
+     "exZ": "由于天气恶劣，组委会决定推迟比赛日程。"
     },
     {
      "id": "tertunda",
      "word": "tertunda",
      "pos": "v",
-     "zh": "被推迟；延期",
+     "zh": "被推迟；耽搁；延期",
      "audio": "edge/ardi/id-tertunda.ogg",
      "tier": "t5",
      "rank": 5115,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 tunda）",
      "exI": "Rencana liburan kami tertunda karena hujan lebat.",
-     "exZ": "我们的度假计划因为大雨被推迟。"
+     "exZ": "我们的度假计划因大雨而推迟。"
     },
     {
      "id": "penundaan",
      "word": "penundaan",
      "pos": "n",
-     "zh": "推迟；延期",
+     "zh": "推迟；延期；暂缓",
      "audio": "edge/ardi/id-penundaan.ogg",
      "tier": "t5",
      "rank": 5818,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 tunda）",
-     "exI": "Ada penundaan jadwal penerbangan kami hari ini.",
-     "exZ": "我们今天的航班时间出现延期。"
+     "exI": "Maskapai mengumumkan penundaan jadwal penerbangan selama dua jam.",
+     "exZ": "航空公司宣布航班日程推迟两小时。"
     }
    ]
   },
@@ -532,14 +532,14 @@
      "id": "pandu",
      "word": "pandu",
      "pos": "n",
-     "zh": "向导；领航员",
+     "zh": "向导；领航员；童子军",
      "audio": "edge/ardi/id-pandu.ogg",
      "tier": "t5",
      "rank": 8312,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Pak tua itu menjadi pandu kami selama mendaki gunung.",
-     "exZ": "那位老人当我们登山的向导。"
+     "exI": "Seorang pandu lokal mengarahkan kapal besar itu memasuki pelabuhan dengan aman.",
+     "exZ": "一名当地领航员引导那艘大船安全驶入港口。"
     },
     {
      "id": "pemandu",
@@ -551,34 +551,34 @@
      "rank": 3049,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 pandu）",
-     "exI": "Pemandu wisata menjelaskan sejarah tempat ini kepada tamu.",
-     "exZ": "导游向游客讲解此地的历史。"
+     "exI": "Pemandu wisata menjelaskan sejarah bangunan tua itu kepada para wisatawan.",
+     "exZ": "导游向游客们讲解那座老建筑的历史。"
     },
     {
      "id": "panduan",
      "word": "panduan",
      "pos": "n",
-     "zh": "指南；手册",
+     "zh": "指南；手册；指引",
      "audio": "edge/ardi/id-panduan.ogg",
      "tier": "t4",
      "rank": 4055,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 pandu）",
-     "exI": "Kami membeli buku panduan wisata sebelum berangkat.",
-     "exZ": "出发前我们买了旅游指南。"
+     "exI": "Mahasiswa baru wajib membaca buku panduan akademik sebelum mengisi rencana studi.",
+     "exZ": "新生在填写选课计划前必须阅读学术指南。"
     },
     {
      "id": "memandu",
      "word": "memandu",
      "pos": "v",
-     "zh": "引导；试驾",
+     "zh": "引导；领航；主持（节目/讨论）",
      "audio": "edge/ardi/id-memandu.ogg",
      "tier": "t5",
      "rank": 4947,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 pandu）",
-     "exI": "Guru memandu murid membuat percobaan.",
-     "exZ": "老师指导学生做实验。"
+     "exI": "Seorang moderator berpengalaman memandu jalannya diskusi panel sore ini.",
+     "exZ": "一位经验丰富的主持人引导今天下午的专题讨论。"
     }
    ]
   },
@@ -591,53 +591,53 @@
      "id": "sebar",
      "word": "sebar",
      "pos": "v",
-     "zh": "散播；散布",
+     "zh": "散播；散布；传播",
      "audio": "edge/ardi/id-sebar.ogg",
      "tier": "t6",
      "rank": 10771,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Jangan sebar berita yang belum jelas kebenarannya di grup percakapan keluarga.",
-     "exZ": "不要在家庭聊天群里散布尚未核实真假的消息。"
+     "exI": "Informasi yang belum terverifikasi sebaiknya tidak kita sebar di media sosial.",
+     "exZ": "未经核实的信息我们最好不要在社交媒体上传播。"
     },
     {
      "id": "menyebarkan",
      "word": "menyebarkan",
      "pos": "v",
-     "zh": "散播；扩散",
+     "zh": "散播；分发；传播",
      "audio": "edge/ardi/id-menyebarkan.ogg",
      "tier": "t4",
      "rank": 2803,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 sebar）",
-     "exI": "Mereka menyebarkan brosur di depan stasiun.",
-     "exZ": "他们在车站前发传单。"
+     "exI": "Relawan menyebarkan selebaran edukasi kesehatan di depan stasiun.",
+     "exZ": "志愿者在车站前分发健康科普传单。"
     },
     {
      "id": "tersebar",
      "word": "tersebar",
      "pos": "v",
-     "zh": "已散发；分布，遍布",
+     "zh": "遍布；分布；传开",
      "audio": "edge/ardi/id-tersebar.ogg",
      "tier": "t4",
      "rank": 3012,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 sebar）",
-     "exI": "Berita baik itu tersebar cepat ke seluruh desa kecil kita.",
-     "exZ": "这个好消息快速遍布我们整个小村庄。"
+     "exI": "Cabang perusahaan itu sudah tersebar di berbagai kota besar di Indonesia.",
+     "exZ": "这家公司的分支机构已经遍布印尼各大城市。"
     },
     {
      "id": "penyebaran",
      "word": "penyebaran",
      "pos": "n",
-     "zh": "传播；扩散",
+     "zh": "传播；扩散；分布",
      "audio": "edge/ardi/id-penyebaran.ogg",
      "tier": "t4",
      "rank": 5345,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 sebar）",
-     "exI": "Penyebaran penyakit itu dapat dicegah dengan cuci tangan.",
-     "exZ": "勤洗手可以预防那种疾病的扩散。"
+     "exI": "Penyebaran penyakit menular dapat dicegah dengan mencuci tangan secara rutin.",
+     "exZ": "养成经常洗手的习惯可以预防传染病的传播。"
     }
    ]
   },
@@ -650,20 +650,20 @@
      "id": "salin",
      "word": "salin",
      "pos": "v",
-     "zh": "更换；替换；抄写；复制",
+     "zh": "抄写；复制；更换（衣物）",
      "audio": "edge/ardi/id-salin.ogg",
      "tier": "t5",
      "rank": 6165,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Jangan lupa salin resep itu sebelum meninggalkan apotek.",
-     "exZ": "离开药店前别忘了抄一份那张处方。"
+     "exI": "Berkas penting tersebut sudah saya salin ke dalam cakram keras cadangan.",
+     "exZ": "那份重要文件我已经复制到备用硬盘里了。"
     },
     {
      "id": "salinan",
      "word": "salinan",
      "pos": "n",
-     "zh": "副本；译本",
+     "zh": "副本；复印件；抄本",
      "audio": "edge/ardi/id-salinan.ogg",
      "tier": "t4",
      "rank": 2623,
@@ -676,27 +676,27 @@
      "id": "menyalin",
      "word": "menyalin",
      "pos": "v",
-     "zh": "替换；抄写；复制",
+     "zh": "抄写；复制；替换",
      "audio": "edge/ardi/id-menyalin.ogg",
      "tier": "t5",
      "rank": 5669,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 salin）",
-     "exI": "Murid menyalin catatan dari papan tulis.",
-     "exZ": "学生从黑板上抄笔记。"
+     "exI": "Mahasiswa menyalin rumus penting dari papan tulis ke buku catatan.",
+     "exZ": "大学生把黑板上的重要公式抄写到笔记本里。"
     },
     {
      "id": "persalinan",
      "word": "persalinan",
      "pos": "n",
-     "zh": "分娩；产房；(旧)成套替换衣物",
+     "zh": "分娩；生产；产房",
      "audio": "edge/ardi/id-persalinan.ogg",
      "tier": "t6",
      "rank": 9050,
      "affixCat": "per-an",
      "affixHint": "结果/领域名词环缀 per-…-an（词根 salin）",
-     "exI": "Ibu memberikan persalinan baru untuk adik perempuan saya.",
-     "exZ": "妈妈送给我妹妹一套新的成套衣物。"
+     "exI": "Proses persalinan di rumah sakit itu berlangsung lancar berkat bantuan tim medis.",
+     "exZ": "在医疗团队的协助下，医院里的分娩过程进行得很顺利。"
     }
    ]
   },
@@ -715,14 +715,14 @@
      "rank": 10587,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Kamu jangan tuduh dia tanpa bukti yang jelas.",
-     "exZ": "你不要在没有确凿证据的情况下指责他。"
+     "exI": "Orang yang mereka tuduh ternyata tidak berada di lokasi kejadian saat itu.",
+     "exZ": "他们所指控的那个人当时其实并不在事发现场。"
     },
     {
      "id": "tuduhan",
      "word": "tuduhan",
      "pos": "n",
-     "zh": "指控；控告",
+     "zh": "指控；控告；指责",
      "audio": "edge/ardi/id-tuduhan.ogg",
      "tier": "t4",
      "rank": 2063,
@@ -735,27 +735,27 @@
      "id": "menuduh",
      "word": "menuduh",
      "pos": "v",
-     "zh": "指控；指责",
+     "zh": "指控；指责；控告",
      "audio": "edge/ardi/id-menuduh.ogg",
      "tier": "t4",
      "rank": 3388,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 tuduh）",
-     "exI": "Jangan menuduh orang tanpa bukti.",
-     "exZ": "没有证据不要指责别人。"
+     "exI": "Kita tidak boleh menuduh seseorang tanpa bukti yang sah.",
+     "exZ": "在没有合法证据的情况下，我们不能指责他人。"
     },
     {
      "id": "tertuduh",
      "word": "tertuduh",
-     "pos": "v",
-     "zh": "被指控；被告",
+     "pos": "n",
+     "zh": "被告；被指控者",
      "audio": "edge/ardi/id-tertuduh.ogg",
      "tier": "t6",
      "rank": 11831,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 tuduh）",
-     "exI": "Tertuduh itu tetap menyatakan bahwa dia tidak bersalah.",
-     "exZ": "被告仍然声称自己是无辜的。"
+     "exI": "Tertuduh itu tetap menyatakan bahwa ia tidak bersalah.",
+     "exZ": "那名被告仍然声称自己无罪。"
     }
    ]
   },
@@ -768,7 +768,7 @@
      "id": "melintasi",
      "word": "melintasi",
      "pos": "v",
-     "zh": "穿过；横渡",
+     "zh": "穿过；横渡；驶过",
      "audio": "edge/ardi/id-melintasi.ogg",
      "tier": "t4",
      "rank": 2511,
@@ -781,40 +781,40 @@
      "id": "lintasan",
      "word": "lintasan",
      "pos": "n",
-     "zh": "轨迹；通道",
+     "zh": "赛道；轨迹；通道",
      "audio": "edge/ardi/id-lintasan.ogg",
      "tier": "t4",
      "rank": 4080,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 lintas）",
-     "exI": "Pelari menyelesaikan lintasan lima ratus meter.",
-     "exZ": "选手跑完了五百米的赛道。"
+     "exI": "Pelari itu menyelesaikan lintasan empat ratus meter dengan catatan waktu terbaik.",
+     "exZ": "那名选手以最佳成绩跑完了四百米赛道。"
     },
     {
      "id": "terlintas",
      "word": "terlintas",
      "pos": "v",
-     "zh": "闪过；浮现；掠过",
+     "zh": "闪过（念头）；浮现；掠过",
      "audio": "edge/ardi/id-terlintas.ogg",
      "tier": "t5",
      "rank": 4853,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 lintas）",
-     "exI": "Tidak pernah terlintas bahwa dia akan pergi.",
-     "exZ": "我从没想过他会离开。"
+     "exI": "Tidak pernah terlintas di benak saya bahwa ia akan pindah ke luar negeri.",
+     "exZ": "我脑海中从未闪过他会移居国外的念头。"
     },
     {
      "id": "melintas",
      "word": "melintas",
      "pos": "v",
-     "zh": "闪过，掠过；抄近路；穿过；浮现",
+     "zh": "掠过；穿过；路过；抄近路",
      "audio": "edge/ardi/id-melintas.ogg",
      "tier": "t5",
      "rank": 5585,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 lintas）",
-     "exI": "Seekor kucing melintas di depan mobil.",
-     "exZ": "一只猫从车前窜过。"
+     "exI": "Seekor kucing tiba-tiba melintas di depan mobil kami.",
+     "exZ": "一只猫突然从我们的车前窜过。"
     }
    ]
   },
@@ -827,14 +827,14 @@
      "id": "bersaing",
      "word": "bersaing",
      "pos": "v",
-     "zh": "竞争；比赛",
+     "zh": "竞争；角逐",
      "audio": "edge/ardi/id-bersaing.ogg",
      "tier": "t4",
      "rank": 3211,
      "affixCat": "ber-",
      "affixHint": "不及物/持有前缀 ber-（词根 saing）",
-     "exI": "Dua toko itu bersaing menarik pelanggan.",
-     "exZ": "那两家店为了吸引顾客而竞争。"
+     "exI": "Dua perusahaan teknologi itu bersaing secara sehat untuk menarik pelanggan muda.",
+     "exZ": "那两家科技公司通过良性竞争来吸引年轻客户。"
     },
     {
      "id": "persaingan",
@@ -853,14 +853,14 @@
      "id": "saingan",
      "word": "saingan",
      "pos": "n",
-     "zh": "对手；竞争者（通用，商业竞争）",
+     "zh": "竞争对手；劲敌",
      "audio": "edge/ardi/id-saingan.ogg",
      "tier": "t5",
      "rank": 5048,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 saing）",
-     "exI": "Saingan kami berusaha keras memenangkan lomba.",
-     "exZ": "我们的对手努力争取赢得比赛。"
+     "exI": "Tim saingan kami tampil sangat kuat pada babak semifinal kemarin.",
+     "exZ": "我们的竞争对手在昨天的半决赛中表现非常强劲。"
     },
     {
      "id": "pesaing",
@@ -872,8 +872,8 @@
      "rank": 5656,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 saing）",
-     "exI": "Perusahaan ini punya banyak pesaing di pasar lokal.",
-     "exZ": "这家公司在本地市场有很多竞争者。"
+     "exI": "Perusahaan rintisan ini menghadapi banyak pesaing tangguh di pasar regional.",
+     "exZ": "这家初创企业在区域市场面临许多强劲的竞争者。"
     }
    ]
   },
@@ -886,33 +886,33 @@
      "id": "kandung",
      "word": "kandung",
      "pos": "n",
-     "zh": "亲生的（如 anak kandung）；囊；袋；子宫；kandung kemih 膀胱",
+     "zh": "亲生的（anak kandung）；囊；袋（kandung kemih 膀胱）",
      "audio": "edge/ardi/id-kandung.ogg",
      "tier": "t4",
      "rank": 4361,
      "affixCat": "root",
      "affixHint": "",
      "exI": "Infeksi pada kandung kemih menyebabkan nyeri saat buang air kecil.",
-     "exZ": "膀胱感染会让人排尿时疼痛。"
+     "exZ": "膀胱感染会导致排尿时疼痛。"
     },
     {
      "id": "mengandung",
      "word": "mengandung",
      "pos": "v",
-     "zh": "包含；怀孕；身上带有",
+     "zh": "含有；包含；怀孕",
      "audio": "edge/ardi/id-mengandung.ogg",
      "tier": "t3",
      "rank": 2552,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 kandung）",
-     "exI": "Buah ini mengandung banyak vitamin C.",
-     "exZ": "这种水果含有大量维生素C。"
+     "exI": "Minuman kemasan itu mengandung pemanis buatan yang cukup tinggi.",
+     "exZ": "那种包装饮料含有相当高的人工甜味剂。"
     },
     {
      "id": "kandungan",
      "word": "kandungan",
      "pos": "n",
-     "zh": "内含物；内涵；孕期；内心（想法）",
+     "zh": "含量；内含物；子宫；孕期",
      "audio": "edge/ardi/id-kandungan.ogg",
      "tier": "t4",
      "rank": 5352,
@@ -925,14 +925,14 @@
      "id": "terkandung",
      "word": "terkandung",
      "pos": "v",
-     "zh": "包含；蕴含",
+     "zh": "蕴含；包含在内",
      "audio": "edge/ardi/id-terkandung.ogg",
      "tier": "t5",
      "rank": 8546,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 kandung）",
-     "exI": "Pesan penting terkandung dalam cerita itu.",
-     "exZ": "那个故事中蕴含着重要的寓意。"
+     "exI": "Banyak nilai moral yang terkandung dalam cerita rakyat Nusantara.",
+     "exZ": "努山达拉民间故事中蕴含着许多道德价值。"
     }
    ]
   },
@@ -945,53 +945,53 @@
      "id": "tegak",
      "word": "tegak",
      "pos": "a",
-     "zh": "站立；直立",
+     "zh": "直立的；笔直的；坚定的",
      "audio": "edge/ardi/id-tegak.ogg",
      "tier": "t4",
      "rank": 4169,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Anak itu berdiri tegak di depan kelas dengan tenang.",
-     "exZ": "那个孩子安静地直立站在教室前面。"
+     "exI": "Para peserta upacara berdiri tegak saat lagu kebangsaan dikumandangkan.",
+     "exZ": "国歌奏响时，参加仪式的人们笔直站立。"
     },
     {
      "id": "penegak",
      "word": "penegak",
      "pos": "n",
-     "zh": "维护者；执行者",
+     "zh": "维护者；执法者（如 penegak hukum）",
      "audio": "edge/ardi/id-penegak.ogg",
      "tier": "t4",
      "rank": 4271,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 tegak）",
-     "exI": "Dia mengikuti kegiatan perkemahan bersama kakak penegak.",
-     "exZ": "他和童子军大哥哥们一起参加了露营活动。"
+     "exI": "Aparat penegak hukum harus bertindak tegas terhadap pelaku korupsi.",
+     "exZ": "执法人员必须对腐败分子采取严厉行动。"
     },
     {
      "id": "menegakkan",
      "word": "menegakkan",
      "pos": "v",
-     "zh": "竖立；推行",
+     "zh": "维护（法律/公正）；竖立；推行",
      "audio": "edge/ardi/id-menegakkan.ogg",
      "tier": "t5",
      "rank": 5867,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 tegak）",
-     "exI": "Hakim bertugas menegakkan keadilan.",
-     "exZ": "法官的职责是维护公正。"
+     "exI": "Hakim bertugas menegakkan keadilan tanpa memandang latar belakang terdakwa.",
+     "exZ": "法官的职责是不论被告背景如何都要维护公正。"
     },
     {
      "id": "penegakan",
      "word": "penegakan",
      "pos": "n",
-     "zh": "推行；实施",
+     "zh": "维护；执行；推行",
      "audio": "edge/ardi/id-penegakan.ogg",
      "tier": "t5",
      "rank": 7523,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 tegak）",
-     "exI": "Penegakan aturan harus dilakukan dengan adil bagi semua orang.",
-     "exZ": "规则的推行必须对所有人公平。"
+     "exI": "Penegakan aturan harus dilakukan secara adil bagi semua orang.",
+     "exZ": "规则的执行必须对所有人一视同仁。"
     }
    ]
   },
@@ -1004,14 +1004,14 @@
      "id": "rancang",
      "word": "rancang",
      "pos": "n",
-     "zh": "尖桩；设计",
+     "zh": "设计；规划（常用 rancang bangun 设计与建造）",
      "audio": "edge/ardi/id-rancang.ogg",
      "tier": "t6",
      "rank": 9449,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Rancang bangunan itu dibuat oleh insinyur muda.",
-     "exZ": "那座建筑的设计是一位年轻工程师做的。"
+     "exI": "Tim insinyur mulai menyusun rancang bangun jembatan baru di kawasan industri.",
+     "exZ": "工程师团队开始编制工业区新桥的设计建造方案。"
     },
     {
      "id": "merancang",
@@ -1023,21 +1023,21 @@
      "rank": 3399,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 rancang）",
-     "exI": "Arsitek itu merancang rumah dengan banyak jendela.",
-     "exZ": "那位建筑师设计了一座窗户很多的房子。"
+     "exI": "Arsitek muda itu merancang gedung perpustakaan yang ramah lingkungan.",
+     "exZ": "那位年轻建筑师设计了一座环保型图书馆大楼。"
     },
     {
      "id": "rancangan",
      "word": "rancangan",
      "pos": "n",
-     "zh": "计划；方案；设计",
+     "zh": "草案；方案；设计图",
      "audio": "edge/ardi/id-rancangan.ogg",
      "tier": "t4",
      "rank": 4269,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 rancang）",
-     "exI": "Kami sedang membahas rancangan undang-undang baru di rapat.",
-     "exZ": "我们正在会议上讨论新法案草案。"
+     "exI": "Komisi parlemen sedang membahas rancangan undang-undang perlindungan data pribadi.",
+     "exZ": "议会委员会正在讨论个人数据保护法案草案。"
     },
     {
      "id": "perancang",
@@ -1049,8 +1049,8 @@
      "rank": 7247,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 rancang）",
-     "exI": "Perancang itu membuat desain rumah yang sangat indah.",
-     "exZ": "那位设计师设计出非常漂亮的房屋。"
+     "exI": "Perancang busana asal Yogyakarta itu memamerkan karya batiknya di Paris.",
+     "exZ": "那位来自日惹的服装设计师在巴黎展出了她的巴迪克作品。"
     }
    ]
   },
@@ -1063,27 +1063,27 @@
      "id": "pindai",
      "word": "pindai",
      "pos": "v",
-     "zh": "扫描；扫查",
+     "zh": "扫描；审视",
      "audio": "edge/ardi/id-pindai.ogg",
      "tier": "t6",
      "rank": 8183,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Petugas bisa pindai dokumen itu dengan mesin di kantor pos.",
-     "exZ": "工作人员可以用邮局的机器扫描那份文件。"
+     "exI": "Kode batang pada tiket elektronik itu dapat Anda pindai langsung di pintu masuk.",
+     "exZ": "电子票上的条形码您可以在入口处直接扫描。"
     },
     {
      "id": "memindai",
      "word": "memindai",
      "pos": "v",
-     "zh": "细看；扫描",
+     "zh": "扫描；仔细审视",
      "audio": "edge/ardi/id-memindai.ogg",
      "tier": "t5",
      "rank": 5549,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 pindai）",
-     "exI": "Dia memindai dokumen itu dan mengirimnya lewat surel.",
-     "exZ": "他扫描了那份文件并用电子邮件发出去。"
+     "exI": "Petugas bandara memindai paspor setiap penumpang sebelum masuk ruang tunggu.",
+     "exZ": "机场工作人员在乘客进入候机厅前扫描每名乘客的护照。"
     },
     {
      "id": "pemindai",
@@ -1095,21 +1095,21 @@
      "rank": 5718,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 pindai）",
-     "exI": "Saya menggunakan pemindai untuk menyalin dokumen.",
-     "exZ": "我用扫描仪来复印文件。"
+     "exI": "Kantor imigrasi memasang alat pemindai sidik jari baru di setiap loket pelayanan.",
+     "exZ": "移民局在每个服务窗口安装了新的指纹扫描仪。"
     },
     {
      "id": "pemindaian",
      "word": "pemindaian",
      "pos": "n",
-     "zh": "扫描",
+     "zh": "扫描（过程/行为）",
      "audio": "edge/ardi/id-pemindaian.ogg",
      "tier": "t5",
      "rank": 6455,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 pindai）",
-     "exI": "Pemindaian dokumen ini membutuhkan waktu beberapa menit.",
-     "exZ": "这份文件的扫描需要几分钟时间。"
+     "exI": "Pemindaian seluruh arsip lama di perpustakaan memerlukan waktu beberapa pekan.",
+     "exZ": "扫描图书馆里的全部旧档案需要几周时间。"
     }
    ]
   },
@@ -1122,53 +1122,53 @@
      "id": "peluncuran",
      "word": "peluncuran",
      "pos": "n",
-     "zh": "滑道；发射",
+     "zh": "发布；推出；发射；滑道",
      "audio": "edge/ardi/id-peluncuran.ogg",
      "tier": "t4",
      "rank": 3031,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 luncur）",
-     "exI": "Peluncuran aplikasi baru itu dihadiri banyak tamu.",
-     "exZ": "那款新应用的发布会来了许多嘉宾。"
+     "exI": "Peluncuran aplikasi layanan publik itu dihadiri banyak tamu undangan.",
+     "exZ": "那款公共服务应用的发布会迎来了许多受邀嘉宾。"
     },
     {
      "id": "meluncur",
      "word": "meluncur",
      "pos": "v",
-     "zh": "滑行；滑落；脱手",
+     "zh": "滑行；疾驶；滑落",
      "audio": "edge/ardi/id-meluncur.ogg",
      "tier": "t4",
      "rank": 3535,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 luncur）",
-     "exI": "Anak-anak meluncur dari papan seluncur dengan gembira.",
-     "exZ": "孩子们开心地从滑梯上滑下来。"
+     "exI": "Kereta cepat itu meluncur mulus meninggalkan stasiun menuju Bandung.",
+     "exZ": "那列高铁平稳疾驶，离开车站开往万隆。"
     },
     {
      "id": "meluncurkan",
      "word": "meluncurkan",
      "pos": "v",
-     "zh": "推出，发布；发射；使下水；使下滑",
+     "zh": "推出；发布；发射",
      "audio": "edge/ardi/id-meluncurkan.ogg",
      "tier": "t4",
      "rank": 3782,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 luncur）",
-     "exI": "Perusahaan itu meluncurkan produk baru bulan depan.",
-     "exZ": "那家公司下个月推出新产品。"
+     "exI": "Perusahaan otomotif tersebut akan meluncurkan mobil listrik terbaru bulan depan.",
+     "exZ": "那家汽车公司将于下月推出最新款电动汽车。"
     },
     {
      "id": "peluncur",
      "word": "peluncur",
      "pos": "n",
-     "zh": "滑翔机；发射装置",
+     "zh": "发射器；发射装置；滑翔机",
      "audio": "edge/ardi/id-peluncur.ogg",
      "tier": "t5",
      "rank": 7113,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 luncur）",
-     "exI": "Peluncur itu siap untuk melakukan uji coba terbang.",
-     "exZ": "那台发射装置准备进行飞行测试。"
+     "exI": "Para insinyur memeriksa sistem peluncur roket itu secara menyeluruh sebelum uji coba dimulai.",
+     "exZ": "工程师们在测试开始前全面检查了那套火箭发射装置。"
     }
    ]
   },
@@ -1181,7 +1181,7 @@
      "id": "padam",
      "word": "padam",
      "pos": "a",
-     "zh": "熄灭；平息",
+     "zh": "熄灭的；断电的；平息的",
      "audio": "edge/ardi/id-padam.ogg",
      "tier": "t4",
      "rank": 3863,
@@ -1194,33 +1194,33 @@
      "id": "pemadam",
      "word": "pemadam",
      "pos": "n",
-     "zh": "灭火器；灭火人员",
+     "zh": "灭火器；消防员；灭火人员",
      "audio": "edge/ardi/id-pemadam.ogg",
      "tier": "t4",
      "rank": 2715,
      "affixCat": "peN-",
      "affixHint": "施事/工具名词前缀 peN-（词根 padam）",
-     "exI": "Pemadam api ini harus diletakkan di tempat yang mudah.",
-     "exZ": "这个灭火器要摆放在方便取用的位置。"
+     "exI": "Alat pemadam api ringan harus diletakkan di tempat yang mudah dijangkau.",
+     "exZ": "轻便灭火器必须摆放在方便取用的位置。"
     },
     {
      "id": "memadamkan",
      "word": "memadamkan",
      "pos": "v",
-     "zh": "熄灭；平息（怒火）",
+     "zh": "扑灭；熄灭；平息（怒火）",
      "audio": "edge/ardi/id-memadamkan.ogg",
      "tier": "t5",
      "rank": 5506,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 padam）",
-     "exI": "Kita harus memadamkan api sebelum meninggalkan rumah.",
-     "exZ": "离开家之前我们必须熄灭火焰。"
+     "exI": "Petugas berjuang selama tiga jam untuk memadamkan kebakaran di pasar induk itu.",
+     "exZ": "工作人员奋战三个小时扑灭了那座大型批发市场的大火。"
     },
     {
      "id": "pemadaman",
      "word": "pemadaman",
      "pos": "n",
-     "zh": "熄灭；扑灭",
+     "zh": "扑灭；熄灭；停电（如 pemadaman listrik）",
      "audio": "edge/ardi/id-pemadaman.ogg",
      "tier": "t5",
      "rank": 6041,
@@ -1240,46 +1240,46 @@
      "id": "jabat",
      "word": "jabat",
      "pos": "v",
-     "zh": "担任（职务）；握住",
+     "zh": "握住；担任（职务）",
      "audio": "edge/ardi/id-jabat.ogg",
      "tier": "t5",
      "rank": 7083,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Kamu bisa jabat tangan saya sekarang.",
-     "exZ": "你现在可以握我的手。"
+     "exI": "Posisi direktur keuangan itu sudah ia jabat selama lebih dari lima tahun.",
+     "exZ": "财务总监这个职位他已经担任了五年多。"
     },
     {
      "id": "jabatan",
      "word": "jabatan",
      "pos": "n",
-     "zh": "职位；职务；职能",
+     "zh": "职位；职务；官职",
      "audio": "edge/ardi/id-jabatan.ogg",
      "tier": "t4",
      "rank": 3583,
      "affixCat": "-an",
      "affixHint": "结果/对象名词后缀 -an（词根 jabat）",
-     "exI": "Ayahnya baru saja naik jabatan di kantor.",
-     "exZ": "他爸爸刚在公司升了职。"
+     "exI": "Ayahnya baru saja naik jabatan di kantor pusat.",
+     "exZ": "他父亲刚在总部升了职。"
     },
     {
      "id": "berjabat",
      "word": "berjabat",
      "pos": "v",
-     "zh": "握手；任职",
+     "zh": "握手（berjabat tangan）；任职",
      "audio": "edge/ardi/id-berjabat.ogg",
      "tier": "t5",
      "rank": 5255,
      "affixCat": "ber-",
      "affixHint": "不及物/持有前缀 ber-（词根 jabat）",
-     "exI": "Mereka berjabat tangan setelah selesai melakukan pembicaraan.",
-     "exZ": "谈话结束后他们互相握手。"
+     "exI": "Kedua pemimpin negara berjabat tangan hangat di depan para wartawan.",
+     "exZ": "两国领导人在记者面前热情握手。"
     },
     {
      "id": "menjabat",
      "word": "menjabat",
      "pos": "v",
-     "zh": "执掌；任职",
+     "zh": "担任；任职；执掌",
      "audio": "edge/ardi/id-menjabat.ogg",
      "tier": "t4",
      "rank": 5317,
@@ -1299,7 +1299,7 @@
      "id": "wujud",
      "word": "wujud",
      "pos": "n",
-     "zh": "形态；实体；存在",
+     "zh": "形态；实体；体现",
      "audio": "edge/ardi/id-wujud.ogg",
      "tier": "t4",
      "rank": 3985,
@@ -1312,20 +1312,20 @@
      "id": "mewujudkan",
      "word": "mewujudkan",
      "pos": "v",
-     "zh": "实现；落实",
+     "zh": "实现；落实；使成形",
      "audio": "edge/ardi/id-mewujudkan.ogg",
      "tier": "t4",
      "rank": 4083,
      "affixCat": "meN-kan",
      "affixHint": "主动使动/受益环缀 meN-…-kan（词根 wujud）",
-     "exI": "Kami ingin mewujudkan taman bermain di lingkungan ini.",
-     "exZ": "我们想在这个社区建成一座游乐场。"
+     "exI": "Pemerintah daerah berupaya mewujudkan layanan transportasi publik yang terintegrasi.",
+     "exZ": "地方政府正努力实现一体化的公共交通服务。"
     },
     {
      "id": "terwujud",
      "word": "terwujud",
      "pos": "v",
-     "zh": "实现；落实；证实",
+     "zh": "得以实现；落实；成真",
      "audio": "edge/ardi/id-terwujud.ogg",
      "tier": "t4",
      "rank": 4247,
@@ -1338,14 +1338,14 @@
      "id": "berwujud",
      "word": "berwujud",
      "pos": "v",
-     "zh": "有……的形状；有形的",
+     "zh": "呈……形状；有形的；具体的",
      "audio": "edge/ardi/id-berwujud.ogg",
      "tier": "t5",
      "rank": 9505,
      "affixCat": "ber-",
      "affixHint": "不及物/持有前缀 ber-（词根 wujud）",
      "exI": "Patung itu berwujud seekor burung yang sangat indah.",
-     "exZ": "这座雕像有着一只飞鸟的形状。"
+     "exZ": "那座雕像呈一只精美飞鸟的形状。"
     }
    ]
   },
@@ -1358,53 +1358,53 @@
      "id": "bongkar",
      "word": "bongkar",
      "pos": "v",
-     "zh": "卸下；拆开",
+     "zh": "卸货；拆开；掀翻",
      "audio": "edge/ardi/id-bongkar.ogg",
      "tier": "t5",
      "rank": 6175,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Kuli-kuli sedang bongkar muatan dari kapal di pelabuhan.",
-     "exZ": "工人们正在港口从船上卸货。"
+     "exI": "Mesin generator yang rusak itu terpaksa kami bongkar untuk mencari penyebabnya.",
+     "exZ": "那台损坏的发电机我们只好拆开来查找原因。"
     },
     {
      "id": "membongkar",
      "word": "membongkar",
      "pos": "v",
-     "zh": "卸下；拆开；揭露",
+     "zh": "拆开；卸下；揭露（内幕/案件）",
      "audio": "edge/ardi/id-membongkar.ogg",
      "tier": "t4",
      "rank": 3299,
      "affixCat": "meN-",
      "affixHint": "主动前缀 meN-（词根 bongkar）",
-     "exI": "Pekerja membongkar barang dari truk besar.",
-     "exZ": "工人从大卡车上卸下货物。"
+     "exI": "Petugas pelabuhan berhasil membongkar jaringan penyelundupan barang ilegal itu.",
+     "exZ": "港口工作人员成功捣毁了那个非法走私团伙。"
     },
     {
      "id": "terbongkar",
      "word": "terbongkar",
      "pos": "v",
-     "zh": "被拆开；被揭穿",
+     "zh": "被揭穿；被拆开；败露",
      "audio": "edge/ardi/id-terbongkar.ogg",
      "tier": "t5",
      "rank": 5408,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 bongkar）",
-     "exI": "Rahasia mereka akhirnya terbongkar di depan semua orang.",
-     "exZ": "他们的秘密最终在众人面前被揭穿。"
+     "exI": "Praktik penipuan berkedok investasi itu akhirnya terbongkar setelah korban melapor.",
+     "exZ": "受害者报案后，那起伪装成投资的诈骗行径最终败露。"
     },
     {
      "id": "pembongkaran",
      "word": "pembongkaran",
      "pos": "n",
-     "zh": "拆除；揭露",
+     "zh": "拆除；卸载；揭露",
      "audio": "edge/ardi/id-pembongkaran.ogg",
      "tier": "t6",
      "rank": 10078,
      "affixCat": "peN-an",
      "affixHint": "动作/过程名词环缀 peN-…-an（词根 bongkar）",
-     "exI": "Pembongkaran gedung tua akan dimulai besok pagi.",
-     "exZ": "老建筑的拆除工作将于明早开始。"
+     "exI": "Pembongkaran gedung tua itu akan dimulai besok pagi dengan pengamanan ketat.",
+     "exZ": "那座老建筑的拆除工作将于明早在严密安保下启动。"
     }
    ]
   },
@@ -1417,20 +1417,20 @@
      "id": "sangkut",
      "word": "sangkut",
      "pos": "v",
-     "zh": "勾住；挂住",
+     "zh": "挂住；勾住；关联（常用 sangkut paut 瓜葛）",
      "audio": "edge/ardi/id-sangkut.ogg",
      "tier": "t6",
      "rank": 9315,
      "affixCat": "root",
      "affixHint": "",
-     "exI": "Jangan sangkut tas itu di paku yang kecil.",
-     "exZ": "别把那个包挂在小钉子上。"
+     "exI": "Persoalan pribadi itu tidak ada sangkut pautnya dengan kebijakan kantor.",
+     "exZ": "那件私事与公司政策毫无瓜葛。"
     },
     {
      "id": "menyangkut",
      "word": "menyangkut",
      "pos": "v",
-     "zh": "勾住；涉及",
+     "zh": "涉及；关系到；挂住",
      "audio": "edge/ardi/id-menyangkut.ogg",
      "tier": "t4",
      "rank": 4246,
@@ -1443,27 +1443,27 @@
      "id": "tersangkut",
      "word": "tersangkut",
      "pos": "v",
-     "zh": "被缠住；受牵连",
+     "zh": "被挂住；被缠住；受牵连",
      "audio": "edge/ardi/id-tersangkut.ogg",
      "tier": "t5",
      "rank": 4306,
      "affixCat": "ter-",
      "affixHint": "状态/无意/被动前缀 ter-（词根 sangkut）",
-     "exI": "Layang-layang itu tersangkut di pohon.",
-     "exZ": "那只风筝挂在树上了。"
+     "exI": "Layang-layang milik anak itu tersangkut di dahan pohon yang tinggi.",
+     "exZ": "那个孩子的风筝挂在高高的树枝上了。"
     },
     {
      "id": "bersangkutan",
      "word": "bersangkutan",
      "pos": "v",
-     "zh": "有关；涉及",
+     "zh": "有关的；相关的；涉及的",
      "audio": "edge/ardi/id-bersangkutan.ogg",
      "tier": "t5",
      "rank": 7490,
-     "affixCat": "ber-",
-     "affixHint": "不及物/持有前缀 ber-（词根 sangkut）",
-     "exI": "Orang yang bersangkutan akan dihubungi besok.",
-     "exZ": "相关的人明天会被联系。"
+     "affixCat": "ber-an",
+     "affixHint": "相互/状态环缀 ber-…-an（词根 sangkut）",
+     "exI": "Pihak yang bersangkutan diminta hadir dalam rapat klarifikasi besok pagi.",
+     "exZ": "有关方面被要求出席明天上午的澄清会议。"
     }
    ]
   }
@@ -1473,12 +1473,12 @@
    "id": "gagap",
    "word": "gagap",
    "pos": "n",
-   "zh": "口吃",
+   "zh": "口吃；结巴",
    "audio": "edge/ardi/id-gagap.ogg",
    "tier": "t5",
    "rank": 5889,
-   "exI": "Anak itu sempat gagap saat berbicara di depan kelas.",
-   "exZ": "那孩子在全班面前说话时有点结巴。"
+   "exI": "Gangguan gagap pada anak dapat dikurangi melalui terapi wicara secara teratur.",
+   "exZ": "儿童的口吃障碍可以通过定期言语治疗得到改善。"
   },
   {
    "id": "pakar",
@@ -1488,8 +1488,8 @@
    "audio": "edge/ardi/id-pakar.ogg",
    "tier": "t4",
    "rank": 5904,
-   "exI": "Pakar gizi menyarankan makan sayur setiap hari.",
-   "exZ": "营养专家建议每天吃蔬菜。"
+   "exI": "Pakar gizi menyarankan masyarakat mengonsumsi sayuran segar setiap hari.",
+   "exZ": "营养专家建议公众每天食用新鲜蔬菜。"
   },
   {
    "id": "rekayasa",
@@ -1510,8 +1510,8 @@
    "audio": "edge/ardi/id-teguh.ogg",
    "tier": "t4",
    "rank": 5229,
-   "exI": "Dia teguh pada pendiriannya meski banyak yang menentang.",
-   "exZ": "尽管很多人反对，他仍坚持自己的立场。"
+   "exI": "Dia tetap teguh pada pendiriannya meskipun banyak pihak yang menentang.",
+   "exZ": "尽管有许多人反对，他依然坚持自己的立场。"
   },
   {
    "id": "denda",
@@ -1521,19 +1521,19 @@
    "audio": "edge/ardi/id-denda.ogg",
    "tier": "t5",
    "rank": 5175,
-   "exI": "Denda keterlambatan buku perpustakaan dua ribu rupiah per hari.",
-   "exZ": "图书馆图书逾期罚款每天两千盾。"
+   "exI": "Denda keterlambatan pengembalian buku perpustakaan sebesar dua ribu rupiah per hari.",
+   "exZ": "图书馆图书逾期归还的罚款为每天两千盾。"
   },
   {
    "id": "cukai",
    "word": "cukai",
    "pos": "n",
-   "zh": "税；关税；消费税",
+   "zh": "消费税；货物税",
    "audio": "edge/ardi/id-cukai.ogg",
    "tier": "t5",
    "rank": 6477,
-   "exI": "Barang itu dikenai cukai karena termasuk barang impor.",
-   "exZ": "那件货物属进口商品，需缴纳消费税。"
+   "exI": "Pemerintah menaikkan tarif cukai hasil tembakau mulai awal tahun depan.",
+   "exZ": "政府从明年初起提高烟草制品的消费税税率。"
   },
   {
    "id": "majikan",
@@ -1550,7 +1550,7 @@
    "id": "kilang",
    "word": "kilang",
    "pos": "n",
-   "zh": "碾磨机；工厂",
+   "zh": "炼油厂；加工厂；碾磨机",
    "audio": "edge/ardi/id-kilang.ogg",
    "tier": "t5",
    "rank": 6640,
@@ -1565,8 +1565,8 @@
    "audio": "edge/ardi/id-surel.ogg",
    "tier": "t5",
    "rank": 6651,
-   "exI": "Saya mengirim surel kepada teman saya pagi tadi.",
-   "exZ": "我今早给我的朋友发了电子邮件。"
+   "exI": "Panitia telah mengirim surel konfirmasi kepada seluruh peserta seminar.",
+   "exZ": "组委会已向全体研讨会参会者发送了确认电子邮件。"
   },
   {
    "id": "mahkamah",
@@ -1580,15 +1580,15 @@
    "exZ": "法院很快就对那件案子作出了裁决。"
   },
   {
-   "id": "rinci",
-   "word": "rinci",
+   "id": "unsur",
+   "word": "unsur",
    "pos": "n",
-   "zh": "详细；明细",
-   "audio": "edge/ardi/id-rinci.ogg",
-   "tier": "t5",
-   "rank": 4904,
-   "exI": "Penjelasan guru sangat rinci sehingga semua murid paham.",
-   "exZ": "老师讲得很详细，所以所有学生都听懂了。"
+   "zh": "元素；要素；成分",
+   "audio": "edge/ardi/id-unsur.ogg",
+   "tier": "t4",
+   "rank": 4920,
+   "exI": "Air dan udara merupakan unsur penting bagi kelangsungan hidup manusia.",
+   "exZ": "水和空气是人类赖以生存的重要要素。"
   },
   {
    "id": "jengkel",
@@ -1598,19 +1598,19 @@
    "audio": "edge/ardi/id-jengkel.ogg",
    "tier": "t5",
    "rank": 4868,
-   "exI": "Aku jengkel karena dia terlambat lagi.",
-   "exZ": "他又迟到了，我很恼火。"
+   "exI": "Ia merasa jengkel karena jadwal rapat kembali diubah secara mendadak.",
+   "exZ": "会议日程再次临时变动，他感到很恼火。"
   },
   {
    "id": "pelat",
    "word": "pelat",
-   "pos": "a",
-   "zh": "口齿不清；金属板、牌照、唱片",
+   "pos": "n",
+   "zh": "金属板；车牌；唱片（另：口齿不清）",
    "audio": "edge/ardi/id-pelat.ogg",
    "tier": "t5",
    "rank": 6735,
-   "exI": "Dia berbicara dengan suara yang pelat karena lidahnya cedera.",
-   "exZ": "他因为舌头受伤，说话口齿不清。"
+   "exI": "Polisi memeriksa pelat nomor kendaraan yang terparkir di bahu jalan.",
+   "exZ": "警察检查了停在路肩上的车辆牌照。"
   },
   {
    "id": "makmur",
@@ -1682,12 +1682,12 @@
    "id": "tingkah",
    "word": "tingkah",
    "pos": "n",
-   "zh": "花样；举止，行为",
+   "zh": "举止；行为；花样",
    "audio": "edge/ardi/id-tingkah.ogg",
    "tier": "t4",
    "rank": 4630,
-   "exI": "Tingkah anak itu lucu sekali.",
-   "exZ": "那孩子的举动非常可爱。"
+   "exI": "Tingkah laku karyawan baru itu sangat sopan kepada setiap tamu.",
+   "exZ": "那位新员工对每位客人的举止都非常礼貌。"
   },
   {
    "id": "ibadah",
@@ -1697,8 +1697,8 @@
    "audio": "edge/ardi/id-ibadah.ogg",
    "tier": "t4",
    "rank": 7295,
-   "exI": "Keluarga itu pergi ke masjid untuk ibadah bersama.",
-   "exZ": "那家人一起去清真寺做礼拜。"
+   "exI": "Umat Islam di seluruh dunia menjalankan ibadah puasa selama bulan Ramadan.",
+   "exZ": "世界各地的穆斯林在斋月期间履行斋戒功修。"
   },
   {
    "id": "alumni",
@@ -1708,8 +1708,8 @@
    "audio": "edge/ardi/id-alumni.ogg",
    "tier": "t4",
    "rank": 7352,
-   "exI": "Reuni alumni akan diadakan di sekolah bulan ini.",
-   "exZ": "校友聚会将于本月在校内举办。"
+   "exI": "Reuni alumni akan diadakan di kampus pada akhir bulan ini.",
+   "exZ": "校友聚会将于本月底在校园内举办。"
   },
   {
    "id": "tabah",
@@ -1726,12 +1726,12 @@
    "id": "receh",
    "word": "récéh",
    "pos": "a",
-   "zh": "零钱；小额（写作：receh）",
+   "zh": "小额的；零钱（如 uang receh）",
    "audio": "edge/ardi/id-receh.ogg",
    "tier": "t5",
    "rank": 7482,
-   "exI": "Saya punya uang receh untuk membayar parkir.",
-   "exZ": "我有零钱用来付停车费。"
+   "exI": "Pengendara sebaiknya menyiapkan uang receh sebelum memasuki area parkir.",
+   "exZ": "驾驶员在进入停车场前最好先准备好零钱。"
   }
  ]
 }
