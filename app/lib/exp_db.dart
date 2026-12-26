@@ -5,8 +5,9 @@
 ///    `katamemo.db`**，不占主 App 每日额度，不碰主 App `srs`/`study_log`/`plan`/`user_edit`。
 /// 2. **只读协变量采集**：入组/导出时仅以只读方式统计主 App 既有学习记录
 ///    （`priorAppUser`、`priorMainSrsReps`、`mainAppOverlapCount`），供论文分层控制。
-/// 3. **日内幂等顺延**：`buried_gathered_day` 确保 `ExpScheduler.gatherDailyReviews` 的
-///    同根被动顺延每天最多触发一次，重复打开实验页不会二次顺延卡片。
+/// 3. **Anki V3 非破坏性答题触发埋葬（`buried_until_day`）**：打开仪表盘只读预览，
+///    绝不改写 `due_day` 或提前递增 `buried_count`；仅当用户实际作答同根 `DB` 卡时，
+///    在同一次 SQLite 事务中原子落盘 `buried_until_day = todayDay`（次日 04:00 自动解埋）。
 /// 4. **Android + Web 双端兼容 · 知情同意 · 双轨可控提交**：
 ///    - 统一走 `platform/io_shim.dart` 与 `ensureWebDatabaseFactory()`，支持 Android APK
 ///      与 Web 浏览器（iOS/macOS/PC）；
@@ -323,7 +324,7 @@ class ExpDb {
             : p.join(await getDatabasesPath(), kExpDbFileName));
     final db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE exp_meta (
@@ -345,6 +346,7 @@ class ExpDb {
             last_review_day INTEGER,
             last_review_ts INTEGER,
             due_day INTEGER,
+            buried_until_day INTEGER,
             buried_count INTEGER NOT NULL DEFAULT 0,
             total_buried_count INTEGER NOT NULL DEFAULT 0,
             prior_known INTEGER NOT NULL DEFAULT 0
@@ -394,6 +396,13 @@ class ExpDb {
         ''');
         await db.execute(
             'CREATE INDEX idx_exp_log_day ON exp_log(day_index, card_id)');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE exp_srs ADD COLUMN buried_until_day INTEGER',
+          );
+        }
       },
     );
     return ExpDb._(db);
@@ -650,60 +659,20 @@ class ExpDb {
           allStates[cid]!.rootId,
     };
 
-    // 2. 到期复习（全量放行，绝不设总额度截断；被动同根顺延每日最多执行 1 次）
+    // 2. 到期复习（全量放行，绝不设总额度截断；纯只读收集，绝不改写 exp_srs！）
+    //    同根 DB 冲突卡仅在此处暂缓展示，待用户实际作答同根卡时由 recordReview
+    //    原子写入 `buried_until_day = todayDay`（不篡改原 `due_day`）。
     final gather = ExpScheduler.gatherDailyReviews(
       allStates,
       todayDay: todayDay,
       blockedDbRootsToday: blockedDbRootsToday,
     );
-    final lastGatheredDay =
-        int.tryParse(await _getMeta('buried_gathered_day') ?? '');
-    var buriedToday =
-        int.tryParse(await _getMeta('buried_today_count') ?? '') ?? 0;
-
-    List<String> reviewIds;
-    if (lastGatheredDay != todayDay) {
-      buriedToday = gather.buriedCards.length;
-      if (gather.buriedCards.isNotEmpty) {
-        ExpScheduler.applyBuries(allStates, gather);
-        await _db.transaction((txn) async {
-          for (final b in gather.buriedCards) {
-            final st = allStates[b.cardId]!;
-            await txn.insert(
-              'exp_srs',
-              _stateToRow(st),
-              conflictAlgorithm: ConflictAlgorithm.replace,
-            );
-          }
-          await txn.insert(
-            'exp_meta',
-            {'key': 'buried_gathered_day', 'value': '$todayDay'},
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
-          await txn.insert(
-            'exp_meta',
-            {'key': 'buried_today_count', 'value': '$buriedToday'},
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
-        });
-      } else {
-        await _setMeta('buried_gathered_day', '$todayDay');
-        await _setMeta('buried_today_count', '0');
-      }
-      reviewIds = gather.dueCardIds;
-    } else {
-      reviewIds = ExpScheduler.gatherDailyReviews(
-        allStates,
-        todayDay: todayDay,
-        maxConsecutiveBuries: 0,
-      ).dueCardIds;
-    }
 
     return ExpTodayQueue(
-      reviewCardIds: reviewIds,
+      reviewCardIds: gather.dueCardIds,
       newCardIds: newIds,
       activeSessionIdx: chosenSessionIdx,
-      buriedTodayCount: buriedToday,
+      buriedTodayCount: gather.totalHiddenTodayCount,
     );
   }
 
@@ -750,6 +719,14 @@ class ExpDb {
         _stateToRow(outcome.nextState),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+      // Anki V3 非破坏性答题触发埋葬：与本次评分同一事务原子落盘，绝不改原 due_day
+      for (final buried in outcome.buriedSiblings) {
+        await txn.insert(
+          'exp_srs',
+          _stateToRow(buried),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
       await txn.insert('exp_log', {
         'ts_ms': now.millisecondsSinceEpoch,
         'local_date': ExpFsrsMath.studyDateLocal(now),
@@ -977,6 +954,7 @@ class ExpDb {
         'last_review_day': st.lastReviewDay,
         'last_review_ts': st.lastReviewTs,
         'due_day': st.dueDay,
+        'buried_until_day': st.buriedUntilDay,
         'buried_count': st.buriedCount,
         'total_buried_count': st.totalBuriedCount,
         'prior_known': st.priorKnown ? 1 : 0,
@@ -995,6 +973,7 @@ class ExpDb {
         lastReviewDay: (r['last_review_day'] as num?)?.toInt(),
         lastReviewTs: (r['last_review_ts'] as num?)?.toInt(),
         dueDay: (r['due_day'] as num?)?.toInt(),
+        buriedUntilDay: (r['buried_until_day'] as num?)?.toInt(),
         buriedCount: (r['buried_count'] as num?)?.toInt() ?? 0,
         totalBuriedCount: (r['total_buried_count'] as num?)?.toInt() ?? 0,
         priorKnown: ((r['prior_known'] as num?)?.toInt() ?? 0) == 1,

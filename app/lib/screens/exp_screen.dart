@@ -266,8 +266,13 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         now: now,
         sessionIdx: _todayQueue?.activeSessionIdx,
       );
-      _states = Map<String, ExpCardState>.from(_states)
+      final nextStates = Map<String, ExpCardState>.from(_states)
         ..[cardId] = outcome.nextState;
+      for (final b in outcome.buriedSiblings) {
+        nextStates[b.cardId] = b;
+        _activeQueue.remove(b.cardId);
+      }
+      _states = nextStates;
 
       if (outcome.requeueIntraday) {
         final insertAt = math.min(_activeQueue.length, kExpRelearnGap);

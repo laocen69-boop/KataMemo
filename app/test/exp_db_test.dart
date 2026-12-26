@@ -100,21 +100,50 @@ void main() {
         );
       }
       final d2 = DateTime(2026, 12, 26, 20, 0);
+      final d2Idx = ExpFsrsMath.dayIndexLocal(d2);
       final q2 = await db.loadTodayQueue(d2);
-      final states = await db.loadAllStates();
-      final newDbRoots = {
+      final statesBefore = await db.loadAllStates();
+      final newDbCards = [
         for (final cid in q2.newCardIds)
-          if (states[cid]!.condition.dispersedReview) states[cid]!.rootId,
-      };
+          if (statesBefore[cid]!.condition.dispersedReview) cid,
+      ];
+      final newDbRoots = {for (final cid in newDbCards) statesBefore[cid]!.rootId};
       final reviewDbRoots = {
         for (final cid in q2.reviewCardIds)
-          if (states[cid]!.condition.dispersedReview) states[cid]!.rootId,
+          if (statesBefore[cid]!.condition.dispersedReview) statesBefore[cid]!.rootId,
       };
       // Zero overlap between DB review roots and DB new-card roots on Day 2!
       expect(newDbRoots.intersection(reviewDbRoots), isEmpty);
+      // Before answering any card on Day 2, NO DB card was falsely buried yet!
+      final totalBuriedBeforeAnswer = statesBefore.values
+          .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
+      expect(totalBuriedBeforeAnswer, 0);
+
+      // Answering today's DE x DB new cards atomically buries yesterday's same-root review cards
+      // WITHOUT mutating their original dueDay!
+      for (final cid in newDbCards) {
+        await db.recordReview(
+          cardId: cid,
+          rating: 2,
+          flipMs: 1100,
+          backMs: 500,
+          audioPlays: 1,
+          now: d2,
+          sessionIdx: q2.activeSessionIdx,
+        );
+      }
+      final statesAfter = await db.loadAllStates();
+      final buriedByNew = statesAfter.values
+          .where((s) => s.buriedUntilDay == d2Idx)
+          .toList();
+      expect(buriedByNew, isNotEmpty);
+      for (final b in buriedByNew) {
+        expect(b.dueDay, d2Idx, reason: 'Original dueDay must remain untouched');
+        expect(b.buriedCount, 1);
+      }
       // While CI review roots from Day 1 still appear untouched on Day 2
       final reviewCiCount = q2.reviewCardIds
-          .where((cid) => states[cid]!.condition == ExpCondition.deCi)
+          .where((cid) => statesBefore[cid]!.condition == ExpCondition.deCi)
           .length;
       expect(reviewCiCount, greaterThan(0));
       await db.close();
@@ -190,36 +219,111 @@ void main() {
       expect(summary['totalLogs'], 10);
     });
 
-    test('passive DB bury runs at most once per logical day (idempotent reopen)', () async {
+    test('Anki V3 non-destructive bury-on-answer: glance-without-study writes 0 buries, intraday retry is idempotent, skipped day stays fair', () async {
+      // Session 0 introduces ce_ci; Session 1 introduces ce_db (4 siblings -> due on Day 3 when rated Hard).
       final d1 = DateTime(2026, 12, 25, 10, 0);
-      await expDb.enroll(rawParticipantId: 'P01', corpus: corpus, now: d1);
+      await expDb.enroll(rawParticipantId: 'P02', corpus: corpus, now: d1);
       final q1 = await expDb.loadTodayQueue(d1);
-
       for (final cid in q1.newCardIds) {
         await expDb.recordReview(
           cardId: cid,
-          rating: 1,
-          flipMs: 1500,
-          backMs: 900,
+          rating: 3, // Easy -> moves far away so Day 3 only collides on Session 1's ce_db cluster
+          flipMs: 900,
+          backMs: 400,
           audioPlays: 0,
           now: d1,
           sessionIdx: 0,
         );
       }
 
+      // Day 2: complete Session 1 (contains the 4-card ce_db cluster) rated Hard -> due on Day 3
       final d2 = DateTime(2026, 12, 26, 10, 0);
-      final firstOpen = await expDb.loadTodayQueue(d2);
-      final statesAfterFirst = await expDb.loadAllStates();
-      final totalBuriedAfterFirst = statesAfterFirst.values
-          .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
+      final q2 = await expDb.loadTodayQueue(d2);
+      for (final cid in q2.newCardIds) {
+        await expDb.recordReview(
+          cardId: cid,
+          rating: 1, // Hard -> 1d due on Day 3
+          flipMs: 1500,
+          backMs: 900,
+          audioPlays: 0,
+          now: d2,
+          sessionIdx: q2.activeSessionIdx,
+        );
+      }
 
-      final secondOpen = await expDb.loadTodayQueue(d2.add(const Duration(hours: 1)));
-      final statesAfterSecond = await expDb.loadAllStates();
-      final totalBuriedAfterSecond = statesAfterSecond.values
-          .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
+      final d3 = DateTime(2026, 12, 27, 10, 0);
+      final d3Idx = ExpFsrsMath.dayIndexLocal(d3);
 
-      expect(totalBuriedAfterSecond, totalBuriedAfterFirst);
-      expect(secondOpen.reviewCardIds, firstOpen.reviewCardIds);
+      // 1. Glance at dashboard 5 times WITHOUT answering -> ZERO bury writes, original dueDay untouched!
+      final firstOpen = await expDb.loadTodayQueue(d3);
+      for (var i = 0; i < 4; i++) {
+        final reopen = await expDb.loadTodayQueue(d3.add(Duration(minutes: i + 10)));
+        expect(reopen.reviewCardIds, firstOpen.reviewCardIds);
+        expect(reopen.buriedTodayCount, firstOpen.buriedTodayCount);
+      }
+      final statesGlance = await expDb.loadAllStates();
+      expect(
+        statesGlance.values.fold<int>(0, (acc, s) => acc + s.totalBuriedCount),
+        0,
+        reason: 'Opening dashboard without studying must never bump buriedCount',
+      );
+      final ceDbDue = statesGlance.values
+          .where((s) => s.condition == ExpCondition.ceDb && s.phase == ExpCardPhase.review)
+          .toList();
+      expect(ceDbDue.length, 4);
+      final firstDbCid = firstOpen.reviewCardIds
+          .firstWhere((id) => statesGlance[id]!.condition == ExpCondition.ceDb);
+
+      // 2. Answer 1st CE x DB card with Again (intraday requeue), then Good ->
+      //    siblings buried ONCE (idempotent), original dueDay preserved at d3Idx!
+      final outAgain = await expDb.recordReview(
+        cardId: firstDbCid,
+        rating: 0,
+        flipMs: 1800,
+        backMs: 800,
+        audioPlays: 1,
+        now: d3,
+      );
+      expect(outAgain.requeueIntraday, isTrue);
+      expect(outAgain.buriedSiblings.length, 3);
+      for (final b in outAgain.buriedSiblings) {
+        expect(b.buriedUntilDay, d3Idx);
+        expect(b.buriedCount, 1);
+        expect(b.totalBuriedCount, 1);
+        expect(b.dueDay, d3Idx);
+      }
+      final outRetry = await expDb.recordReview(
+        cardId: firstDbCid,
+        rating: 2,
+        flipMs: 1200,
+        backMs: 600,
+        audioPlays: 1,
+        now: d3.add(const Duration(minutes: 4)),
+      );
+      expect(outRetry.buriedSiblings, isEmpty,
+          reason: 'Intraday retry on same day must NOT double-bury siblings');
+
+      // 3. Reopen later same day -> the 3 buried siblings stay hidden
+      final reopenAfter = await expDb.loadTodayQueue(d3.add(const Duration(hours: 2)));
+      for (final b in outAgain.buriedSiblings) {
+        expect(reopenAfter.reviewCardIds.contains(b.cardId), isFalse);
+      }
+
+      // 4. Skip Day 4 completely, open Day 5 -> auto-unburied, buriedCount STILL 1, dueDay STILL d3Idx!
+      final d5 = d3.add(const Duration(days: 2));
+      final q5 = await expDb.loadTodayQueue(d5);
+      final statesD5 = await expDb.loadAllStates();
+      for (final b in outAgain.buriedSiblings) {
+        final st = statesD5[b.cardId]!;
+        expect(st.isBuriedOn(ExpFsrsMath.dayIndexLocal(d5)), isFalse);
+        expect(st.buriedCount, 1);
+        expect(st.dueDay, d3Idx);
+      }
+      // Exactly 1 of the 3 unburied CE x DB siblings is queued on Day 5
+      final d5CeDb = q5.reviewCardIds
+          .where((id) => statesD5[id]!.condition == ExpCondition.ceDb)
+          .length;
+      expect(d5CeDb, 1);
     });
 
     test('reproducible 4-participant x 21-day Latin-square end-to-end simulation', () async {
@@ -277,6 +381,9 @@ void main() {
               sessionIdx: q.activeSessionIdx,
             );
             stepMin++;
+            for (final b in out.buriedSiblings) {
+              work.remove(b.cardId);
+            }
             if (out.requeueIntraday) {
               work.insert(math.min(work.length, kExpRelearnGap), cid);
             }

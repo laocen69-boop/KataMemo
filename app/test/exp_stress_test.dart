@@ -35,15 +35,25 @@ void main() {
       var maxBuriedSeen = 0;
       for (var d = 0; d < 21; d++) {
         final now = base.add(Duration(days: d));
-        // Reopen 5 times on same day -> must never double-bury or unlock 2nd new session
+        // Reopen 5 times on same day -> must be 100% read-only on exp_srs (zero bury writes before answering!)
+        final preTotalBuried = (await hardDb.loadAllStates())
+            .values
+            .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
         final qFirst = await hardDb.loadTodayQueue(now);
         for (var r = 0; r < 4; r++) {
           final qAgain = await hardDb.loadTodayQueue(now.add(Duration(minutes: r + 1)));
           expect(qAgain.reviewCardIds, qFirst.reviewCardIds);
           expect(qAgain.newCardIds, qFirst.newCardIds);
         }
+        final postGlanceBuried = (await hardDb.loadAllStates())
+            .values
+            .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
+        expect(postGlanceBuried, preTotalBuried,
+            reason: 'Glancing at queue 5x must never mutate exp_srs buries');
         expect(qFirst.newCardIds.length <= 10, isTrue);
-        for (final cid in qFirst.combinedCardIds) {
+        final hardWork = List<String>.from(qFirst.combinedCardIds);
+        while (hardWork.isNotEmpty) {
+          final cid = hardWork.removeAt(0);
           final out = await hardDb.recordReview(
             cardId: cid,
             rating: 1, // Hard
@@ -53,6 +63,9 @@ void main() {
             now: now,
             sessionIdx: qFirst.activeSessionIdx,
           );
+          for (final b in out.buriedSiblings) {
+            hardWork.remove(b.cardId);
+          }
           expect(out.nextState.stability.isFinite, isTrue);
           expect(out.nextState.difficulty.isFinite, isTrue);
           expect(out.rPredBefore >= 0.0 && out.rPredBefore <= 1.0, isTrue);
@@ -67,6 +80,7 @@ void main() {
           if (!out.nextState.condition.dispersedReview) {
             expect(out.buriedCountBefore, 0);
             expect(out.dispersedByFuzz, isFalse);
+            expect(out.buriedSiblings, isEmpty);
           }
         }
       }
@@ -226,6 +240,10 @@ void main() {
               sessionIdx: q.activeSessionIdx,
             );
             stateCache[cid] = out.nextState;
+            for (final b in out.buriedSiblings) {
+              stateCache[b.cardId] = b;
+              work.remove(b.cardId);
+            }
             grandTotalLogs++;
             step++;
 
@@ -237,7 +255,9 @@ void main() {
             expect(out.buriedCountBefore <= kMaxConsecutiveBuries, isTrue);
 
             if (!st.condition.dispersedReview &&
-                (out.dispersedByFuzz || out.buriedCountBefore > 0)) {
+                (out.dispersedByFuzz ||
+                    out.buriedCountBefore > 0 ||
+                    out.buriedSiblings.isNotEmpty)) {
               grandCiViolations++;
             }
             if (!out.requeueIntraday) {

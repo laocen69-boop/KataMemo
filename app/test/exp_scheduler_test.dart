@@ -144,7 +144,7 @@ void main() {
     }
   });
 
-  test('DB proactive dispersion + reactive burying separates siblings without starving, CI untouched',
+  test('DB proactive dispersion + Anki V3 non-destructive bury-on-answer separates siblings without starving, CI untouched',
       () {
     // Proactive dispersion within Anki fuzz range [5, 9] for ivl=7
     final pick = ExpScheduler.pickDispersedDueDay(
@@ -156,7 +156,10 @@ void main() {
     expect(pick.dispersed, isTrue);
     expect(pick.targetDay, 109); // max gap inside [105, 109]
 
-    // Reactive burying on short-interval collision (ivl=2, fuzz=[2,2])
+    // Anki V3 non-destructive bury-on-answer on short-interval collision (ivl=2, fuzz=[2,2])
+    final day100 = DateTime(2026, 12, 1, 10, 0);
+    final d100 = ExpFsrsMath.dayIndexLocal(day100);
+    final d102 = d100 + 2;
     final states = <String, ExpCardState>{
       for (var i = 0; i < 4; i++)
         'db_$i': ExpCardState(
@@ -167,9 +170,10 @@ void main() {
           stability: 2.31,
           difficulty: 5.0,
           reps: 1,
-          firstSeenDay: 100,
-          lastReviewDay: 100,
-          dueDay: 102,
+          firstSeenDay: d100,
+          lastReviewDay: d100,
+          lastReviewTs: day100.millisecondsSinceEpoch,
+          dueDay: d102,
         ),
       for (var i = 0; i < 4; i++)
         'ci_$i': ExpCardState(
@@ -180,35 +184,82 @@ void main() {
           stability: 2.31,
           difficulty: 5.0,
           reps: 1,
-          firstSeenDay: 100,
-          lastReviewDay: 100,
-          dueDay: 102,
+          firstSeenDay: d100,
+          lastReviewDay: d100,
+          lastReviewTs: day100.millisecondsSinceEpoch,
+          dueDay: d102,
         ),
     };
 
-    // Day 102: CI releases all 4, DB releases 1 and buries 3
-    final g1 = ExpScheduler.gatherDailyReviews(states, todayDay: 102);
+    // Day 102 read-only gather: CI releases all 4, DB releases 1 and defers 3 (ZERO mutations yet!)
+    final g1 = ExpScheduler.gatherDailyReviews(states, todayDay: d102);
     expect(g1.dueCardIds.where((id) => id.startsWith('ci_')).length, 4);
     expect(g1.dueCardIds.where((id) => id.startsWith('db_')).length, 1);
-    expect(g1.buriedCards.length, 3);
-    ExpScheduler.applyBuries(states, g1);
+    expect(g1.deferredSiblingIds.length, 3);
+    for (final id in g1.deferredSiblingIds) {
+      expect(states[id]!.buriedCount, 0);
+      expect(states[id]!.buriedUntilDay, isNull);
+      expect(states[id]!.dueDay, d102);
+    }
 
-    // Mark the 1 released DB card reviewed -> moves far away
+    // Answer the 1 released DB card -> triggers Anki V3 bury-on-answer for the 3 siblings WITHOUT touching their dueDay!
     final released1 = g1.dueCardIds.firstWhere((id) => id.startsWith('db_'));
-    states[released1] = states[released1]!.copyWith(dueDay: 112, buriedCount: 0);
+    final out1 = ExpScheduler.applyReview(
+      current: states[released1]!,
+      rating: 2,
+      now: day100.add(const Duration(days: 2)),
+      allStates: states,
+    );
+    states[released1] = out1.nextState;
+    expect(out1.buriedSiblings.length, 3);
+    for (final b in out1.buriedSiblings) {
+      expect(b.buriedUntilDay, d102);
+      expect(b.buriedCount, 1);
+      expect(b.totalBuriedCount, 1);
+      expect(b.dueDay, d102, reason: 'Anki V3 bury must NEVER mutate original dueDay');
+      states[b.cardId] = b;
+    }
 
-    // Day 103: DB releases 1 (buriedCount=1) and buries 2 (to buriedCount=2)
-    final g2 = ExpScheduler.gatherDailyReviews(states, todayDay: 103);
+    // Re-gathering on same Day 102 hides all 3 already-buried DB siblings
+    final g1After = ExpScheduler.gatherDailyReviews(states, todayDay: d102);
+    expect(g1After.dueCardIds.where((id) => id.startsWith('db_')), isEmpty);
+    expect(g1After.alreadyBuriedTodayCount, 3);
+
+    // Day 103: automatic 04:00 unbury! DB releases 1 (buriedCount=1) and defers 2
+    final g2 = ExpScheduler.gatherDailyReviews(states, todayDay: d102 + 1);
     expect(g2.dueCardIds.where((id) => id.startsWith('db_')).length, 1);
-    expect(g2.buriedCards.length, 2);
-    ExpScheduler.applyBuries(states, g2);
+    expect(g2.deferredSiblingIds.length, 2);
     final released2 = g2.dueCardIds.firstWhere((id) => id.startsWith('db_'));
-    states[released2] = states[released2]!.copyWith(dueDay: 114, buriedCount: 0);
+    final out2 = ExpScheduler.applyReview(
+      current: states[released2]!,
+      rating: 2,
+      now: day100.add(const Duration(days: 3)),
+      allStates: states,
+    );
+    expect(out2.nextState.buriedCount, 0);
+    expect(out2.nextState.buriedUntilDay, isNull);
+    states[released2] = out2.nextState;
+    expect(out2.buriedSiblings.length, 2);
+    for (final b in out2.buriedSiblings) {
+      expect(b.buriedUntilDay, d102 + 1);
+      expect(b.buriedCount, 2);
+      expect(b.dueDay, d102, reason: 'Original dueDay still preserved across 2nd bury');
+      states[b.cardId] = b;
+    }
 
-    // Day 104: remaining 2 cards hit maxConsecutiveBuries=2 -> both released (zero starvation!)
-    final g3 = ExpScheduler.gatherDailyReviews(states, todayDay: 104);
+    // Day 104: remaining 2 cards hit maxConsecutiveBuries=2 -> both released & immune to burying (zero starvation!)
+    final g3 = ExpScheduler.gatherDailyReviews(states, todayDay: d102 + 2);
     expect(g3.dueCardIds.where((id) => id.startsWith('db_')).length, 2);
-    expect(g3.buriedCards, isEmpty);
+    expect(g3.deferredSiblingIds, isEmpty);
+    final released3 = g3.dueCardIds.firstWhere((id) => id.startsWith('db_'));
+    final out3 = ExpScheduler.applyReview(
+      current: states[released3]!,
+      rating: 2,
+      now: day100.add(const Duration(days: 4)),
+      allStates: states,
+    );
+    expect(out3.buriedSiblings, isEmpty,
+        reason: 'Sibling at maxConsecutiveBuries must not be buried again');
   });
 
   test('21-day Monte Carlo simulation confirms DB drastically reduces sibling collisions',
@@ -227,9 +278,8 @@ void main() {
       final now = baseDay.add(Duration(days: day));
       final todayDay = ExpFsrsMath.dayIndexLocal(now);
 
-      // 1) Gather due reviews
+      // 1) Read-only gather of due reviews
       final gather = ExpScheduler.gatherDailyReviews(states, todayDay: todayDay);
-      ExpScheduler.applyBuries(states, gather);
 
       // Count same-day sibling review collisions by condition
       final seenRootsCi = <String>{};
@@ -267,6 +317,9 @@ void main() {
           allStates: states,
         );
         states[cid] = out.nextState;
+        for (final b in out.buriedSiblings) {
+          states[b.cardId] = b;
+        }
         totalReviews++;
         if (out.requeueIntraday) {
           // Pass on intraday retry
@@ -277,6 +330,9 @@ void main() {
             allStates: states,
           );
           states[cid] = retry.nextState;
+          for (final b in retry.buriedSiblings) {
+            states[b.cardId] = b;
+          }
           expect(retry.requeueIntraday, isFalse);
         }
       }

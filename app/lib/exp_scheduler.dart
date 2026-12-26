@@ -11,9 +11,10 @@
 /// 3. **复习期同根分散（`DB` 主动层）**：移植 `open-spaced-repetition/fsrs4anki-helper`
 ///    `schedule/disperse_siblings.py` 思路——严格限定在合法 Fuzz 区间内，
 ///    选择使同词根兄弟卡最小间隔最大化的 `targetDay`，不破坏目标保留率曲线。
-/// 4. **复习期同根顺延兜底（`DB` 被动层）**：对齐 Anki 官方 `Bury Review Siblings`
-///    收集级联规则——当短间隔卡（`<2.5d`，无 Fuzz 窗）在同日撞车时，优先放行
-///    最紧迫（可提取性 $R$ 最低 / 曾被顺延优先）的 1 张，其余顺延 `+1d`，
+/// 4. **复习期同根非破坏性埋葬（`DB` 被动层）**：逐字对齐 Anki V3 `sched-buried`
+///    非破坏性「答题触发临时埋葬（bury-on-answer）」机制——打开页面预览绝不改写库；
+///    仅当用户实际作答某张 `DB` 卡时，将其余当日到期且未达上限的同根 `review` 兄弟卡
+///    标记 `buriedUntilDay = todayDay`（**绝不篡改原始 `dueDay`**，次日 04:00 切日自动解埋），
 ///    并设 `kMaxConsecutiveBuries = 2` 防饥饿闸门，记录 `buriedCount` 供统计协变量控制。
 /// 5. **新学排课（`CE` vs `DE`）**：24 词根簇 × 4 词 = 96 词，采用 4 臂循环拉丁方与
 ///    3 × 4 会话对称块（每会话固定 8 新词），数学上保证四格平均首次学习会话严格相等
@@ -111,9 +112,10 @@ class ExpCardState {
   final int? firstSeenDay; // 本地日历天索引（days since epoch）
   final int? lastReviewDay; // 本地日历天索引
   final int? lastReviewTs; // 毫秒时间戳（用于 4h 会话边界判定）
-  final int? dueDay; // 计划到期日历天索引
-  final int buriedCount; // 当前连续被同根顺延次数（复习后清零）
-  final int totalBuriedCount; // 全期累计被顺延次数（供论文汇报代价）
+  final int? dueDay; // 原始 FSRS 计划到期日历天索引（Anki V3 原则：埋葬绝不篡改此字段）
+  final int? buriedUntilDay; // Anki V3 sched-buried：临时埋葬截止逻辑日（次日 04:00 自动解埋）
+  final int buriedCount; // 当前连续被同根埋葬次数（复习后清零）
+  final int totalBuriedCount; // 全期累计被埋葬次数（供论文汇报代价）
   final bool priorKnown; // 首见即点 Easy（「我已认识」）标记
 
   const ExpCardState({
@@ -129,6 +131,7 @@ class ExpCardState {
     this.lastReviewDay,
     this.lastReviewTs,
     this.dueDay,
+    this.buriedUntilDay,
     this.buriedCount = 0,
     this.totalBuriedCount = 0,
     this.priorKnown = false,
@@ -136,6 +139,10 @@ class ExpCardState {
 
   bool get isIntradayStep =>
       phase == ExpCardPhase.learning || phase == ExpCardPhase.relearning;
+
+  /// 是否在指定逻辑学习日处于 Anki V3 临时埋葬态（次日 04:00 自动解埋）。
+  bool isBuriedOn(int todayDay) =>
+      buriedUntilDay != null && buriedUntilDay! >= todayDay;
 
   ExpCardState copyWith({
     ExpCardPhase? phase,
@@ -147,6 +154,8 @@ class ExpCardState {
     int? lastReviewDay,
     int? lastReviewTs,
     int? dueDay,
+    int? buriedUntilDay,
+    bool clearBuriedUntilDay = false,
     int? buriedCount,
     int? totalBuriedCount,
     bool? priorKnown,
@@ -164,6 +173,8 @@ class ExpCardState {
         lastReviewDay: lastReviewDay ?? this.lastReviewDay,
         lastReviewTs: lastReviewTs ?? this.lastReviewTs,
         dueDay: dueDay ?? this.dueDay,
+        buriedUntilDay:
+            clearBuriedUntilDay ? null : (buriedUntilDay ?? this.buriedUntilDay),
         buriedCount: buriedCount ?? this.buriedCount,
         totalBuriedCount: totalBuriedCount ?? this.totalBuriedCount,
         priorKnown: priorKnown ?? this.priorKnown,
@@ -182,6 +193,8 @@ class ExpReviewOutcome {
   final int fuzzMaxIvl;
   final bool dispersedByFuzz; // 是否因同根冲突在 Fuzz 窗内偏移
   final int buriedCountBefore;
+  /// 本次作答触发的 Anki V3 非破坏性同根临时埋葬清单（原 `dueDay` 不变，`buriedUntilDay = todayDay`）。
+  final List<ExpCardState> buriedSiblings;
 
   const ExpReviewOutcome({
     required this.nextState,
@@ -194,19 +207,24 @@ class ExpReviewOutcome {
     required this.fuzzMaxIvl,
     required this.dispersedByFuzz,
     required this.buriedCountBefore,
+    this.buriedSiblings = const [],
   });
 }
 
-/// 当日收集后的复习队列与被动顺延清单。
+/// 当日只读收集结果（完全非破坏性：不改写 `dueDay` 或 `buriedCount`）。
 class ExpDailyReviewGather {
   final List<String> dueCardIds; // 今日实际应复习顺序
-  final List<({String cardId, int fromDueDay, int toDueDay, int nextBuriedCount})>
-      buriedCards; // 因同根短间隔撞车被顺延 +1d 的卡
+  final List<String> deferredSiblingIds; // 今日暂缓展示的 DB 同根到期卡（待首张同根作答后落盘埋葬）
+  final int alreadyBuriedTodayCount; // 今日已因作答落盘埋葬的 DB 同根到期卡数
 
   const ExpDailyReviewGather({
     required this.dueCardIds,
-    required this.buriedCards,
+    required this.deferredSiblingIds,
+    this.alreadyBuriedTodayCount = 0,
   });
+
+  int get totalHiddenTodayCount =>
+      alreadyBuriedTodayCount + deferredSiblingIds.length;
 }
 
 // ============================================================================
@@ -582,18 +600,18 @@ class ExpScheduler {
     return (targetDay: bestDay, dispersed: bestDay != rawDueDay);
   }
 
-  /// 收集今日到期复习队列（对齐 Anki 官方收集序 + `DB` 同根被动顺延兜底）。
+  /// 只读收集今日到期复习队列（严格对齐 Anki V3 收集序 + 非破坏性同根埋葬预览）。
   ///
-  /// 规则：
+  /// 规则（**纯只读，绝不写库、绝不篡改 `dueDay` 或提前累加 `buriedCount`**）：
   /// 1. 仅处理 `dueDay <= todayDay` 的已学卡（到期复习**全量放行，不设总额度截断**）；
-  /// 2. 组内优先级：当日未完成重学步（`learning/relearning`）最先，其次按当前预测
-  ///    可提取性 $R$ 升序（越快忘的越先复），同等紧迫下优先放行 `buriedCount` 更高的卡；
-  /// 3. 对 `DB` 条件（`ce_db` / `de_db`）：若同一 `rootId` 今日有 ≥2 张 `review` 卡撞车
-  ///    （典型场景：短间隔 `<2.5d` 无 Fuzz 窗），放行最紧迫的 1 张，其余未达
-  ///    `kMaxConsecutiveBuries` 上限的卡顺延至 `todayDay + 1`；已达上限的卡强制放行不饥饿；
-  /// 4. 对 `CI` 条件（`ce_ci` / `de_ci`）：完全独立，**绝不**顺延任何同根卡。
-  /// [blockedDbRootsToday]：今日新词队列中已排定的 `DB` 词根集合，
-  /// 用于防止 `DE×DB` 昨日到期旧卡与今日同根新词在同一会话撞车（`CI` 不受影响）。
+  /// 2. 已在今日作答时标记 `isBuriedOn(todayDay)` 的卡直接跳过（次日 04:00 自动解埋）；
+  /// 3. 组内优先级：当日未完成学习/重学步（`learning/relearning`）最先且**永不埋葬**，
+  ///    其次按 `buriedCount` 降序、当前预测可提取性 $R$ 升序（越快忘越先复）；
+  /// 4. 对 `DB` 条件（`ce_db` / `de_db`）：若同一 `rootId` 今日已由更高优先级 `DB` 复习/学习步
+  ///    或今日新词（`blockedDbRootsToday`）占用，且本卡未达 `kMaxConsecutiveBuries` 上限，
+  ///    则暂缓放入 `deferredSiblingIds`（**仅在用户真正作答同根卡时由 [applyReview] 落盘埋葬**）；
+  ///    若用户只打开看一眼未作答，账本零污染；已达防饥饿上限的卡强制放行；
+  /// 5. 对 `CI` / `filler` 条件：完全独立，**绝不**暂缓或埋葬任何同根卡。
   static ExpDailyReviewGather gatherDailyReviews(
     Map<String, ExpCardState> allStates, {
     required int todayDay,
@@ -602,12 +620,18 @@ class ExpScheduler {
   }) {
     final intraday = <ExpCardState>[];
     final dueReviews = <ExpCardState>[];
+    var alreadyBuriedToday = 0;
+
     for (final st in allStates.values) {
       if (st.phase == ExpCardPhase.newCard) continue;
       if (st.isIntradayStep) {
         intraday.add(st);
       } else if (st.dueDay != null && st.dueDay! <= todayDay) {
-        dueReviews.add(st);
+        if (st.isBuriedOn(todayDay)) {
+          alreadyBuriedToday++;
+        } else {
+          dueReviews.add(st);
+        }
       }
     }
 
@@ -619,7 +643,7 @@ class ExpScheduler {
     }
 
     int compareReview(ExpCardState a, ExpCardState b) {
-      // 曾被顺延过的优先，避免反复被压
+      // 曾被埋葬过的优先，避免反复被压
       final bCmp = b.buriedCount.compareTo(a.buriedCount);
       if (bCmp != 0) return bCmp;
       // 预测可提取性越低（越快忘）越先复
@@ -640,12 +664,11 @@ class ExpScheduler {
     };
 
     final selectedReviews = <ExpCardState>[];
-    final buried =
-        <({String cardId, int fromDueDay, int toDueDay, int nextBuriedCount})>[];
+    final deferredIds = <String>[];
 
     for (final st in dueReviews) {
       if (!st.condition.dispersedReview) {
-        // CI：独立调度，绝不干预同根
+        // CI / filler：独立调度，绝不干预同根
         selectedReviews.add(st);
         continue;
       }
@@ -653,12 +676,7 @@ class ExpScheduler {
         activeRootsToday.add(st.rootId);
         selectedReviews.add(st);
       } else if (st.buriedCount < maxConsecutiveBuries) {
-        buried.add((
-          cardId: st.cardId,
-          fromDueDay: st.dueDay ?? todayDay,
-          toDueDay: todayDay + 1,
-          nextBuriedCount: st.buriedCount + 1,
-        ));
+        deferredIds.add(st.cardId);
       } else {
         // 达到防饥饿上限：强制放行今日复习
         selectedReviews.add(st);
@@ -673,24 +691,9 @@ class ExpScheduler {
         for (final st in intraday) st.cardId,
         for (final st in orderedReviews) st.cardId,
       ],
-      buriedCards: buried,
+      deferredSiblingIds: deferredIds,
+      alreadyBuriedTodayCount: alreadyBuriedToday,
     );
-  }
-
-  /// 将 [gatherDailyReviews] 产出的顺延结果写回状态映射（供沙盒持久化前调用）。
-  static void applyBuries(
-    Map<String, ExpCardState> allStates,
-    ExpDailyReviewGather gather,
-  ) {
-    for (final b in gather.buriedCards) {
-      final prev = allStates[b.cardId];
-      if (prev == null) continue;
-      allStates[b.cardId] = prev.copyWith(
-        dueDay: b.toDueDay,
-        buriedCount: b.nextBuriedCount,
-        totalBuriedCount: prev.totalBuriedCount + 1,
-      );
-    }
   }
 
   /// 对同日放行的复习队列做最小干扰整理（仅拉开撞车的 `DB` 同根卡，不动 `CI` 相对序）。
@@ -719,7 +722,8 @@ class ExpScheduler {
     return out;
   }
 
-  /// 执行一次评分并返回完整可审计结果（标准 FSRS-6 + Anki 单学习步 + `DB` 主动 Fuzz 分散）。
+  /// 执行一次评分并返回完整可审计结果（标准 FSRS-6 + Anki 单学习步 + `DB` 主动 Fuzz 分散
+  /// + Anki V3 非破坏性答题触发同根埋葬）。
   ///
   /// [rating]：`0 = Again (忘了)`、`1 = Hard (吃力想起)`、`2 = Good (正常想起)`、`3 = Easy (秒答/我已认识)`。
   static ExpReviewOutcome applyReview({
@@ -729,6 +733,7 @@ class ExpScheduler {
     required Map<String, ExpCardState> allStates,
     double retention = kExpDefaultRetention,
     String fuzzSeedPrefix = '',
+    int maxConsecutiveBuries = kMaxConsecutiveBuries,
   }) {
     final g = rating.clamp(0, 3) + 1; // 1..4
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
@@ -809,18 +814,51 @@ class ExpScheduler {
         ? (minIvl: 0, maxIvl: 0)
         : AnkiFuzz.getFuzzRange(rawIvl, elapsedDays: elapsed.round());
 
+    // Anki V3 非破坏性答题触发埋葬（bury-on-answer）：
+    // 只要本次作答的是 DB 条件卡（无论新学还是复习），将同词根其余当日到期且未达上限的
+    // 成熟 review 兄弟卡标记 `buriedUntilDay = todayDay`（绝不修改其原始 `dueDay`，
+    // 绝不埋葬 newCard 或 learning/relearning，且同日幂等至多触发一次）。
+    final buriedSiblings = <ExpCardState>[];
+    final buriedById = <String, ExpCardState>{};
+    if (current.condition.dispersedReview && maxConsecutiveBuries > 0) {
+      for (final other in allStates.values) {
+        if (other.cardId == current.cardId) continue;
+        if (other.rootId != current.rootId) continue;
+        if (!other.condition.dispersedReview) continue;
+        if (other.phase != ExpCardPhase.review) continue;
+        if (other.dueDay == null || other.dueDay! > todayDay) continue;
+        if (other.isBuriedOn(todayDay)) continue;
+        if (other.buriedCount >= maxConsecutiveBuries) continue;
+        final updated = other.copyWith(
+          buriedUntilDay: todayDay,
+          buriedCount: other.buriedCount + 1,
+          totalBuriedCount: other.totalBuriedCount + 1,
+        );
+        buriedSiblings.add(updated);
+        buriedById[updated.cardId] = updated;
+      }
+      buriedSiblings.sort((a, b) => a.cardId.compareTo(b.cardId));
+    }
+
     int dueDay;
     var dispersed = false;
     if (requeue) {
       dueDay = todayDay;
     } else if (current.condition.dispersedReview) {
       final siblingDueDays = <int>[
-        for (final other in allStates.values)
-          if (other.cardId != current.cardId &&
-              other.rootId == current.rootId &&
-              other.phase != ExpCardPhase.newCard &&
-              other.dueDay != null)
-            other.dueDay!,
+        for (final rawOther in allStates.values)
+          if (rawOther.cardId != current.cardId &&
+              rawOther.rootId == current.rootId &&
+              rawOther.phase != ExpCardPhase.newCard &&
+              rawOther.dueDay != null)
+            (() {
+              final eff = buriedById[rawOther.cardId] ?? rawOther;
+              // 若兄弟卡今日已被埋葬，其最早实际出现日为明日（todayDay + 1），
+              // 据此分散可避免将本卡排到紧贴明日的位置。
+              return eff.isBuriedOn(todayDay)
+                  ? math.max(eff.dueDay!, todayDay + 1)
+                  : eff.dueDay!;
+            })(),
       ];
       final picked = pickDispersedDueDay(
         todayDay: todayDay,
@@ -850,7 +888,8 @@ class ExpScheduler {
       lastReviewDay: todayDay,
       lastReviewTs: nowMs,
       dueDay: dueDay,
-      buriedCount: 0, // 本次已复习，连续顺延计数清零
+      clearBuriedUntilDay: true, // 本次已复习，清除临时埋葬标志
+      buriedCount: 0, // 本次已复习，连续埋葬计数清零
       priorKnown: current.priorKnown || markPriorKnown,
     );
 
@@ -865,6 +904,7 @@ class ExpScheduler {
       fuzzMaxIvl: fuzz.maxIvl,
       dispersedByFuzz: dispersed,
       buriedCountBefore: current.buriedCount,
+      buriedSiblings: buriedSiblings,
     );
   }
 }
