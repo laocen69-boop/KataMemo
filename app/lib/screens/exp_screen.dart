@@ -7,25 +7,30 @@
 ///    KBBI、AI 助教、编辑、助记、近义词与额度横幅）；
 /// 3. **四档无歧义锚点**：新学首见与复习态采用清晰中文语义标签，首见点「我已认识」
 ///    自动打 `prior_known = 1` 协变量标记；
-/// 4. **100% 纯离线 · 零联网 · 零隐私**：绝不连接任何服务器；入组时输入的自然数
-///    （学号末两位或出生日 1–31）仅在本机一次性取模算分臂后**当场销毁，不存库、
-///    不进导出文件**；21 天满期后由同学自主导出本地匿名 `.json` 文件发给组织者。
+/// 4. **Android + Web 双端兼容 · 知情同意 · 双轨可控提交**：
+///    - 统一走 `platform/io_shim.dart`，同时支持 Android APK 与 Web 浏览器（iOS/macOS/PC）；
+///    - 一键知情同意 + 本地纯随机分臂（零个人输入、零 PII）；
+///    - 绝不后台自动上传：将「下载/保存本地 JSON」与「手动发送匿名数据」完全交由用户决定。
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../audio.dart';
 import '../exp_db.dart';
 import '../exp_scheduler.dart';
+import '../platform/io_shim.dart';
 import '../theme/k_colors.dart';
+
+typedef ExpSubmitCallback = Future<ExpUploadResult> Function(
+  Map<String, Object?> payload,
+);
 
 class ExpScreen extends StatefulWidget {
   const ExpScreen({
@@ -34,6 +39,8 @@ class ExpScreen extends StatefulWidget {
     this.debugCorpus,
     this.nowProvider,
     this.debugExportDir,
+    this.submitter,
+    this.debugArm,
   });
 
   /// 仅供测试注入内存沙盒库，不传时打开独立文件 `katamemo_exp_v1.db`。
@@ -45,8 +52,14 @@ class ExpScreen extends StatefulWidget {
   /// 仅供测试注入时间源。
   final DateTime Function()? nowProvider;
 
-  /// 仅供测试注入本地导出目录，不传时使用系统外部/应用文档目录。
+  /// 仅供测试注入本地导出目录，不传时使用系统外部/应用文档目录（Web 触发浏览器下载）。
   final Directory? debugExportDir;
+
+  /// 仅供测试拦截手动发送回调。
+  final ExpSubmitCallback? submitter;
+
+  /// 仅供测试固定随机分臂。
+  final int? debugArm;
 
   @override
   State<ExpScreen> createState() => _ExpScreenState();
@@ -64,11 +77,8 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   bool _loading = true;
   String? _loadError;
   bool _savingFile = false;
-  String? _pidError;
+  bool _uploading = false;
   String? _lastSavedPath;
-
-  // 入组表单控制器
-  final _pidController = TextEditingController();
 
   // 刷卡态
   bool _studying = false;
@@ -93,7 +103,6 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pidController.dispose();
     _cardClock.stop();
     if (_ownsDb) {
       _expDb?.close();
@@ -174,27 +183,14 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     final db = _expDb;
     final corpus = _corpus;
     if (db == null || corpus == null) return;
-    final raw = _pidController.text.trim();
-    final parsed = int.tryParse(raw);
-    if (parsed == null || parsed < 1 || parsed > 99) {
-      setState(() {
-        _pidError = '请输入 1–99 之间的整数（如学号末两位 07 或出生日 15）；该数字用完即销毁，绝不保存';
-      });
-      return;
-    }
-    setState(() {
-      _pidError = null;
-      _loading = true;
-    });
+    setState(() => _loading = true);
     final cov = await _readMainAppCovariates();
-    await db.enrollOfflineBySeed(
-      seedNumber: parsed,
+    await db.enrollRandomAnonymous(
       corpus: corpus,
       now: _now(),
       covariates: cov,
+      debugArm: widget.debugArm,
     );
-    // 当场清空输入框内存，确保原数字不残留
-    _pidController.clear();
     await _refreshDashboard();
   }
 
@@ -322,6 +318,34 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     return dir;
   }
 
+  Future<void> _uploadAnonymous() async {
+    final db = _expDb;
+    if (db == null || _uploading) return;
+    setState(() => _uploading = true);
+    try {
+      final now = _now();
+      final cov = await _readMainAppCovariates();
+      final payload = await db.buildExportPayload(
+        now: now,
+        refreshedCovariates: cov,
+      );
+      final submitFn = widget.submitter ?? ExpUploader.submitPayload;
+      final res = await submitFn(payload);
+      if (res.ok && res.receiptId != null) {
+        await db.markUploaded(now: now, receiptId: res.receiptId!);
+        await _refreshDashboard();
+      }
+      if (!mounted) return;
+      _showSnack(
+        res.ok
+            ? '${res.message}（回执：${res.receiptId}）'
+            : res.message,
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _saveLocalJsonFile() async {
     final db = _expDb;
     final meta = _meta;
@@ -340,11 +364,13 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       await file.writeAsString(raw);
       if (!mounted) return;
-      setState(() => _lastSavedPath = file.path);
-      _showSnack('已保存本地文件：$name（可直接发给组织者）');
+      setState(() => _lastSavedPath = kIsWeb ? name : file.path);
+      _showSnack(
+        kIsWeb ? '浏览器已开始下载：$name' : '已保存本地匿名文件：$name',
+      );
     } catch (e) {
       if (!mounted) return;
-      _showSnack('本地保存失败：$e');
+      _showSnack('本地导出失败：$e');
     } finally {
       if (mounted) setState(() => _savingFile = false);
     }
@@ -388,7 +414,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     );
     if (ok != true) return;
     await _expDb?.resetSandbox();
-    _pidController.clear();
+    setState(() => _lastSavedPath = null);
     await _refreshDashboard();
     if (!mounted) return;
     _showSnack('实验沙盒已重置');
@@ -479,11 +505,11 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 14),
               const _BulletLine(
-                  '完全独立沙盒：使用单独本地数据库，不占日常额度、不改动主 App 进度与词库。'),
+                  '完全独立沙盒：使用单独本地数据库，不占日常额度、不改动主 App / 网页原有进度。'),
               const _BulletLine(
-                  '100% 纯离线 · 零联网：绝不连接任何服务器，飞行模式也能完整跑完 21 天。'),
+                  '科学节奏：前 12 天每天新学 10 个实用 B1+ 词并复习到期词，后 9 天纯复习巩固（每天约 5 分钟）。'),
               const _BulletLine(
-                  '绝对零隐私：不采集姓名、学号、手机号或设备号，满期后由你自主导出文件发送。'),
+                  '知情与隐私保障：不收集姓名、学号、手机号或设备号，系统自动生成纯随机匿名代号；绝不在后台自动上传，仅当你主动点击「发送」或「下载导出」时才会输出 120 词沙盒作答记录。'),
             ],
           ),
         ),
@@ -492,44 +518,18 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('输入任意自然数用于词表均衡（当场销毁）',
+              const Text('知情同意',
                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(
-                  '建议填「学号末两位」（如 07、23）或「出生日」（1–31）。'
-                  '该数字仅在本机一次性取模分配词表顺序，随后当场销毁——不会存入数据库、绝不出现在导出文件中。',
+                  '点击下方按钮即表示你知晓本实验仅用于印尼语词汇记忆学术研究，'
+                  '可随时退出或重置，数据发送权完全由你自己掌握。',
                   style: TextStyle(
-                      fontSize: 12, height: 1.45, color: context.k.nT2)),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('exp.pidField'),
-                controller: _pidController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                onChanged: (_) {
-                  if (_pidError != null) setState(() => _pidError = null);
-                },
-                decoration: InputDecoration(
-                  hintText: '例如 07 或 15（1–99，用完即焚）',
-                  errorText: _pidError,
-                  filled: true,
-                  fillColor: context.k.nBg,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: context.k.line),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: context.k.line),
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
+                      fontSize: 12, height: 1.5, color: context.k.nT2)),
               const SizedBox(height: 16),
               _PrimaryBlockButton(
                 key: const Key('exp.enrollBtn'),
-                label: '开始 21 天词汇实验',
+                label: '我已知情同意，开始 21 天实验',
                 onTap: _enroll,
               ),
             ],
@@ -656,33 +656,53 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(height: 12),
-        // 纯离线本地导出卡（零联网 · 完全透明）
+        // 数据提交与导出卡（完全由用户手动触发，绝不后台静默发送）
         _ExpCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('纯离线匿名数据导出',
+              const Text('匿名实验数据发送与导出',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(
-                '全程零联网，所有记录只存在你的手机里。实验满 21 天后点下方按钮生成本地匿名 .json 文件，'
-                '自己检查无误后再手动发给实验发起人即可。',
+                '所有作答默认仅保存在本机，绝不会在后台自动上传。满 21 天（或中途核对进度）时，'
+                '你可自行点击下方按钮将 120 词匿名记录发送给研究者，或下载本地 JSON 文件手动发微信。',
                 style:
                     TextStyle(fontSize: 12, height: 1.45, color: context.k.nT2),
               ),
+              if (meta.lastUploadReceipt != null &&
+                  meta.lastUploadReceipt!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('最近手动发送回执：${meta.lastUploadReceipt}',
+                    key: const Key('exp.uploadReceipt'),
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: context.k.deep)),
+              ],
               if (_lastSavedPath != null && _lastSavedPath!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                SelectableText('已保存至：$_lastSavedPath',
+                SelectableText(
+                    kIsWeb ? '已触发下载：$_lastSavedPath' : '已保存至：$_lastSavedPath',
                     key: const Key('exp.savedFilePath'),
                     style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: context.k.deep)),
+                        color: context.k.nT2)),
               ],
               const SizedBox(height: 12),
               _PrimaryBlockButton(
+                key: const Key('exp.uploadBtn'),
+                label: _uploading ? '正在发送…' : '我同意并手动发送匿名实验数据',
+                outlined: true,
+                onTap: _uploading ? null : _uploadAnonymous,
+              ),
+              const SizedBox(height: 8),
+              _PrimaryBlockButton(
                 key: const Key('exp.saveFileBtn'),
-                label: _savingFile ? '正在生成文件…' : '保存本地匿名 JSON 文件（纯离线）',
+                label: _savingFile
+                    ? '正在导出…'
+                    : (kIsWeb ? '下载本地匿名 JSON 文件' : '保存本地匿名 JSON 文件'),
                 outlined: true,
                 onTap: _savingFile ? null : _saveLocalJsonFile,
               ),

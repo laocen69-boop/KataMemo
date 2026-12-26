@@ -7,20 +7,24 @@
 ///    （`priorAppUser`、`priorMainSrsReps`、`mainAppOverlapCount`），供论文分层控制。
 /// 3. **日内幂等顺延**：`buried_gathered_day` 确保 `ExpScheduler.gatherDailyReviews` 的
 ///    同根被动顺延每天最多触发一次，重复打开实验页不会二次顺延卡片。
-/// 4. **100% 纯离线 · 零联网 · 零隐私**：沙盒绝不发起任何网络请求；入组时输入的自然数
-///    （如学号末两位或出生日 1–31）仅在内存一次性取模算分臂后**当场销毁，绝不落盘、
-///    绝不进导出文件**；21 天满期后由用户自主保存本地匿名 `.json` 文件（含 SHA-256 校验）。
+/// 4. **Android + Web 双端兼容 · 知情同意 · 双轨可控提交**：
+///    - 统一走 `platform/io_shim.dart` 与 `ensureWebDatabaseFactory()`，支持 Android APK
+///      与 Web 浏览器（iOS/macOS/PC）；
+///    - 入组一键纯随机分配拉丁方分臂（零个人输入、零 PII）；
+///    - 绝不后台偷传：仅在用户主动点击「手动发送」或「保存/下载本地 JSON」时才导出。
 library;
 
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'exp_scheduler.dart';
+import 'platform/io_shim.dart';
 import 'version.dart';
 
 const String kExpDbFileName = 'katamemo_exp_v1.db';
@@ -28,6 +32,7 @@ const String kExpCorpusAssetPath = 'assets/data/exp_corpus_v1.json';
 const String kExpExportFormat = 'katamemo-exp-v1';
 const int kExpExportSchemaVersion = 1;
 const int kExpTargetDays = 21;
+const String kExpDefaultSubmitUrl = 'https://katamemo.com/api/research/submit';
 
 /// 单张实验卡的静态内容（自包含于 `exp_corpus_v1.json`，不受主库用户编辑干扰）。
 class ExpCardContent {
@@ -309,10 +314,13 @@ class ExpDb {
 
   bool get isOpen => _db.isOpen;
 
-  /// 打开独立数据库 `katamemo_exp_v1.db`（测试时可传入 `inMemoryDatabasePath`）。
+  /// 打开独立数据库 `katamemo_exp_v1.db`（兼容 Android / Web；测试可传 `inMemoryDatabasePath`）。
   static Future<ExpDb> open({String? pathOverride}) async {
-    final dbPath =
-        pathOverride ?? p.join(await getDatabasesPath(), kExpDbFileName);
+    ensureWebDatabaseFactory();
+    final dbPath = pathOverride ??
+        (kIsWeb
+            ? kExpDbFileName
+            : p.join(await getDatabasesPath(), kExpDbFileName));
     final db = await openDatabase(
       dbPath,
       version: 1,
@@ -458,18 +466,27 @@ class ExpDb {
     return cleaned.length > 32 ? cleaned.substring(0, 32) : cleaned;
   }
 
-  /// 纯离线零隐私入组：仅用自然数（如学号末两位或出生日 1–31）一次性取模算分臂，
-  /// **当场销毁原数字（绝不落盘、绝不进导出文件）**，仅持久化随机匿名代号 `EXP-A<arm>-<6HEX>`。
-  Future<ExpEnrollmentMeta> enrollOfflineBySeed({
-    required int seedNumber,
+  /// 检测当前运行端（记录在导出 `meta.platform` 中供反应时分层检验，不含任何设备标识）。
+  static String currentPlatformSlug() {
+    if (kIsWeb) return 'web';
+    if (Platform.isAndroid) return 'android';
+    if (Platform.isIOS) return 'ios';
+    return 'other';
+  }
+
+  /// 一键纯随机匿名入组：零输入、零隐私，本地 `Random.secure()` 均匀抽取拉丁方分臂 `0..3`。
+  Future<ExpEnrollmentMeta> enrollRandomAnonymous({
     required ExpCorpus corpus,
     required DateTime now,
     ExpMainAppCovariates covariates = const ExpMainAppCovariates(),
+    int? debugArm,
   }) async {
-    final arm = ((seedNumber - 1) % 4 + 4) % 4;
+    final arm = debugArm != null
+        ? (debugArm.abs() % 4)
+        : math.Random.secure().nextInt(4);
     final t = now.microsecondsSinceEpoch;
     final r = math.Random.secure().nextInt(0x7fffffff);
-    final hex = sha256Hex('km-offline-exp:$arm:$t:$r')
+    final hex = sha256Hex('km-rand-exp:$arm:$t:$r')
         .substring(0, 6)
         .toUpperCase();
     final anonPid = 'EXP-A$arm-$hex';
@@ -891,6 +908,7 @@ class ExpDb {
         'enrolledDay': meta.enrolledDay,
         'expDayAtExport': meta.expDayAt(now),
         'corpusVersion': meta.corpusVersion,
+        'platform': currentPlatformSlug(),
         'appVersion': kAppVersion,
         'buildNumber': kBuildNumber,
         'retentionTarget': kExpDefaultRetention,
@@ -919,12 +937,14 @@ class ExpDb {
     final sum = await loadProgressSummary(now);
     final pid = meta?.participantId ?? '未入组';
     final arm = meta?.arm ?? -1;
+    final receipt = meta?.lastUploadReceipt;
     return [
       '【KataMemo 21 天实验沙盒进度】',
-      '代号：$pid（分臂 A$arm）｜第 ${sum.expDay}/$kExpTargetDays 天',
+      '代号：$pid（分臂 A$arm · ${currentPlatformSlug()}）｜第 ${sum.expDay}/$kExpTargetDays 天',
       '活跃天数：${sum.activeDays} 天｜已学：${sum.learnedCards}/${sum.totalCards} 词（新学会话 ${sum.completedEncodingSessions}/12）',
       '累计作答：${sum.totalLogs} 次｜首见已认识：${sum.priorKnownCount} 词｜同根顺延累计：${sum.totalBuriedCount} 次',
-      '隐私声明：100% 纯离线本地记录，绝不联网上传，仅含匿名代号与沙盒作答日志，不含任何个人身份或主 App 私人笔记。',
+      if (receipt != null && receipt.isNotEmpty) '最近发送回执：$receipt',
+      '隐私声明：仅含匿名代号与 120 词沙盒作答日志，不含个人身份或主 App 私人笔记。',
     ].join('\n');
   }
 
@@ -974,11 +994,105 @@ class ExpDb {
         priorKnown: ((r['prior_known'] as num?)?.toInt() ?? 0) == 1,
       );
 
-  /// 推荐本地导出文件名（与主 App 研究导出命名风格一致）。
+  /// 推荐本地导出文件名：以 `katamemo-` 开头以兼容 Web 浏览器自动触发下载。
   static String exportFileName(String participantId, DateTime now) {
     final pid = sanitizeParticipantId(participantId);
     final date = ExpFsrsMath.studyDateLocal(now).replaceAll('-', '');
-    return 'katamemo_exp_${pid.isEmpty ? "ANON" : pid}_$date.json';
+    return 'katamemo-exp-${pid.isEmpty ? "ANON" : pid}-$date.json';
+  }
+}
+
+/// 手动匿名发送结果。
+class ExpUploadResult {
+  final bool ok;
+  final String? receiptId;
+  final String message;
+  final int statusCode;
+
+  const ExpUploadResult({
+    required this.ok,
+    this.receiptId,
+    required this.message,
+    this.statusCode = 0,
+  });
+}
+
+/// 跨端（Android + Web）手动匿名发送客户端（仅用户主动点击时调用，绝不后台静默发送）。
+class ExpUploader {
+  ExpUploader._();
+
+  static Future<ExpUploadResult> submitPayload(
+    Map<String, Object?> payload, {
+    String endpointUrl = kExpDefaultSubmitUrl,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final uri = Uri.tryParse(endpointUrl);
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'https' &&
+            uri.host != '127.0.0.1' &&
+            uri.host != 'localhost')) {
+      return const ExpUploadResult(
+        ok: false,
+        message: '提交地址不合法（仅允许 HTTPS）',
+      );
+    }
+
+    final payloadJson = jsonEncode(payload);
+    final checksum = sha256Hex(payloadJson);
+    final bodyBytes = utf8.encode(payloadJson);
+
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final req = await client.postUrl(uri).timeout(timeout);
+      req.headers.contentType = ContentType.json;
+      req.headers.set('X-KataMemo-Sha256', checksum);
+      req.add(bodyBytes);
+      final resp = await req.close().timeout(timeout);
+      final respText =
+          await resp.transform(utf8.decoder).join().timeout(timeout);
+
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        String? receipt;
+        try {
+          final dec = jsonDecode(respText);
+          if (dec is Map<String, dynamic>) {
+            receipt = dec['receiptId']?.toString() ?? dec['id']?.toString();
+          }
+        } catch (_) {}
+        return ExpUploadResult(
+          ok: true,
+          receiptId: receipt ?? checksum.substring(0, 12),
+          message: '匿名实验数据已发送成功',
+          statusCode: resp.statusCode,
+        );
+      }
+
+      var errDetail = '服务器返回 ${resp.statusCode}';
+      try {
+        final dec = jsonDecode(respText);
+        if (dec is Map<String, dynamic> && dec['error'] != null) {
+          errDetail = '${dec['error']}（${resp.statusCode}）';
+        }
+      } catch (_) {}
+      return ExpUploadResult(
+        ok: false,
+        message: errDetail,
+        statusCode: resp.statusCode,
+      );
+    } on SocketException {
+      return const ExpUploadResult(
+        ok: false,
+        message: '当前网络不通，请先点上方「保存/下载本地匿名 JSON 文件」发给发起人',
+      );
+    } catch (e) {
+      return ExpUploadResult(
+        ok: false,
+        message: '发送失败（可改用本地 JSON 文件备份）：$e',
+      );
+    } finally {
+      client.close(force: true);
+    }
   }
 }
 
