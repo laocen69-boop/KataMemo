@@ -79,6 +79,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   Map<String, ExpCardState> _states = const {};
 
   bool _loading = true;
+  String _loadingText = '正在准备实验沙盒…';
   String? _loadError;
   bool _savingFile = false;
   bool _uploading = false;
@@ -148,15 +149,28 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     final db = _expDb;
     if (db == null) return;
     final now = _now();
-    final meta = await db.getEnrollment();
-    final hideHint = await db.getHideAgainHint();
+    final metaMap = await db.loadAllMeta();
+    final meta = await db.getEnrollment(preloadedMeta: metaMap);
+    final hideHint = metaMap['hide_again_hint'] == '1';
     ExpProgressSummary? summary;
     ExpTodayQueue? queue;
     Map<String, ExpCardState> states = const {};
     if (meta != null) {
-      queue = await db.loadTodayQueue(now);
-      summary = await db.loadProgressSummary(now);
       states = await db.loadAllStates();
+      final schedule = await db.loadSchedule();
+      queue = await db.loadTodayQueue(
+        now,
+        preloadedMeta: metaMap,
+        preloadedStates: states,
+        preloadedSchedule: schedule,
+      );
+      summary = await db.loadProgressSummary(
+        now,
+        preloadedMeta: meta,
+        preloadedStates: states,
+        preloadedSchedule: schedule,
+        preloadedQueue: queue,
+      );
     }
     if (!mounted) return;
     setState(() {
@@ -190,7 +204,10 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     final db = _expDb;
     final corpus = _corpus;
     if (db == null || corpus == null) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadingText = '正在初始化实验分组…';
+    });
     final cov = await _readMainAppCovariates();
     await db.enrollRandomAnonymous(
       corpus: corpus,
@@ -467,7 +484,20 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         ],
       ),
       body: _loading
-          ? const Center(child: Text('正在准备实验沙盒…'))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(_loadingText),
+                ],
+              ),
+            )
           : _loadError != null
               ? Center(
                   child: Padding(

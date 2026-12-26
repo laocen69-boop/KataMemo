@@ -425,24 +425,29 @@ class ExpDb {
     );
   }
 
+  Future<Map<String, String>> loadAllMeta() async {
+    final rows = await _db.query('exp_meta');
+    return {
+      for (final r in rows) r['key'] as String: r['value'] as String,
+    };
+  }
+
   /// 是否已入组。
-  Future<ExpEnrollmentMeta?> getEnrollment() async {
-    final pid = await _getMeta('participant_id');
+  Future<ExpEnrollmentMeta?> getEnrollment({
+    Map<String, String>? preloadedMeta,
+  }) async {
+    final meta = preloadedMeta ?? await loadAllMeta();
+    final pid = meta['participant_id'];
     if (pid == null || pid.isEmpty) return null;
-    final arm = int.tryParse(await _getMeta('arm') ?? '') ?? 0;
-    final enrolledAtMs =
-        int.tryParse(await _getMeta('enrolled_at_ms') ?? '') ?? 0;
-    final enrolledDay =
-        int.tryParse(await _getMeta('enrolled_day') ?? '') ?? 0;
-    final corpusVersion =
-        int.tryParse(await _getMeta('corpus_version') ?? '') ?? 1;
-    final priorUser = (await _getMeta('prior_app_user')) == '1';
-    final priorReps =
-        int.tryParse(await _getMeta('prior_main_srs_reps') ?? '') ?? 0;
-    final overlap =
-        int.tryParse(await _getMeta('main_app_overlap_count') ?? '') ?? 0;
-    final lastUp = int.tryParse(await _getMeta('last_uploaded_at_ms') ?? '');
-    final lastReceipt = await _getMeta('last_upload_receipt');
+    final arm = int.tryParse(meta['arm'] ?? '') ?? 0;
+    final enrolledAtMs = int.tryParse(meta['enrolled_at_ms'] ?? '') ?? 0;
+    final enrolledDay = int.tryParse(meta['enrolled_day'] ?? '') ?? 0;
+    final corpusVersion = int.tryParse(meta['corpus_version'] ?? '') ?? 1;
+    final priorUser = meta['prior_app_user'] == '1';
+    final priorReps = int.tryParse(meta['prior_main_srs_reps'] ?? '') ?? 0;
+    final overlap = int.tryParse(meta['main_app_overlap_count'] ?? '') ?? 0;
+    final lastUp = int.tryParse(meta['last_uploaded_at_ms'] ?? '');
+    final lastReceipt = meta['last_upload_receipt'];
 
     return ExpEnrollmentMeta(
       participantId: pid,
@@ -539,19 +544,20 @@ class ExpDb {
       fillerCardIds: corpus.fillerIds,
     );
 
+    final metas = <String, String>{
+      'participant_id': pid,
+      'arm': '$arm',
+      'enrolled_at_ms': '$enrolledAtMs',
+      'enrolled_day': '$enrolledDay',
+      'corpus_version': '${corpus.version}',
+      'prior_app_user': covariates.priorAppUser ? '1' : '0',
+      'prior_main_srs_reps': '${covariates.priorMainSrsReps}',
+      'main_app_overlap_count': '${covariates.mainAppOverlapCount}',
+    };
     await _db.transaction((txn) async {
-      final metas = <String, String>{
-        'participant_id': pid,
-        'arm': '$arm',
-        'enrolled_at_ms': '$enrolledAtMs',
-        'enrolled_day': '$enrolledDay',
-        'corpus_version': '${corpus.version}',
-        'prior_app_user': covariates.priorAppUser ? '1' : '0',
-        'prior_main_srs_reps': '${covariates.priorMainSrsReps}',
-        'main_app_overlap_count': '${covariates.mainAppOverlapCount}',
-      };
+      final batch = txn.batch();
       for (final e in metas.entries) {
-        await txn.insert(
+        batch.insert(
           'exp_meta',
           {'key': e.key, 'value': e.value},
           conflictAlgorithm: ConflictAlgorithm.replace,
@@ -559,7 +565,7 @@ class ExpDb {
       }
 
       for (final st in states.values) {
-        await txn.insert(
+        batch.insert(
           'exp_srs',
           _stateToRow(st),
           conflictAlgorithm: ConflictAlgorithm.replace,
@@ -569,16 +575,17 @@ class ExpDb {
       for (var s = 0; s < sessions.length; s++) {
         final cards = sessions[s];
         for (var i = 0; i < cards.length; i++) {
-          await txn.insert(
+          batch.insert(
             'exp_schedule',
             {'session_idx': s, 'pos_idx': i, 'card_id': cards[i]},
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }
       }
+      await batch.commit(noResult: true);
     });
 
-    return (await getEnrollment())!;
+    return (await getEnrollment(preloadedMeta: metas))!;
   }
 
   /// 读取全部 120 张实验卡当前状态。
@@ -613,16 +620,20 @@ class ExpDb {
 
   /// 加载今日待学队列（先定今日新词会话，再幂等触发当日同根被动顺延，
   /// 彻底消除 `DE×DB` 旧卡复习与今日同根新词的同日撞车）。
-  Future<ExpTodayQueue> loadTodayQueue(DateTime now) async {
+  Future<ExpTodayQueue> loadTodayQueue(
+    DateTime now, {
+    Map<String, String>? preloadedMeta,
+    Map<String, ExpCardState>? preloadedStates,
+    List<List<String>>? preloadedSchedule,
+  }) async {
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
-    final allStates = await loadAllStates();
-    final schedule = await loadSchedule();
+    final allStates = preloadedStates ?? await loadAllStates();
+    final schedule = preloadedSchedule ?? await loadSchedule();
+    final metaMap = preloadedMeta ?? await loadAllMeta();
 
     // 1. 先确定今日新学队列（严格每天至多 1 个对称会话 = 10 张，保持 CE 4 词无缝相邻）
-    final activeDay =
-        int.tryParse(await _getMeta('active_new_session_day') ?? '');
-    final activeIdx =
-        int.tryParse(await _getMeta('active_new_session_idx') ?? '');
+    final activeDay = int.tryParse(metaMap['active_new_session_day'] ?? '');
+    final activeIdx = int.tryParse(metaMap['active_new_session_idx'] ?? '');
 
     int? chosenSessionIdx;
     List<String> newIds = const [];
@@ -764,12 +775,23 @@ class ExpDb {
   }
 
   /// 查询仪表盘宏观进度（不修改任何数据库状态）。
-  Future<ExpProgressSummary> loadProgressSummary(DateTime now) async {
-    final meta = await getEnrollment();
+  Future<ExpProgressSummary> loadProgressSummary(
+    DateTime now, {
+    ExpEnrollmentMeta? preloadedMeta,
+    Map<String, ExpCardState>? preloadedStates,
+    List<List<String>>? preloadedSchedule,
+    ExpTodayQueue? preloadedQueue,
+  }) async {
+    final meta = preloadedMeta ?? await getEnrollment();
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
-    final allStates = await loadAllStates();
-    final schedule = await loadSchedule();
-    final queue = await loadTodayQueue(now);
+    final allStates = preloadedStates ?? await loadAllStates();
+    final schedule = preloadedSchedule ?? await loadSchedule();
+    final queue = preloadedQueue ??
+        await loadTodayQueue(
+          now,
+          preloadedStates: allStates,
+          preloadedSchedule: schedule,
+        );
 
     final logRows = await _db.rawQuery(
       'SELECT COUNT(*) AS total, '
