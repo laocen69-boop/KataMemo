@@ -141,4 +141,72 @@ void main() {
       tmpDir.deleteSync(recursive: true);
     });
   });
+
+  testWidgets('ExpScreen review phase is strictly binary (no Easy, no Hard, 50:50)',
+      (tester) async {
+    late ExpDb expDb;
+    await tester.runAsync(() async {
+      await databaseFactory.deleteDatabase(inMemoryDatabasePath);
+      expDb = await ExpDb.open(pathOverride: inMemoryDatabasePath);
+    });
+    final corpus = _loadCorpus();
+    var fakeNow = DateTime(2026, 12, 25, 14, 0);
+
+    Future<void> flushDb() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Widget buildApp() => MaterialApp(
+          theme: ThemeData.light().copyWith(extensions: const [KColors.light]),
+          home: ExpScreen(
+            debugExpDb: expDb,
+            debugCorpus: corpus,
+            nowProvider: () => fakeNow,
+            debugArm: 0,
+          ),
+        );
+
+    await tester.pumpWidget(buildApp());
+    await flushDb();
+    await tester.tap(find.byKey(const Key('exp.enrollBtn')));
+    await flushDb();
+    await tester.tap(find.byKey(const Key('exp.startStudyBtn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exp.showAnswerBtn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exp.rate.2')));
+    await flushDb();
+
+    // Advance 10 days so the graduated card returns as a due review card (first in queue)
+    fakeNow = fakeNow.add(const Duration(days: 10));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(buildApp());
+    await flushDb();
+    await tester.tap(find.byKey(const Key('exp.startStudyBtn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exp.showAnswerBtn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('exp.againHint')), findsOneWidget);
+    expect(find.textContaining('必按「再记」'), findsOneWidget);
+    expect(find.text('记得'), findsOneWidget);
+    expect(find.text('再记'), findsOneWidget);
+    expect(find.byKey(const Key('exp.rate.3')), findsNothing);
+    expect(find.byKey(const Key('exp.rate.1')), findsNothing);
+    expect(find.text('轻松'), findsNothing);
+    expect(find.text('吃力'), findsNothing);
+    final wKnow = tester.getSize(find.byKey(const Key('exp.rate.2'))).width;
+    final wForget = tester.getSize(find.byKey(const Key('exp.rate.0'))).width;
+    expect((wKnow - wForget).abs(), lessThan(1.0));
+
+    await tester.runAsync(() async {
+      await expDb.close();
+    });
+  });
 }

@@ -5,10 +5,10 @@
 /// 2. **零干扰卡面**：正面仅显示词头 + 词性 + 发音（测纯净 `flip_ms`）；背面仅显示
 ///    简洁中文释义 + 1 句无同族泄漏例句 + 仅本卡自身词缀说明（彻底隐藏派生词表、
 ///    KBBI、AI 助教、编辑、助记、近义词与额度横幅）；
-/// 3. **三档无歧义锚点（防 Hard 误用）**：实验沙盒砍掉易被误用的「勉强/吃力」档，
-///    仅保留 `Easy / Good / Again`（16:42:42），新学首见「已掌握」自动打
-///    `prior_known = 1` 协变量标记，同时在评分行上方明示「忘了/只眼熟必按 Again」，
-///    保护 RQ2 的二元校准真值；
+/// 3. **极简无歧义锚点（防 Hard 误用与 Easy 滥点）**：新学首见保留 `已掌握 / 认识 / 不认识`
+///    （`16:42:42`，首见点「已掌握」自动打 `prior_known = 1` 基线标记）；复习/重学阶段
+///    严格收敛为二元 `记得 / 再记`（`50:50`），彻底杜绝 `Hard` 误用与 `Easy` 拉偏间隔，
+///    同时在评分行上方明示「忘了/只眼熟必按 Again」，保护 RQ2 的二元校准真值；
 /// 4. **Android + Web 双端兼容 · 知情同意 · 双轨可控提交**：
 ///    - 统一走 `platform/io_shim.dart`，同时支持 Android APK 与 Web 浏览器（iOS/macOS/PC）；
 ///    - 一键知情同意 + 本地纯随机分臂（零个人输入、零 PII）；
@@ -1261,8 +1261,11 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         : spans;
   }
 
-  /// 实验沙盒三档评分（左→右：`Easy 3 | Good 2 | Again 0`，比例 `16 : 42 : 42`）：
-  /// 刻意移除易引发熟悉感错觉的 `Hard (1)` 档，保 RQ2 的二元校准真值干净；
+  /// 实验沙盒评分行：
+  /// - 新词首见（`isNew`）：`已掌握 (3) | 认识 (2) | 不认识 (0)`（`16 : 42 : 42`），
+  ///   `已掌握` 仅作 D0 既有掌握词 `prior_known` 基线筛子；
+  /// - 复习/重学（`!isNew`）：严格收敛为二元 `记得 (2) | 再记 (0)`（`50 : 50`），
+  ///   彻底消除 `Hard` 误用与 `Easy` 滥点导致的间隔偏移。
   /// 底层仍运行 100% 满血 FSRS-6（`Fsrs.defaultW`），仅收窄主观输入接口。
   Widget _buildRatingRow(BuildContext context, {required bool isNew}) {
     final labels = isNew
@@ -1294,19 +1297,11 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
           ]
         : const [
             (
-              rating: 3,
-              title: '轻松',
-              sub: '秒想起',
-              color: kRatingEasy,
-              flex: 16,
-              subtle: true,
-            ),
-            (
               rating: 2,
               title: '记得',
               sub: '正常想起',
               color: kRatingKnow,
-              flex: 42,
+              flex: 50,
               subtle: false,
             ),
             (
@@ -1314,7 +1309,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               title: '再记',
               sub: '没想起·重学',
               color: kRatingForget,
-              flex: 42,
+              flex: 50,
               subtle: false,
             ),
           ];
