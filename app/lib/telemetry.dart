@@ -63,7 +63,7 @@ class TelemetryService {
     try {
       final today = await db.todayStats();
       final streak = await db.streakDays();
-      final progress = await db.bookProgress(null);
+      final progress = await db.bookProgress(null, includeAll: false);
       final b = progress.bands;
       final learned = b.mastered + b.familiar + b.fair + b.weak;
       await ping(

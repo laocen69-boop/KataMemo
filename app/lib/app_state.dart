@@ -292,7 +292,10 @@ class AppState extends ChangeNotifier {
 
   int _planRevision = 0;
   int get planRevision => _planRevision;
-  void bumpPlan() {
+  TodayPlan? _lastTodayPlan;
+  TodayPlan? get lastTodayPlan => _lastTodayPlan;
+  void bumpPlan({TodayPlan? latest}) {
+    if (latest != null) _lastTodayPlan = latest;
     _planRevision++;
     notifyListeners();
   }

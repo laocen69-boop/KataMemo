@@ -31,6 +31,8 @@ import 'word_tile.dart'
 
 typedef OpenWordDetail = void Function(String cardId);
 
+bool _wordSheetOpen = false;
+
 Future<void> showWordSheet(
   BuildContext context,
   String query, {
@@ -38,26 +40,32 @@ Future<void> showWordSheet(
   String? kbbiDef,
   String? kbbiZh,
   BookNode? contextBook,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: Theme.of(context).cardColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (_) => SafeArea(
-      top: false,
-      child: WordSheet(
-        query: query,
-        onOpenDetail: onOpenDetail,
-        kbbiDef: kbbiDef,
-        kbbiZh: kbbiZh,
-        contextBook: contextBook,
+}) async {
+  if (_wordSheetOpen) return;
+  _wordSheetOpen = true;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-    ),
-  );
+      builder: (_) => SafeArea(
+        top: false,
+        child: WordSheet(
+          query: query,
+          onOpenDetail: onOpenDetail,
+          kbbiDef: kbbiDef,
+          kbbiZh: kbbiZh,
+          contextBook: contextBook,
+        ),
+      ),
+    );
+  } finally {
+    _wordSheetOpen = false;
+  }
 }
 
 class WordSheet extends StatefulWidget {

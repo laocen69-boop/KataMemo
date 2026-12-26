@@ -163,10 +163,18 @@ class _HomeShellState extends State<HomeShell> {
   void _onAppChanged() {
     if (!mounted) return;
 
-    if (_app.queueRevision != _lastRev || _app.planRevision != _lastPlanRev) {
+    final revChanged = _app.queueRevision != _lastRev;
+    final planChanged = _app.planRevision != _lastPlanRev;
+    if (revChanged || planChanged) {
       _lastRev = _app.queueRevision;
       _lastPlanRev = _app.planRevision;
-      _refreshTaskBadge();
+      final cached = (!revChanged && planChanged) ? _app.lastTodayPlan : null;
+      if (cached != null) {
+        final n = cached.taskLeft;
+        if (n != _badge) setState(() => _badge = n);
+      } else {
+        _refreshTaskBadge();
+      }
     }
   }
 

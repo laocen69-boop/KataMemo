@@ -523,22 +523,27 @@ class StudioEydNotice extends StatelessWidget {
   }
 }
 
+bool _studioSheetOpen = false;
+
 /// Unified modal bottom sheet with drag handle, header, and scrollable body.
 Future<T?> showStudioBottomSheet<T>({
   required BuildContext context,
   required String title,
   String? subtitle,
   required WidgetBuilder builder,
-}) {
-  final k = context.k;
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: k.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) {
+}) async {
+  if (_studioSheetOpen) return null;
+  _studioSheetOpen = true;
+  try {
+    final k = context.k;
+    return await showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: k.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
       final maxH = MediaQuery.sizeOf(ctx).height * 0.78;
       return SafeArea(
         top: false,
@@ -605,4 +610,7 @@ Future<T?> showStudioBottomSheet<T>({
       );
     },
   );
+  } finally {
+    _studioSheetOpen = false;
+  }
 }

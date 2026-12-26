@@ -111,7 +111,7 @@ Future<StudyReportData> loadStudyReportData(
   }
   final daily = await db.dailyWordRatingCounts(days: 14);
   final totalSec = await db.totalStudySeconds();
-  final progress = await db.bookProgress(null);
+  final progress = await db.bookProgress(null, includeAll: false);
   final bands = progress.bands;
   return StudyReportData(
     generatedAt: DateTime.now(),
@@ -129,16 +129,24 @@ Future<StudyReportData> loadStudyReportData(
   );
 }
 
+bool _reportSheetOpen = false;
+
 Future<void> showStudyReportSheet(
   BuildContext context,
   StudyReportData data,
-) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => _StudyReportSheet(data: data),
-  );
+) async {
+  if (_reportSheetOpen) return;
+  _reportSheetOpen = true;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _StudyReportSheet(data: data),
+    );
+  } finally {
+    _reportSheetOpen = false;
+  }
 }
 
 class _StudyReportSheet extends StatefulWidget {

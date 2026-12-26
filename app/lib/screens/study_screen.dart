@@ -686,7 +686,7 @@ class _StudyScreenState extends State<StudyScreen>
       }
     });
     _undo.add(undo);
-    app.bumpPlan();
+    app.bumpPlan(latest: plan);
     unawaited(TelemetryService.recordStudyActive(app.db));
   }
 
@@ -741,7 +741,7 @@ class _StudyScreenState extends State<StudyScreen>
         }
       });
       _undo.add(undo);
-      app.bumpPlan();
+      app.bumpPlan(latest: plan);
       advanced = true;
       perfLog('rate.next', sw);
     } catch (e) {

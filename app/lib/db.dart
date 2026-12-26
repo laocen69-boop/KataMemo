@@ -205,8 +205,20 @@ class AppDb {
         (kIsWeb
             ? 'katamemo.db'
             : p.join(await getDatabasesPath(), 'katamemo.db'));
-    return openDatabase(path,
-        version: kSchemaVersion, onCreate: _onCreate, onUpgrade: _onUpgrade);
+    return openDatabase(
+      path,
+      version: kSchemaVersion,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+      onOpen: (db) async {
+        if (!kIsWeb && path != inMemoryDatabasePath) {
+          try {
+            await db.rawQuery('PRAGMA journal_mode=WAL');
+            await db.execute('PRAGMA synchronous=NORMAL');
+          } catch (_) {}
+        }
+      },
+    );
   }
 
   static const _wordColumns = '''

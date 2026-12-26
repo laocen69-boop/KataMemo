@@ -3,7 +3,11 @@ part of 'db.dart';
 extension AppDbStats on AppDb {
 
   Future<({int all, int total, int started, int due, MemoryBands bands})>
-      bookProgress(Map<String, dynamic>? filter, {DateTime? now}) async {
+      bookProgress(
+    Map<String, dynamic>? filter, {
+    DateTime? now,
+    bool includeAll = true,
+  }) async {
     final d = await db;
     final t0 = AppDb.dayEndMs(now);
     final (fw, fa) = AppDb.buildFilter(filter);
@@ -32,11 +36,16 @@ extension AppDbStats on AppDb {
       LEFT JOIN plan pl ON pl.card_id = w.id
       WHERE ${AppDb.inMemorySql} AND $fw
     ''', [t0, ...fa]);
-    final allRows = await d.rawQuery(
-        'SELECT COUNT(*) c FROM words w WHERE ${AppDb.listVisibleSql} AND $fw', fa);
+    final all = includeAll
+        ? (Sqflite.firstIntValue(await d.rawQuery(
+              'SELECT COUNT(*) c FROM words w WHERE ${AppDb.listVisibleSql} AND $fw',
+              fa,
+            )) ??
+            0)
+        : 0;
     final row = r.first;
     return (
-      all: Sqflite.firstIntValue(allRows) ?? 0,
+      all: all,
       total: (row['total'] as int?) ?? 0,
       started: (row['started'] as int?) ?? 0,
       due: (row['due'] as int?) ?? 0,
@@ -559,14 +568,16 @@ extension AppDbStats on AppDb {
     return rows.map(WordCard.fromDb).toList();
   }
 
-  Future<List<ForgetBin>> forgetRateByInterval() async {
+  /// 单次扫描 `study_log` 同时计算遗忘曲线分档与总体回忆率，避免统计页重复扫表。
+  Future<({List<ForgetBin> bins, double? recallRate})>
+      forgetCurveAndRecall() async {
     final d = await db;
     final rows = await d.rawQuery('''
       SELECT l.card_id AS card_id, l.rating AS r,
              date((l.ts / 1000) - 14400, 'unixepoch', 'localtime') AS d
       FROM (SELECT card_id AS cid, MIN(id) AS fid
-            FROM study_log
-            WHERE card_id IN (SELECT id FROM words)
+            FROM study_log sl
+            WHERE EXISTS (SELECT 1 FROM words w WHERE w.id = sl.card_id)
             GROUP BY card_id, date((ts / 1000) - 14400, 'unixepoch', 'localtime')) t
       JOIN study_log l ON l.id = t.fid
       ORDER BY l.card_id ASC, l.ts ASC
@@ -594,7 +605,7 @@ extension AppDbStats on AppDb {
       if ((row['r'] as int? ?? -1) == 0) forgets[i]++;
       words[i].add(cid);
     }
-    return [
+    final bins = [
       for (var i = 0; i < n; i++)
         (
           label: _kIntervalLabels[i],
@@ -603,10 +614,6 @@ extension AppDbStats on AppDb {
           words: words[i].length,
         ),
     ];
-  }
-
-  Future<double?> overallRecallRate() async {
-    final bins = await forgetRateByInterval();
     var crossReviews = 0;
     var crossForgets = 0;
     for (final b in bins) {
@@ -614,23 +621,29 @@ extension AppDbStats on AppDb {
       crossForgets += b.forgets;
     }
     if (crossReviews > 0) {
-      return (crossReviews - crossForgets) / crossReviews;
+      return (bins: bins, recallRate: (crossReviews - crossForgets) / crossReviews);
     }
-    final d = await db;
     final r = await d.rawQuery(
         'SELECT COUNT(*) c, SUM(CASE WHEN rating >= 1 THEN 1 ELSE 0 END) ok FROM study_log');
-    if (r.isEmpty) return null;
+    if (r.isEmpty) return (bins: bins, recallRate: null);
     final total = r.first['c'] as int? ?? 0;
-    if (total == 0) return null;
+    if (total == 0) return (bins: bins, recallRate: null);
     final ok = r.first['ok'] as int? ?? 0;
-    return ok / total;
+    return (bins: bins, recallRate: ok / total);
   }
+
+  Future<List<ForgetBin>> forgetRateByInterval() async =>
+      (await forgetCurveAndRecall()).bins;
+
+  Future<double?> overallRecallRate() async =>
+      (await forgetCurveAndRecall()).recallRate;
 
   Future<List<double>> learnedStabilities() async {
     final d = await db;
     final r = await d.rawQuery('''
       SELECT stability FROM srs
-      WHERE reps > 0 AND stability > 0 AND card_id IN (SELECT id FROM words)
+      WHERE reps > 0 AND stability > 0
+        AND EXISTS (SELECT 1 FROM words w WHERE w.id = srs.card_id)
       ORDER BY stability ASC
     ''');
     return [
@@ -643,7 +656,8 @@ extension AppDbStats on AppDb {
     final d = await db;
     final r = await d.rawQuery('''
       SELECT stability FROM srs
-      WHERE reps > 0 AND stability > 0 AND card_id IN (SELECT id FROM words)
+      WHERE reps > 0 AND stability > 0
+        AND EXISTS (SELECT 1 FROM words w WHERE w.id = srs.card_id)
       ORDER BY stability ASC
     ''');
     if (r.isEmpty) return null;

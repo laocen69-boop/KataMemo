@@ -74,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final studySeconds = await app.db.totalStudySeconds();
     final todaySigned = await app.db.isSignedDay(DateTime.now());
     final month = await app.db.monthView(_viewYear, _viewMonth);
-    final overall = await app.db.bookProgress(null);
+    final overall = await app.db.bookProgress(null, includeAll: false);
     if (!mounted) return;
     setState(() {
       _streak = streak;

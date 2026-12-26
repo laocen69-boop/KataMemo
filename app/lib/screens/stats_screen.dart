@@ -172,25 +172,12 @@ class _StatsScreenState extends State<StatsScreen>
 
   Future<void> _load() async {
     final app = context.read<AppState>();
+    // 首屏「总览」必需数据优先并发/单次加载，避免被次级 Tab 拖住整页骨架屏
     final today = await app.db.todayStats();
     final streak = await app.db.streakDays();
-    final recall = await app.db.overallRecallRate();
-    final stabilities = await app.db.learnedStabilities();
-    double? medianS;
-    if (stabilities.isNotEmpty) {
-      final mid = stabilities.length ~/ 2;
-      medianS = stabilities.length.isOdd
-          ? stabilities[mid]
-          : (stabilities[mid - 1] + stabilities[mid]) / 2;
-    }
-    final forgetCurve = await app.db.forgetRateByInterval();
-
+    final curveAndRecall = await app.db.forgetCurveAndRecall();
     final daily = await app.db.dailyWordRatingCounts(days: 950);
-
-    final seconds = await app.db.dailyStudySeconds(days: 90);
-    final progress = await app.db.bookProgress(null);
-    final topics = await app.db.topicProgress(top: 8);
-    final upcoming = await app.db.upcomingDueByDay(days: 14);
+    final progress = await app.db.bookProgress(null, includeAll: false);
     SkillOverview? skills;
     try {
       skills = await SkillOverview.load(app.db);
@@ -199,18 +186,33 @@ class _StatsScreenState extends State<StatsScreen>
     setState(() {
       _today = today;
       _streak = streak;
-      _recallRate = recall;
-      _stabilities = stabilities;
-      _medianS = medianS;
-      _forgetCurve = forgetCurve;
+      _recallRate = curveAndRecall.recallRate;
+      _forgetCurve = curveAndRecall.bins;
       _daily = daily;
-      _dailySeconds = seconds;
       _bands = progress.bands;
       _memTotal = progress.total;
-      _topics = topics;
-      _upcoming = upcoming;
       _skills = skills;
       _loading = false;
+    });
+    // 次级 Tab（主题/趋势/模型）后台补齐，不阻塞总览首屏
+    final stabilities = await app.db.learnedStabilities();
+    double? medianS;
+    if (stabilities.isNotEmpty) {
+      final mid = stabilities.length ~/ 2;
+      medianS = stabilities.length.isOdd
+          ? stabilities[mid]
+          : (stabilities[mid - 1] + stabilities[mid]) / 2;
+    }
+    final seconds = await app.db.dailyStudySeconds(days: 90);
+    final topics = await app.db.topicProgress(top: 8);
+    final upcoming = await app.db.upcomingDueByDay(days: 14);
+    if (!mounted) return;
+    setState(() {
+      _stabilities = stabilities;
+      _medianS = medianS;
+      _dailySeconds = seconds;
+      _topics = topics;
+      _upcoming = upcoming;
     });
   }
 
