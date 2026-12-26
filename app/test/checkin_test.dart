@@ -14,7 +14,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  DateTime dayStart(DateTime d) => DateTime(d.year, d.month, d.day);
+  DateTime dayStart(DateTime d) => AppDb.dayStartOf(d);
 
   Future<AppDb> seed({List<String> ids = const ['w0', 'w1', 'w2']}) async {
     await databaseFactory.deleteDatabase(inMemoryDatabasePath);
@@ -78,7 +78,7 @@ void main() {
   group('自动签到（todayPlan 的副作用）', () {
     test('签到判据：taskLeft==0 且 taskTotal>0；没做完不签；幂等', () async {
       final db = await seed();
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       final todayKey = AppDb.checkinKey(now);
 
       await db.todayPlan(dailyQuota: 20, now: now);
@@ -112,7 +112,7 @@ void main() {
 
     test('额度 0：没学过不签；先学完再调 0 照签（任务确实完成了）', () async {
       final db = await seed();
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
 
       await db.todayPlan(dailyQuota: 0, now: now);
       expect(await db.metaGet(AppDb.checkinKey(now)), isNull,
@@ -131,7 +131,7 @@ void main() {
     test('「碰过词数 ≥ 额度」的历史天补签到；不足的不补；今天不补', () async {
       final db = await seed(ids: const ['a', 'b', 'c']);
       final raw = await db.db;
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       const quota = 2;
       await db.metaSet('new_quota', '$quota');
 
@@ -177,7 +177,7 @@ void main() {
   group('连续打卡 = 连续签到天（streakDays 新口径）', () {
     test('连续签到往下数；今天没签不断签；中间断一天就重置', () async {
       final db = await seed(ids: const ['x']);
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
 
       await db.metaSet(
           AppDb.checkinKey(now.subtract(const Duration(days: 1))), '0');
@@ -205,7 +205,7 @@ void main() {
     test('按天给「去重词数 / 作答次数 / 签到」，回填自动先跑', () async {
       final db = await seed(ids: const ['a', 'b', 'c']);
       final raw = await db.db;
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       final prev = DateTime(now.year, now.month, 1)
           .subtract(const Duration(days: 1));
       await db.metaSet('new_quota', '2');
@@ -242,7 +242,7 @@ void main() {
       final db = await seed();
       await db.metaSet('new_quota', '2');
       final raw = await db.db;
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       final prevDay =
           DateTime(now.year, now.month, 1).subtract(const Duration(days: 1));
       for (var i = 0; i < 3; i++) {
@@ -275,7 +275,7 @@ void main() {
       ));
       await settle(tester);
 
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       final prev =
           DateTime(now.year, now.month, 1).subtract(const Duration(days: 1));
 
@@ -308,7 +308,7 @@ void main() {
       ));
       await settle(tester);
 
-      final now = DateTime.now();
+      final now = AppDb.dayStartOf();
       final prevDay =
           DateTime(now.year, now.month, 1).subtract(const Duration(days: 1));
 

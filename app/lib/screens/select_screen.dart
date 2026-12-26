@@ -265,11 +265,10 @@ class _SelectScreenState extends State<SelectScreen> {
     final app = context.read<AppState>();
     final books = await app.repo.loadBooks();
     final roots = books.where((b) => b.parent == null).toList();
-    final prog = await loadBookProgress(app, roots);
-
     if (!mounted || app.db.isClosed) return;
 
     final quotaNow = app.dailyQuota;
+    final Map<String, BookProgress> prog;
     final TodayPlan plan;
     final ({int review, int newCount}) firstComp;
     final ({
@@ -281,6 +280,8 @@ class _SelectScreenState extends State<SelectScreen> {
     }) target;
     final bool hasEnrolled;
     try {
+      prog = await loadBookProgress(app, roots);
+      if (!mounted || app.db.isClosed) return;
       plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
 
       firstComp = plan.finished > quotaNow

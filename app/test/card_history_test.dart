@@ -40,7 +40,7 @@ void main() {
     final db = await seed();
     final now = DateTime.now();
 
-    final anchor = DateTime(now.year, now.month, now.day, 12);
+    final anchor = AppDb.dayStartOf(now).add(const Duration(hours: 8));
     final d1 = anchor.subtract(const Duration(days: 3));
 
     await logAt(db, 'kiri', 0, d1);
@@ -68,7 +68,7 @@ void main() {
   test('撤销后这一栏跟着变（勾稽：只认 study_log）', () async {
     final db = await seed();
     final now = DateTime.now();
-    final anchor = DateTime(now.year, now.month, now.day, 12);
+    final anchor = AppDb.dayStartOf(now).add(const Duration(hours: 8));
     await logAt(db, 'kiri', 2, anchor);
     final second =
         await logAt(db, 'kiri', 0, anchor.add(const Duration(minutes: 1)));

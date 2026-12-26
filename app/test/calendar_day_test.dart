@@ -142,7 +142,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // 日历在卡片里，点「今天」那个格子
-    final d = DateTime.now().day;
+    final d = AppDb.dayStartOf(DateTime.now()).day;
     // 连点两次同一天（2026-10-31 用户：「点多次会叠加」）：
     // 两次 tap 之间不 pump，模拟快速连点 —— 第二次必须被 showDayStatsSheet
     // 的开关挡掉，否则会叠出两个 sheet（下面的 findsOneWidget 就是判据）。
