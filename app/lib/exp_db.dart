@@ -218,7 +218,7 @@ class ExpMainAppCovariates {
       if (ids.isNotEmpty) {
         final ph = List.filled(ids.length, '?').join(',');
         final ovRows = await mainDb.rawQuery(
-          'SELECT COUNT(*) AS cnt FROM srs WHERE reps > 0 AND word_id IN ($ph)',
+          'SELECT COUNT(*) AS cnt FROM srs WHERE reps > 0 AND card_id IN ($ph)',
           ids,
         );
         overlap = (ovRows.first['cnt'] as num?)?.toInt() ?? 0;

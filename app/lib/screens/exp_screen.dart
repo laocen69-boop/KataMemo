@@ -15,7 +15,7 @@
 ///    - 绝不后台自动上传：将「下载/保存本地 JSON」与「手动发送匿名数据」完全交由用户决定。
 library;
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -131,14 +131,29 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
 
   Future<void> _init() async {
     final sw = Stopwatch()..start();
+    var phase = '正在加载实验词表';
+    Timer? slowTimer;
+    slowTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_loading) {
+        slowTimer?.cancel();
+        return;
+      }
+      final sec = sw.elapsed.inSeconds;
+      if (sec >= 2) {
+        setState(() => _loadingText = '$phase（已等待 ${sec}s）…');
+      }
+    });
     try {
+      phase = '正在加载实验词表';
       final corpus = widget.debugCorpus ?? await ExpCorpus.loadFromAssets();
       final tCorpus = sw.elapsedMilliseconds;
+      phase = '正在打开实验数据库';
       final db = widget.debugExpDb ?? await ExpDb.open();
       final tDb = sw.elapsedMilliseconds;
       _ownsDb = widget.debugExpDb == null;
       _corpus = corpus;
       _expDb = db;
+      phase = '正在读取实验进度';
       await _refreshDashboard();
       final tDash = sw.elapsedMilliseconds;
       debugPrint(
@@ -151,6 +166,8 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         _loading = false;
         _loadError = '实验沙盒初始化失败：$e';
       });
+    } finally {
+      slowTimer.cancel();
     }
   }
 

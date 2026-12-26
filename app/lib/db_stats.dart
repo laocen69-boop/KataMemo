@@ -7,7 +7,22 @@ extension AppDbStats on AppDb {
     final d = await db;
     final t0 = AppDb.dayEndMs(now);
     final (fw, fa) = AppDb.buildFilter(filter);
-    final r = await d.rawQuery('''
+    final r = filter == null
+        ? await d.rawQuery('''
+      SELECT COUNT(*) AS total,
+             COUNT(s.card_id) AS started,
+             SUM(CASE WHEN s.due IS NOT NULL AND s.due < ? THEN 1 ELSE 0 END) AS due,
+             ${AppDb._bandCols()}
+      FROM (
+        SELECT card_id FROM srs
+        UNION
+        SELECT card_id FROM plan
+      ) e
+      JOIN words w ON w.id = e.card_id
+      LEFT JOIN srs s ON s.card_id = e.card_id
+      WHERE w.enabled = 1
+    ''', [t0])
+        : await d.rawQuery('''
       SELECT COUNT(*) AS total,
              COUNT(s.card_id) AS started,
              SUM(CASE WHEN s.due IS NOT NULL AND s.due < ? THEN 1 ELSE 0 END) AS due,
@@ -322,63 +337,86 @@ extension AppDbStats on AppDb {
           {int top = 8, Map<String, dynamic>? filter, DateTime? now}) async {
     final d = await db;
     final (fw, fa) = AppDb.buildFilter(filter);
+    final rows = filter == null
+        ? await d.rawQuery('''
+          SELECT w.topics AS topics,
+                 s.card_id AS srs_id,
+                 COALESCE(s.reps, 0) AS reps,
+                 COALESCE(s.stability, 0) AS stability
+          FROM (
+            SELECT card_id FROM srs
+            UNION
+            SELECT card_id FROM plan
+          ) e
+          JOIN words w ON w.id = e.card_id
+          LEFT JOIN srs s ON s.card_id = e.card_id
+          WHERE w.enabled = 1 AND COALESCE(w.topics, '') != ''
+        ''')
+        : await d.rawQuery('''
+          SELECT w.topics AS topics,
+                 s.card_id AS srs_id,
+                 COALESCE(s.reps, 0) AS reps,
+                 COALESCE(s.stability, 0) AS stability
+          FROM (
+            SELECT card_id FROM srs
+            UNION
+            SELECT card_id FROM plan
+          ) e
+          JOIN words w ON w.id = e.card_id
+          LEFT JOIN srs s ON s.card_id = e.card_id
+          WHERE w.enabled = 1 AND COALESCE(w.topics, '') != '' AND $fw
+        ''', fa);
+    if (rows.isEmpty) return const [];
 
-    final names = await d.rawQuery('''
-      WITH RECURSIVE parts(rest) AS (
-        SELECT COALESCE(topics,'') || ',' FROM words w
-        WHERE ${AppDb.listVisibleSql} AND COALESCE(topics,'') != '' AND $fw
-        UNION ALL
-        SELECT SUBSTR(rest, INSTR(rest, ',') + 1) FROM parts
-        WHERE INSTR(rest, ',') > 0
-      )
-      SELECT DISTINCT TRIM(SUBSTR(rest, 1, INSTR(rest, ',') - 1)) AS t
-      FROM parts
-      WHERE INSTR(rest, ',') > 0
-    ''', fa);
-    final topics = [
-      for (final r in names)
-        if ((r['t'] as String?)?.isNotEmpty ?? false) r['t'] as String
-    ]..sort();
-    if (topics.isEmpty) return const [];
-
-    final rankParts = <String>[];
-    final rankArgs = <Object?>[];
-    for (final t in topics) {
-
-      rankParts.add('SELECT ? AS t, COUNT(*) AS c FROM words w '
-          'LEFT JOIN srs s ON s.card_id = w.id '
-          'LEFT JOIN plan pl ON pl.card_id = w.id '
-          "WHERE ${AppDb.inMemorySql} AND (',' || COALESCE(topics,'') || ',') LIKE ?");
-      rankArgs
-        ..add(t)
-        ..add('%,$t,%');
+    final stats = <String, List<int>>{}; // [total, started, mastered, familiar, fair, weak, newSel]
+    for (final r in rows) {
+      final raw = r['topics'] as String?;
+      if (raw == null || raw.isEmpty) continue;
+      final started = r['srs_id'] != null;
+      final reps = (r['reps'] as num?)?.toInt() ?? 0;
+      final stability = (r['stability'] as num?)?.toDouble() ?? 0.0;
+      final bandIdx = reps <= 0
+          ? 6
+          : stability >= 180
+              ? 2
+              : stability >= 60
+                  ? 3
+                  : stability >= 7
+                      ? 4
+                      : 5;
+      final seen = <String>{};
+      for (final part in raw.split(',')) {
+        final t = part.trim();
+        if (t.isEmpty || !seen.add(t)) continue;
+        final acc = stats.putIfAbsent(t, () => List<int>.filled(7, 0));
+        acc[0]++;
+        if (started) acc[1]++;
+        acc[bandIdx]++;
+      }
     }
-    final ranked = await d.rawQuery(
-        '${rankParts.join(' UNION ALL ')} ORDER BY c DESC, t ASC LIMIT ?',
-        [...rankArgs, top]);
-    if (ranked.isEmpty) return const [];
+    if (stats.isEmpty) return const [];
 
-    final out = <({String topic, int total, int started, MemoryBands bands})>[];
-    for (final r in ranked) {
-      final topic = r['t'] as String;
-      final tr = await d.rawQuery('''
-        SELECT COUNT(*) AS total,
-               COUNT(s.card_id) AS started,
-               ${AppDb._bandCols()}
-        FROM words w
-        LEFT JOIN srs s ON s.card_id = w.id
-        LEFT JOIN plan pl ON pl.card_id = w.id
-        WHERE ${AppDb.inMemorySql} AND (',' || COALESCE(topics,'') || ',') LIKE ?
-      ''', ['%,$topic,%']);
-      final row = tr.first;
-      out.add((
-        topic: topic,
-        total: (row['total'] as int?) ?? 0,
-        started: (row['started'] as int?) ?? 0,
-        bands: AppDb._bandsOf(row),
-      ));
-    }
-    return out;
+    final entries = stats.entries.toList()
+      ..sort((a, b) {
+        final cmp = b.value[0].compareTo(a.value[0]);
+        return cmp != 0 ? cmp : a.key.compareTo(b.key);
+      });
+    final limit = top < entries.length ? top : entries.length;
+    return [
+      for (var i = 0; i < limit; i++)
+        (
+          topic: entries[i].key,
+          total: entries[i].value[0],
+          started: entries[i].value[1],
+          bands: (
+            mastered: entries[i].value[2],
+            familiar: entries[i].value[3],
+            fair: entries[i].value[4],
+            weak: entries[i].value[5],
+            newSel: entries[i].value[6],
+          ),
+        ),
+    ];
   }
 
   Future<Map<String, ({int easy, int know, int fuzzy, int forget})>>

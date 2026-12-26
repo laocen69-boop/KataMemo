@@ -75,6 +75,8 @@ void main() {
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 250));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -143,9 +145,10 @@ void main() {
 
     final empty = find.text('还没有要学的词', skipOffstage: false);
     for (var i = 0; i < 30 && empty.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      });
     }
 
     expect(shellTab(tester), 1, reason: '没加入过词 → 先看到能挑词的「词库」');

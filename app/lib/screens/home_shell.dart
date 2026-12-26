@@ -41,6 +41,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  final Set<int> _visited = {0};
   final _studyActive = ValueNotifier<bool>(true);
   final _studyTick = ValueNotifier<int>(0);
   final _libraryTick = ValueNotifier<int>(0);
@@ -57,6 +58,7 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   void _goStudyTab() {
+    _visited.add(0);
     if (_tab != 0) setState(() => _tab = 0);
     _studyTick.value++;
   }
@@ -252,7 +254,13 @@ class _HomeShellState extends State<HomeShell> {
         child: Scaffold(
           body: Stack(
             children: [
-              IndexedStack(index: _tab, children: _pages),
+              IndexedStack(
+                index: _tab,
+                children: [
+                  for (var i = 0; i < _pages.length; i++)
+                    _visited.contains(i) ? _pages[i] : const SizedBox.shrink(),
+                ],
+              ),
               const Positioned.fill(child: WebAudioPackPill()),
             ],
           ),
@@ -307,7 +315,8 @@ class _HomeShellState extends State<HomeShell> {
     if (i != 0 && _app.studyFocusMode) {
       _app.setStudyFocusMode(false);
     }
-    if (i != _tab) {
+    final firstVisit = _visited.add(i);
+    if (i != _tab && !firstVisit) {
 
       if (i == 0) {
         _studyTick.value++;
@@ -317,6 +326,8 @@ class _HomeShellState extends State<HomeShell> {
       if (i == 2) _toolsTick.value++;
       if (i == 3) _statsTick.value++;
       if (i == 4) _profileTick.value++;
+    } else if (i != _tab && i == 0) {
+      _refreshTaskBadge();
     }
     _studyActive.value = i == 0;
     setState(() => _tab = i);
