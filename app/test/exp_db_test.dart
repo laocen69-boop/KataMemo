@@ -67,6 +67,57 @@ void main() {
         ExpFsrsMath.dayIndexLocal(nextMorning),
         ExpFsrsMath.dayIndexLocal(lateNight) + 1,
       );
+      // 03:30 (logical Dec 25) -> 07:00 (logical Dec 26, only 3.5h wall-clock) MUST have elapsedDays == 1.0!
+      final at0330 = DateTime(2026, 12, 26, 3, 30);
+      final at0700 = DateTime(2026, 12, 26, 7, 0);
+      expect(
+        ExpFsrsMath.elapsedDays(
+          lastReviewTs: at0330.millisecondsSinceEpoch,
+          lastReviewDay: ExpFsrsMath.dayIndexLocal(at0330),
+          now: at0700,
+        ),
+        1.0,
+      );
+    });
+
+    test('DE x DB prevents yesterday Hard review card from colliding with today same-root new card', () async {
+      await databaseFactory.deleteDatabase(inMemoryDatabasePath);
+      final db = await ExpDb.open(pathOverride: inMemoryDatabasePath);
+      final corpus = _loadRealCorpusFromDisk();
+      final d1 = DateTime(2026, 12, 25, 20, 0);
+      await db.enroll(rawParticipantId: 'P01', corpus: corpus, now: d1);
+      final q1 = await db.loadTodayQueue(d1);
+      // Rate all Day-1 cards Hard (1) -> 1d interval -> due on Day 2
+      for (final cid in q1.newCardIds) {
+        await db.recordReview(
+          cardId: cid,
+          rating: 1,
+          flipMs: 1200,
+          backMs: 600,
+          audioPlays: 1,
+          now: d1,
+          sessionIdx: 0,
+        );
+      }
+      final d2 = DateTime(2026, 12, 26, 20, 0);
+      final q2 = await db.loadTodayQueue(d2);
+      final states = await db.loadAllStates();
+      final newDbRoots = {
+        for (final cid in q2.newCardIds)
+          if (states[cid]!.condition.dispersedReview) states[cid]!.rootId,
+      };
+      final reviewDbRoots = {
+        for (final cid in q2.reviewCardIds)
+          if (states[cid]!.condition.dispersedReview) states[cid]!.rootId,
+      };
+      // Zero overlap between DB review roots and DB new-card roots on Day 2!
+      expect(newDbRoots.intersection(reviewDbRoots), isEmpty);
+      // While CI review roots from Day 1 still appear untouched on Day 2
+      final reviewCiCount = q2.reviewCardIds
+          .where((cid) => states[cid]!.condition == ExpCondition.deCi)
+          .length;
+      expect(reviewCiCount, greaterThan(0));
+      await db.close();
     });
   });
 

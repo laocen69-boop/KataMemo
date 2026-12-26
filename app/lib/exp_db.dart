@@ -602,16 +602,59 @@ class ExpDb {
     ];
   }
 
-  /// 加载今日待学队列（幂等触发当日同根被动顺延，并锁定每日至多 1 个新学会话 = 10 新词）。
+  /// 加载今日待学队列（先定今日新词会话，再幂等触发当日同根被动顺延，
+  /// 彻底消除 `DE×DB` 旧卡复习与今日同根新词的同日撞车）。
   Future<ExpTodayQueue> loadTodayQueue(DateTime now) async {
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
     final allStates = await loadAllStates();
     final schedule = await loadSchedule();
 
-    // 1. 到期复习（全量放行，绝不设总额度截断；被动同根顺延每日最多执行 1 次）
+    // 1. 先确定今日新学队列（严格每天至多 1 个对称会话 = 10 张，保持 CE 4 词无缝相邻）
+    final activeDay =
+        int.tryParse(await _getMeta('active_new_session_day') ?? '');
+    final activeIdx =
+        int.tryParse(await _getMeta('active_new_session_idx') ?? '');
+
+    int? chosenSessionIdx;
+    List<String> newIds = const [];
+
+    if (activeDay == todayDay &&
+        activeIdx != null &&
+        activeIdx >= 0 &&
+        activeIdx < schedule.length) {
+      chosenSessionIdx = activeIdx;
+      newIds = [
+        for (final cid in schedule[activeIdx])
+          if (allStates[cid]?.phase == ExpCardPhase.newCard) cid,
+      ];
+    } else {
+      for (var s = 0; s < schedule.length; s++) {
+        final rem = [
+          for (final cid in schedule[s])
+            if (allStates[cid]?.phase == ExpCardPhase.newCard) cid,
+        ];
+        if (rem.isNotEmpty) {
+          chosenSessionIdx = s;
+          newIds = rem;
+          await _setMeta('active_new_session_day', '$todayDay');
+          await _setMeta('active_new_session_idx', '$s');
+          break;
+        }
+      }
+    }
+
+    // 今日新词里所有 DB 词根：避免 DE×DB 昨日到期复习卡与今日同根新词撞在同一天
+    final blockedDbRootsToday = <String>{
+      for (final cid in newIds)
+        if (allStates[cid]?.condition.dispersedReview == true)
+          allStates[cid]!.rootId,
+    };
+
+    // 2. 到期复习（全量放行，绝不设总额度截断；被动同根顺延每日最多执行 1 次）
     final gather = ExpScheduler.gatherDailyReviews(
       allStates,
       todayDay: todayDay,
+      blockedDbRootsToday: blockedDbRootsToday,
     );
     final lastGatheredDay =
         int.tryParse(await _getMeta('buried_gathered_day') ?? '');
@@ -649,48 +692,11 @@ class ExpDb {
       }
       reviewIds = gather.dueCardIds;
     } else {
-      // 当日已经做过同根顺延，直接按不顺延方式收集当前仍到期/日内重学的卡
       reviewIds = ExpScheduler.gatherDailyReviews(
         allStates,
         todayDay: todayDay,
         maxConsecutiveBuries: 0,
       ).dueCardIds;
-    }
-
-    // 2. 今日新学队列（严格每天至多 1 个对称会话 = 10 张，保持 CE 4 词无缝相邻）
-    final activeDay =
-        int.tryParse(await _getMeta('active_new_session_day') ?? '');
-    final activeIdx =
-        int.tryParse(await _getMeta('active_new_session_idx') ?? '');
-
-    int? chosenSessionIdx;
-    List<String> newIds = const [];
-
-    if (activeDay == todayDay &&
-        activeIdx != null &&
-        activeIdx >= 0 &&
-        activeIdx < schedule.length) {
-      // 今天已绑定会话：仅返回该会话尚未学完的新卡（做完即今日新学清零，绝不偷开下一会话）
-      chosenSessionIdx = activeIdx;
-      newIds = [
-        for (final cid in schedule[activeIdx])
-          if (allStates[cid]?.phase == ExpCardPhase.newCard) cid,
-      ];
-    } else {
-      // 新的一天：寻找第一个仍有未学新卡的会话并绑定给今天
-      for (var s = 0; s < schedule.length; s++) {
-        final rem = [
-          for (final cid in schedule[s])
-            if (allStates[cid]?.phase == ExpCardPhase.newCard) cid,
-        ];
-        if (rem.isNotEmpty) {
-          chosenSessionIdx = s;
-          newIds = rem;
-          await _setMeta('active_new_session_day', '$todayDay');
-          await _setMeta('active_new_session_idx', '$s');
-          break;
-        }
-      }
     }
 
     return ExpTodayQueue(

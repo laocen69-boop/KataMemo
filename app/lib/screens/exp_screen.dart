@@ -510,6 +510,9 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                   '科学节奏：前 12 天每天新学 10 个实用 B1+ 词并复习到期词，后 9 天纯复习巩固（每天约 5 分钟）。'),
               const _BulletLine(
                   '知情与隐私保障：不收集姓名、学号、手机号或设备号，系统自动生成纯随机匿名代号；绝不在后台自动上传，仅当你主动点击「发送」或「下载导出」时才会输出 120 词沙盒作答记录。'),
+              if (kIsWeb)
+                const _BulletLine(
+                    '网页端小贴士：请使用常规浏览器标签（勿用无痕模式或手动清除网站数据），并保持连续打卡，避免 Safari 长时间未访问自动清理缓存。'),
             ],
           ),
         ),

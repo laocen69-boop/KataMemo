@@ -315,7 +315,8 @@ class ExpFsrsMath {
         '${s.day.toString().padLeft(2, '0')}';
   }
 
-  /// 计算逻辑跨天数（4h 熬夜缓冲 + 本地日历差）。
+  /// 计算逻辑跨天数（与 Anki 04:00 切日完全一致，防时钟回拨；
+  /// 已跨过 04:00 切日线的复习永不退化为 0.0）。
   static double elapsedDays({
     required int? lastReviewTs,
     required int? lastReviewDay,
@@ -323,7 +324,7 @@ class ExpFsrsMath {
   }) {
     if (lastReviewTs == null || lastReviewDay == null) return 0.0;
     final diffMs = now.millisecondsSinceEpoch - lastReviewTs;
-    if (diffMs < 0 || diffMs < 4 * 3600 * 1000) return 0.0;
+    if (diffMs < 0) return 0.0;
     final dayDiff = dayIndexLocal(now) - lastReviewDay;
     return dayDiff >= 1 ? dayDiff.toDouble() : 0.0;
   }
@@ -591,10 +592,13 @@ class ExpScheduler {
   ///    （典型场景：短间隔 `<2.5d` 无 Fuzz 窗），放行最紧迫的 1 张，其余未达
   ///    `kMaxConsecutiveBuries` 上限的卡顺延至 `todayDay + 1`；已达上限的卡强制放行不饥饿；
   /// 4. 对 `CI` 条件（`ce_ci` / `de_ci`）：完全独立，**绝不**顺延任何同根卡。
+  /// [blockedDbRootsToday]：今日新词队列中已排定的 `DB` 词根集合，
+  /// 用于防止 `DE×DB` 昨日到期旧卡与今日同根新词在同一会话撞车（`CI` 不受影响）。
   static ExpDailyReviewGather gatherDailyReviews(
     Map<String, ExpCardState> allStates, {
     required int todayDay,
     int maxConsecutiveBuries = kMaxConsecutiveBuries,
+    Set<String> blockedDbRootsToday = const {},
   }) {
     final intraday = <ExpCardState>[];
     final dueReviews = <ExpCardState>[];
@@ -630,6 +634,7 @@ class ExpScheduler {
     dueReviews.sort(compareReview);
 
     final activeRootsToday = <String>{
+      ...blockedDbRootsToday,
       for (final st in intraday)
         if (st.condition.dispersedReview) st.rootId,
     };
