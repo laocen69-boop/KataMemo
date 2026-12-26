@@ -62,8 +62,12 @@ void main() {
     );
     await flushDb();
 
-    // 1. Enrollment screen visible
+    // 1. Enrollment screen visible: blank PID must be rejected
     expect(find.byKey(const Key('exp.pidField')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('exp.enrollBtn')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('顺号编号'), findsOneWidget);
+
     await tester.enterText(find.byKey(const Key('exp.pidField')), 'P03');
     await tester.tap(find.byKey(const Key('exp.enrollBtn')));
     await flushDb();

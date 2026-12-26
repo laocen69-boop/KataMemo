@@ -12,10 +12,12 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
@@ -53,7 +55,7 @@ class ExpScreen extends StatefulWidget {
   State<ExpScreen> createState() => _ExpScreenState();
 }
 
-class _ExpScreenState extends State<ExpScreen> {
+class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   ExpDb? _expDb;
   bool _ownsDb = false;
   ExpCorpus? _corpus;
@@ -65,6 +67,9 @@ class _ExpScreenState extends State<ExpScreen> {
   bool _loading = true;
   String? _loadError;
   bool _uploading = false;
+  bool _savingFile = false;
+  String? _pidError;
+  String? _lastSavedPath;
 
   // 入组表单控制器
   final _pidController = TextEditingController();
@@ -85,17 +90,31 @@ class _ExpScreenState extends State<ExpScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _init();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pidController.dispose();
     _cardClock.stop();
     if (_ownsDb) {
       _expDb?.close();
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_studying) return;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _cardClock.stop();
+    } else if (state == AppLifecycleState.resumed && !_submittingRating) {
+      _cardClock.start();
+    }
   }
 
   Future<void> _init() async {
@@ -159,10 +178,20 @@ class _ExpScreenState extends State<ExpScreen> {
     final db = _expDb;
     final corpus = _corpus;
     if (db == null || corpus == null) return;
-    setState(() => _loading = true);
+    final sanitized = ExpDb.sanitizeParticipantId(_pidController.text);
+    if (sanitized.isEmpty || !RegExp(r'\d+$').hasMatch(sanitized)) {
+      setState(() {
+        _pidError = '请输入组织者发给你的顺号编号（如 P01、P02），末尾需带数字以确保 4 组拉丁方均衡';
+      });
+      return;
+    }
+    setState(() {
+      _pidError = null;
+      _loading = true;
+    });
     final cov = await _readMainAppCovariates();
     await db.enroll(
-      rawParticipantId: _pidController.text,
+      rawParticipantId: sanitized,
       corpus: corpus,
       now: _now(),
       covariates: cov,
@@ -310,6 +339,45 @@ class _ExpScreenState extends State<ExpScreen> {
     _showSnack('已复制实验进度摘要，可直接发给组织者');
   }
 
+  Future<Directory> _exportDir() async {
+    Directory? base;
+    try {
+      base = await getExternalStorageDirectory();
+    } catch (_) {}
+    base ??= await getApplicationDocumentsDirectory();
+    final dir = Directory('${base.path}${Platform.pathSeparator}KataMemo');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  Future<void> _saveLocalJsonFile() async {
+    final db = _expDb;
+    final meta = _meta;
+    if (db == null || meta == null || _savingFile) return;
+    setState(() => _savingFile = true);
+    try {
+      final now = _now();
+      final cov = await _readMainAppCovariates();
+      final payload = await db.buildExportPayload(
+        now: now,
+        refreshedCovariates: cov,
+      );
+      final raw = jsonEncode(payload);
+      final dir = await _exportDir();
+      final name = ExpDb.exportFileName(meta.participantId, now);
+      final file = File('${dir.path}${Platform.pathSeparator}$name');
+      await file.writeAsString(raw);
+      if (!mounted) return;
+      setState(() => _lastSavedPath = file.path);
+      _showSnack('已保存本地文件：$name（可直接发给组织者）');
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack('本地保存失败：$e');
+    } finally {
+      if (mounted) setState(() => _savingFile = false);
+    }
+  }
+
   Future<void> _copyJsonBackup() async {
     final db = _expDb;
     if (db == null) return;
@@ -452,10 +520,10 @@ class _ExpScreenState extends State<ExpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('匿名实验编号（选填）',
+              const Text('匿名实验编号（必填）',
                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text('请填写组织者分配的编号（如 P01），切勿填写真实姓名或学号；留空将自动生成匿名编号。',
+              Text('请填写组织者按顺序分配的编号（如 P01、P02），切勿填写真实姓名或学号；顺号用于离线严格配平实验组别。',
                   style: TextStyle(
                       fontSize: 12, height: 1.45, color: context.k.nT2)),
               const SizedBox(height: 12),
@@ -463,8 +531,12 @@ class _ExpScreenState extends State<ExpScreen> {
                 key: const Key('exp.pidField'),
                 controller: _pidController,
                 textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  if (_pidError != null) setState(() => _pidError = null);
+                },
                 decoration: InputDecoration(
-                  hintText: '例如 P01（可留空）',
+                  hintText: '例如 P01（必填）',
+                  errorText: _pidError,
                   filled: true,
                   fillColor: context.k.nBg,
                   border: OutlineInputBorder(
@@ -633,10 +705,23 @@ class _ExpScreenState extends State<ExpScreen> {
                         fontWeight: FontWeight.w600,
                         color: context.k.deep)),
               ],
+              if (_lastSavedPath != null && _lastSavedPath!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SelectableText('本地文件已保存：$_lastSavedPath',
+                    key: const Key('exp.savedFilePath'),
+                    style: TextStyle(fontSize: 11.5, color: context.k.nT2)),
+              ],
               const SizedBox(height: 12),
               _PrimaryBlockButton(
+                key: const Key('exp.saveFileBtn'),
+                label: _savingFile ? '正在保存…' : '保存本地匿名 JSON 文件（推荐·纯离线）',
+                outlined: true,
+                onTap: _savingFile ? null : _saveLocalJsonFile,
+              ),
+              const SizedBox(height: 8),
+              _PrimaryBlockButton(
                 key: const Key('exp.uploadBtn'),
-                label: _uploading ? '正在上传…' : '一键匿名上传实验数据',
+                label: _uploading ? '正在上传…' : '一键匿名上传到研究服务器',
                 outlined: true,
                 onTap: _uploading ? null : _uploadAnonymous,
               ),
@@ -654,7 +739,7 @@ class _ExpScreenState extends State<ExpScreen> {
                   Expanded(
                     child: _GhostSmallButton(
                       key: const Key('exp.copyJsonBtn'),
-                      label: '复制 JSON 备份',
+                      label: '复制 JSON 文本',
                       onTap: _copyJsonBackup,
                     ),
                   ),

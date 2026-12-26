@@ -30,6 +30,10 @@ const double kExpDefaultRetention = 0.90;
 /// 单卡连续被同根顺延的最大次数（防饥饿保护闸门）。
 const int kMaxConsecutiveBuries = 2;
 
+/// Anki 标准凌晨切日时间（04:00）：大学生 23:55–01:30 熬夜刷卡仍归属同一学习日，
+/// 防止午夜 00:00 劈裂同一次新学会话或凌晨 00:01 提前解锁次日新词。
+const int kExpRolloverHour = 4;
+
 /// 组内答错回队间距（与主 App 一致，确保同簇 4 词对比完后再隔 2 张复测）。
 const int kExpRelearnGap = 6;
 
@@ -295,9 +299,21 @@ class ExpFsrsMath {
     return v.isFinite ? _clamp(v, sMin, sMax) : sMin;
   }
 
-  /// 本地日历天索引（与 `Fsrs.dayIndexLocal` 同口径）。
-  static int dayIndexLocal(DateTime t) =>
-      DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/ 86400000;
+  /// 逻辑学习日索引（对齐 Anki 默认凌晨 04:00 切日，防午夜刷卡劈裂会话）。
+  static int dayIndexLocal(DateTime t) {
+    final shifted = t.subtract(const Duration(hours: kExpRolloverHour));
+    return DateTime.utc(shifted.year, shifted.month, shifted.day)
+            .millisecondsSinceEpoch ~/
+        86400000;
+  }
+
+  /// 逻辑学习日 `YYYY-MM-DD`（与 [dayIndexLocal] 同源，凌晨 00:00–03:59 归前一日）。
+  static String studyDateLocal(DateTime t) {
+    final s = t.subtract(const Duration(hours: kExpRolloverHour));
+    return '${s.year.toString().padLeft(4, '0')}-'
+        '${s.month.toString().padLeft(2, '0')}-'
+        '${s.day.toString().padLeft(2, '0')}';
+  }
 
   /// 计算逻辑跨天数（4h 熬夜缓冲 + 本地日历差）。
   static double elapsedDays({
@@ -357,6 +373,24 @@ class AnkiFuzz {
     }
     minIvl = math.min(minIvl, maxIvl);
     return (minIvl: minIvl, maxIvl: maxIvl);
+  }
+
+  /// 标准 Anki 对照组确定性随机 Fuzz（同 `[minIvl, maxIvl]` 窗口内均匀取值，
+  /// 盲于词根但 100% 可复现，彻底消除「DB 赢在 Fuzz 而非同根分散」的方法论质疑）。
+  static int deterministicFuzzInterval({
+    required double rawIntervalDays,
+    required int elapsedDays,
+    required String seedKey,
+  }) {
+    final r = getFuzzRange(rawIntervalDays, elapsedDays: elapsedDays);
+    if (r.minIvl >= r.maxIvl) return math.max(1, r.minIvl);
+    var h = 0x811c9dc5;
+    for (final code in seedKey.codeUnits) {
+      h ^= code;
+      h = (h * 0x01000193) & 0xffffffff;
+    }
+    final span = r.maxIvl - r.minIvl + 1;
+    return r.minIvl + (h % span);
   }
 }
 
@@ -688,6 +722,7 @@ class ExpScheduler {
     required DateTime now,
     required Map<String, ExpCardState> allStates,
     double retention = kExpDefaultRetention,
+    String fuzzSeedPrefix = '',
   }) {
     final g = rating.clamp(0, 3) + 1; // 1..4
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
@@ -790,7 +825,13 @@ class ExpScheduler {
       dueDay = picked.targetDay;
       dispersed = picked.dispersed;
     } else {
-      dueDay = todayDay + math.max(1, rawIvl.round());
+      // CI / filler 对照组走标准 Anki 同窗口确定性随机 Fuzz（盲于词根，与 DB 共享期望间隔）
+      final ivl = AnkiFuzz.deterministicFuzzInterval(
+        rawIntervalDays: rawIvl,
+        elapsedDays: elapsed.round(),
+        seedKey: '$fuzzSeedPrefix:${current.cardId}:${current.reps}',
+      );
+      dueDay = todayDay + math.max(1, ivl);
     }
 
     final nextState = current.copyWith(

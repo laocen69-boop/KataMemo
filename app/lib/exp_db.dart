@@ -685,6 +685,7 @@ class ExpDb {
       rating: rating,
       now: now,
       allStates: allStates,
+      fuzzSeedPrefix: meta.participantId,
     );
 
     final todayDay = ExpFsrsMath.dayIndexLocal(now);
@@ -702,7 +703,7 @@ class ExpDb {
       );
       await txn.insert('exp_log', {
         'ts_ms': now.millisecondsSinceEpoch,
-        'local_date': _fmtDateLocal(now),
+        'local_date': ExpFsrsMath.studyDateLocal(now),
         'day_index': todayDay,
         'exp_day': expDay,
         'session_idx': isNew ? sessionIdx : null,
@@ -949,10 +950,12 @@ class ExpDb {
         priorKnown: ((r['prior_known'] as num?)?.toInt() ?? 0) == 1,
       );
 
-  static String _fmtDateLocal(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  /// 推荐本地导出文件名（与主 App 研究导出命名风格一致）。
+  static String exportFileName(String participantId, DateTime now) {
+    final pid = sanitizeParticipantId(participantId);
+    final date = ExpFsrsMath.studyDateLocal(now).replaceAll('-', '');
+    return 'katamemo_exp_${pid.isEmpty ? "ANON" : pid}_$date.json';
+  }
 }
 
 /// 匿名只写提交结果。
