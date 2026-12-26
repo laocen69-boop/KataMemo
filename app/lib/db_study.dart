@@ -97,7 +97,7 @@ extension AppDbStudy on AppDb {
     final d = await db;
     final start = AppDb.dayStartMs();
     final r = await d.rawQuery(
-        'SELECT COUNT(*) c FROM srs WHERE first_seen >= ? AND card_id IN (SELECT id FROM words)',
+        'SELECT COUNT(*) c FROM srs WHERE first_seen >= ? AND EXISTS (SELECT 1 FROM words w WHERE w.id = srs.card_id)',
         [start]);
     return Sqflite.firstIntValue(r) ?? 0;
   }
@@ -106,7 +106,7 @@ extension AppDbStudy on AppDb {
     final d = await db;
     final start = AppDb.dayStartMs();
     final rows = await d.rawQuery(
-        'SELECT card_id FROM srs WHERE first_seen >= ? AND card_id IN (SELECT id FROM words)',
+        'SELECT card_id FROM srs WHERE first_seen >= ? AND EXISTS (SELECT 1 FROM words w WHERE w.id = srs.card_id)',
         [start]);
     return {for (final r in rows) r['card_id'] as String};
   }
@@ -203,7 +203,7 @@ extension AppDbStudy on AppDb {
   Future<int> planCount() async {
     final d = await db;
     final r = await d.rawQuery(
-        'SELECT COUNT(*) c FROM plan WHERE card_id IN (SELECT id FROM words)');
+        'SELECT COUNT(*) c FROM plan WHERE EXISTS (SELECT 1 FROM words w WHERE w.id = plan.card_id)');
     return Sqflite.firstIntValue(r) ?? 0;
   }
 

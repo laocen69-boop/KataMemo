@@ -215,11 +215,17 @@ void main() {
       expect(find.text('1/252'), findsOneWidget);
 
       // Prev / Next navigation
-      await tester.tap(find.byKey(const ValueKey('tr-next')));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('tr-next')));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
       await tester.pump();
       expect(find.text('2/252'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('tr-prev')));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('tr-prev')));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
       await tester.pump();
       expect(find.text('1/252'), findsOneWidget);
 
@@ -234,7 +240,10 @@ void main() {
           find.byKey(const ValueKey('tr-input')), 'Harga nya disini berapa?');
       await tester.drag(find.byType(ListView), const Offset(0, -180));
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('tr-check-offline')));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('tr-check-offline')));
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
       await tester.pump();
       await tester.drag(find.byType(ListView), const Offset(0, -350));
       await tester.pump();
@@ -243,7 +252,11 @@ void main() {
       expect(find.byKey(const ValueKey('tr-eyd-issues')), findsOneWidget);
       expect(find.byKey(const ValueKey('tr-keyword-chips')), findsOneWidget);
 
-      await tester.runAsync(() => app.db.close());
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        await app.db.close();
+      });
     });
 
     test('5. Negation compound stripping, passiveOrder temporal fix & source-copy guard',
