@@ -789,9 +789,11 @@ class _StudyScreenState extends State<StudyScreen>
       setState(() {
         if (removed == 1) _queue.removeAt(at!);
         _index = u.index;
+        _flipped = false;
+        if (_scroll.hasClients) _scroll.jumpTo(0);
         _plan = plan;
       });
-      app.bumpPlan();
+      app.bumpPlan(latest: plan);
       undone = true;
     } catch (e) {
       debugPrint('撤销写库失败: $e');
@@ -804,7 +806,7 @@ class _StudyScreenState extends State<StudyScreen>
       _busy = false;
     }
     if (undone && mounted) {
-      await _loadCurrent();
+      await _loadCurrent(resetFlip: false);
     }
   }
 
