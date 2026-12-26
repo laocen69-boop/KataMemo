@@ -12,7 +12,7 @@ import '../ai_tools.dart' show AiHomeTabs;
 import '../app_state.dart';
 import '../db.dart';
 import '../fsrs.dart';
-import '../models.dart' show MemoryBands, kEmptyBands;
+import '../models.dart' show BookNode, MemoryBands, kEmptyBands;
 import '../ratings.dart';
 import '../skill_overview.dart';
 import '../widgets/day_stats_sheet.dart';
@@ -25,7 +25,9 @@ import '../widgets/segmented_pill_bar.dart';
 import '../widgets/skill_overview_card.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import '../widgets/study_report_sheet.dart';
+import '../widgets/topic_stats_view.dart';
 import 'listening_lab_screen.dart';
+import 'select_screen.dart' show WordListScreen;
 import 'sentence_lab_screen.dart';
 import 'speaking_lab_screen.dart';
 import 'text_reader_screen.dart';
@@ -204,7 +206,7 @@ class _StatsScreenState extends State<StatsScreen>
           : (stabilities[mid - 1] + stabilities[mid]) / 2;
     }
     final seconds = await app.db.dailyStudySeconds(days: 90);
-    final topics = await app.db.topicProgress(top: 8);
+    final topics = await app.db.topicProgress(top: 100);
     final upcoming = await app.db.upcomingDueByDay(days: 14);
     if (!mounted) return;
     setState(() {
@@ -303,7 +305,12 @@ class _StatsScreenState extends State<StatsScreen>
                 ]),
 
                 _page([
-                  _topicMapCard(),
+                  TopicStatsView(
+                    topics: _topics,
+                    overallBands: _bands,
+                    overallTotal: _memTotal,
+                    onOpenTopic: _openTopicList,
+                  ),
                   const SizedBox(height: 20),
                   _sourceFooter(context),
                 ]),
@@ -816,39 +823,20 @@ class _StatsScreenState extends State<StatsScreen>
     );
   }
 
-  Widget _topicMapCard() {
-    if (_topics.isEmpty) {
-      return StatCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('主题地图', style: kStatTitle),
-            const SizedBox(height: 10),
-            Text('还没有加入记忆的词，先选几个词库开始学。', style: statCaption(context)),
-          ],
-        ),
-      );
-    }
-    return StatCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('主题地图', style: kStatTitle),
-          const SizedBox(height: 4),
-          Text('每个主题里「记得住」的词占该主题的比例（条越长越牢）', style: statCaption(context)),
-          const SizedBox(height: 12),
-          for (final t in _topics) ...[
-            _TopicBar(topic: t.topic, total: t.total, bands: t.bands),
-            const SizedBox(height: 9),
-          ],
-          Text(
-            '一个词可以同时属于多个主题，各主题的词数加起来会大于总词数，'
-            '所以这里只能横着比，不能加起来算。',
-            style: statCaption(context),
-          ),
-        ],
-      ),
+  Future<void> _openTopicList(TopicProgressItem item) async {
+    final node = BookNode(
+      id: 'top_${item.topic}',
+      name: item.topic,
+      parent: 'top',
+      count: item.total,
+      filter: {
+        'topicsAny': [item.topic],
+      },
     );
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => WordListScreen(book: node)),
+    );
+    if (mounted) unawaited(_load());
   }
 
   Widget _trendCard() {
@@ -1090,63 +1078,6 @@ class _LegendDot extends StatelessWidget {
           Text('$pct%',
               style: TextStyle(fontSize: 11.5, color: context.k.nFaint2)),
         ],
-      ],
-    );
-  }
-}
-
-class _TopicBar extends StatelessWidget {
-  final String topic;
-  final int total;
-  final MemoryBands bands;
-  const _TopicBar(
-      {required this.topic, required this.total, required this.bands});
-
-  @override
-  Widget build(BuildContext context) {
-    final solid = bands.mastered + bands.familiar;
-    final frac = total <= 0 ? 0.0 : (solid / total).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(topic,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5)),
-            ),
-            Text('$solid / $total',
-                style: TextStyle(
-                    fontSize: 11.5,
-                    color: context.k.nT2,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-          ],
-        ),
-        const SizedBox(height: 4),
-
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            height: 8,
-            color: context.k.nFaint2.withValues(alpha: 0.12),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: frac,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      kSpeakGreen.withValues(alpha: 0.78),
-                      kSpeakGreen,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
