@@ -921,116 +921,124 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: k.nBg,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildStudyTopBar(
-            context,
-            card: card,
-            isNew: isNew,
-            total: total,
-            progressVal: progressVal,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              k.bandGradTop,
+              k.bandGradBottom,
+              k.bg,
+            ],
+            stops: const [0, 0.28, 0.52],
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: _flipped
-                  ? _buildBackFace(context, card)
-                  : _buildFrontFace(context, card),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 140),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              child: _flipped
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!_hideAgainHint)
-                            Container(
-                              key: const Key('exp.againHint'),
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.fromLTRB(12, 5, 6, 5),
-                              decoration: BoxDecoration(
-                                color: Color.alphaBlend(
-                                  kRatingForget.withValues(
-                                    alpha: dark ? 0.16 : 0.08,
-                                  ),
-                                  k.surface,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: kRatingForget.withValues(alpha: 0.25),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.info_outline_rounded,
-                                    size: 14,
-                                    color: hintInk,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      isNew
-                                          ? '没记住或只是眼熟，请必按「不认识」（本轮会再过一遍）'
-                                          : '忘了或没自己想起来，请必按「再记」',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: hintInk,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  InkWell(
-                                    key: const Key('exp.againHintClose'),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildStudyHeader(
+                context,
+                card: card,
+                isNew: isNew,
+                total: total,
+                progressVal: progressVal,
+              ),
+              Expanded(
+                child: _flipped
+                    ? _buildBackFace(context, card)
+                    : _buildFrontFace(context, card),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: _flipped
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!_hideAgainHint)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+                                child: Container(
+                                  key: const Key('exp.againHint'),
+                                  padding:
+                                      const EdgeInsets.fromLTRB(10, 3.5, 4, 3.5),
+                                  decoration: BoxDecoration(
+                                    color: kRatingForget.withValues(
+                                        alpha: dark ? 0.14 : 0.09),
                                     borderRadius: BorderRadius.circular(999),
-                                    onTap: () {
-                                      setState(() => _hideAgainHint = true);
-                                      _expDb?.setHideAgainHint(true);
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(4),
-                                      child: Icon(
-                                        Icons.close_rounded,
-                                        size: 14,
-                                        color: hintInk.withValues(alpha: 0.78),
-                                      ),
+                                    border: Border.all(
+                                      color: kRatingForget.withValues(
+                                          alpha: 0.25),
+                                      width: 0.7,
                                     ),
                                   ),
-                                ],
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          isNew
+                                              ? '没记住或只是眼熟，请必按「不认识」（本轮会再过一遍）'
+                                              : '忘了或没自己想起来，请必按「再记」',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: hintInk,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      GestureDetector(
+                                        key: const Key('exp.againHintClose'),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          setState(() => _hideAgainHint = true);
+                                          _expDb?.setHideAgainHint(true);
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(4),
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 14,
+                                            color: hintInk.withValues(
+                                                alpha: 0.78),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                          _buildRatingRow(context, isNew: isNew),
-                        ],
-                      ),
-                    )
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                      child: _PrimaryBlockButton(
+                            _buildRatingRow(context, isNew: isNew),
+                          ],
+                        ),
+                      )
+                    : GestureDetector(
                         key: const Key('exp.showAnswerBtn'),
-                        label: '显示答案',
+                        behavior: HitTestBehavior.opaque,
                         onTap: _flipCard,
+                        child: const SizedBox(
+                          height: 34,
+                          width: double.infinity,
+                        ),
                       ),
-                    ),
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildStudyTopBar(
+  /// 逐字对齐开源主学习页（study_header.dart）顶部布局与配色令牌。
+  Widget _buildStudyHeader(
     BuildContext context, {
     required ExpCardContent card,
     required bool isNew,
@@ -1040,16 +1048,14 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     final k = context.k;
     return Container(
       key: const Key('exp.studyBand'),
-      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 6),
-      decoration: BoxDecoration(
-        color: k.nBg,
-      ),
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          // ① 返回 + 进度计数 + 语料排名 + 自动发音开关
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 12, 4),
+            padding: const EdgeInsets.fromLTRB(4, 0, 8, 0),
             child: Row(
               children: [
                 IconButton(
@@ -1057,44 +1063,26 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                   tooltip: '返回实验面板',
                   icon: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    size: 18,
-                    color: k.text,
+                    size: 17,
+                    color: k.bandInk,
                   ),
                   onPressed: _exitStudy,
                   visualDensity: VisualDensity.compact,
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: k.tint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    isNew ? '新学' : '复习',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: k.deep,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 Text(
-                  '$_sessionCompleted/$total',
+                  '${isNew ? "新学" : "复习"} $_sessionCompleted/$total',
                   style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: k.text,
+                    fontSize: 11,
+                    color: k.bandText,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 10),
                 Text(
-                  '· 剩余 ${_activeQueue.length} 张',
+                  '剩余 ${_activeQueue.length}',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: k.nT2,
+                    fontSize: 11,
+                    color: k.bandText,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -1103,10 +1091,10 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: Text(
-                      '#${card.rank}',
+                      '语料排名 #${card.rank}',
                       style: TextStyle(
-                        fontSize: 11.5,
-                        color: k.nT3,
+                        fontSize: 11,
+                        color: k.bandText,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -1122,277 +1110,229 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                     _autoAudio
                         ? Icons.volume_up_outlined
                         : Icons.volume_off_outlined,
-                    size: 20,
-                    color: _autoAudio ? k.deep : k.nT3,
+                    size: 19,
+                    color: _autoAudio ? k.bandText : k.bandFaint,
                   ),
                 ),
               ],
             ),
           ),
+          // ② 极简进度条（对齐 _planBar）
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            padding: const EdgeInsets.fromLTRB(15, 2, 15, 0),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
                 value: progressVal,
                 minHeight: 3.5,
-                backgroundColor: k.line.withValues(alpha: 0.75),
+                backgroundColor: k.bandTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(k.brand),
               ),
             ),
           ),
+          // ③ 词性 chip 行 + 单词大字 + 发音短线（正背面完全同坐标）
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 29)
+                .copyWith(top: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 36,
+                  child: Row(
+                    children: [
+                      if (card.posZh.isNotEmpty)
+                        Container(
+                          height: 20,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          decoration: BoxDecoration(
+                            color: k.bandChipBg,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Align(
+                            widthFactor: 1,
+                            child: Text(
+                              card.posZh,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.0,
+                                color: k.bandChipText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      GestureDetector(
+                        key: Key(
+                            _flipped ? 'exp.backAudioBtn' : 'exp.audioBtn'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _playCurrentAudio,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            size: 19,
+                            color: k.bandText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _ExpSpeakWord(
+                  word: card.word,
+                  wordKey: Key(_flipped ? 'exp.backWord' : 'exp.frontWord'),
+                  fontSize: 30,
+                  onTap: _playCurrentAudio,
+                ),
+              ],
+            ),
+          ),
+          // ④ 背面：无缝衔接单词的中文释义条（对齐 study_header.dart _meaningStrip）
+          if (_flipped)
+            Container(
+              key: const Key('exp.backZh'),
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.fromLTRB(18, 9, 18, 9),
+              child: Text(
+                card.zh,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: k.text,
+                  height: 1.3,
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 12),
         ],
       ),
     );
   }
 
-  BoxDecoration _flashcardDecoration(BuildContext context) {
-    final k = context.k;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return BoxDecoration(
-      color: k.surface,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: k.line.withValues(alpha: dark ? 0.65 : 0.85),
-        width: 0.9,
-      ),
-      boxShadow: dark
-          ? null
-          : [
-              BoxShadow(
-                color: const Color(0xFF0F2920).withValues(alpha: 0.05),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-    );
-  }
-
   Widget _buildFrontFace(BuildContext context, ExpCardContent card) {
-    final k = context.k;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: _flipCard,
-        child: Ink(
-          decoration: _flashcardDecoration(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    if (card.posZh.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: k.nBg,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: k.line.withValues(alpha: 0.75),
-                            width: 0.7,
-                          ),
-                        ),
-                        child: Text(
-                          card.posZh,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: k.nT2,
-                          ),
-                        ),
-                      ),
-                    const Spacer(),
-                  ],
-                ),
-                const Spacer(),
-                _ExpSpeakWord(
-                  word: card.word,
-                  wordKey: const Key('exp.frontWord'),
-                  fontSize: 34,
-                  onTap: _playCurrentAudio,
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: _AudioPillButton(
-                    key: const Key('exp.audioBtn'),
-                    label: '播放发音',
-                    onTap: _playCurrentAudio,
-                  ),
-                ),
-                const Spacer(),
-                Center(
-                  child: Text(
-                    '轻触卡片查看释义',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: k.nT3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _flipCard,
+      child: Center(
+        child: Text(
+          '点一下，看答案',
+          style: TextStyle(
+            fontSize: 14.5,
+            color: context.k.nFaint2,
           ),
         ),
       ),
     );
   }
 
+  /// 逐字对齐开源主学习页（study_faces.dart + study_sections.dart）通栏发丝线分节。
   Widget _buildBackFace(BuildContext context, ExpCardContent card) {
     final k = context.k;
     final hasAffix = card.affixHint.isNotEmpty;
-    return Container(
-      decoration: _flashcardDecoration(context),
-      clipBehavior: Clip.antiAlias,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-        children: [
-          Row(
-            children: [
-              if (card.posZh.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: k.nBg,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: k.line.withValues(alpha: 0.75),
-                      width: 0.7,
-                    ),
-                  ),
-                  child: Text(
-                    card.posZh,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: k.nT2,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              _AudioPillButton(
-                key: const Key('exp.backAudioBtn'),
-                label: '重播发音',
-                compact: true,
-                onTap: _playCurrentAudio,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+      children: [
+        if (card.exI.isNotEmpty)
+          Container(
+            key: const Key('exp.exampleBox'),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(15, 0, 15, 4),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: k.line, width: 0.6),
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _ExpSpeakWord(
-            word: card.word,
-            wordKey: const Key('exp.backWord'),
-            fontSize: 28,
-            onTap: _playCurrentAudio,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            card.zh,
-            key: const Key('exp.backZh'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              height: 1.38,
-              fontWeight: FontWeight.w800,
-              color: k.text,
             ),
-          ),
-          const SizedBox(height: 16),
-          Divider(height: 1, thickness: 0.8, color: k.line),
-          const SizedBox(height: 14),
-          if (card.exI.isNotEmpty)
-            Container(
-              key: const Key('exp.exampleBox'),
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-              decoration: BoxDecoration(
-                color: k.nBg,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 7),
+                  child: Text(
                     '例句',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: k.nT3,
+                      color: k.sec,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text.rich(
-                    TextSpan(
-                      children: _highlightedExampleSpans(
-                        card.exI,
-                        card.word,
-                        baseColor: k.text,
-                        hlColor: k.deep,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 11, right: 11, bottom: 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          children: _highlightedExampleSpans(
+                            card.exI,
+                            card.word,
+                            baseColor: k.ink3,
+                            hlColor: k.hl,
+                          ),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          height: 1.5,
+                        ),
                       ),
-                    ),
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      height: 1.52,
-                      fontWeight: FontWeight.w500,
-                    ),
+                      if (card.exZ.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            card.exZ,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: k.ink3,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (card.exZ.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      card.exZ,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.48,
-                        color: k.nT2,
-                      ),
-                    ),
-                  ],
-                ],
+                ),
+              ],
+            ),
+          ),
+        if (hasAffix)
+          Container(
+            key: const Key('exp.affixHint'),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(15, 0, 15, 14),
+            decoration: BoxDecoration(
+              color: k.mntint,
+              border: Border(
+                top: BorderSide(color: k.line, width: 0.6),
               ),
             ),
-          if (hasAffix) ...[
-            const SizedBox(height: 10),
-            Container(
-              key: const Key('exp.affixHint'),
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
-              decoration: BoxDecoration(
-                color: k.mntint,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: k.brand.withValues(alpha: 0.22),
-                  width: 0.8,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 7),
+                  child: Text(
                     '词缀拆解',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: k.deep,
+                      color: k.sec,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 11, right: 11),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Icon(
                           Icons.account_tree_outlined,
-                          size: 15,
+                          size: 16,
                           color: k.deep,
                         ),
                       ),
@@ -1402,7 +1342,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                           card.affixHint,
                           style: TextStyle(
                             fontSize: 13.5,
-                            height: 1.45,
+                            height: 1.5,
                             fontWeight: FontWeight.w600,
                             color: k.deep,
                           ),
@@ -1410,21 +1350,22 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 14),
-          Center(
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(15, 14, 15, 6),
+          child: Center(
             child: Text(
               hasAffix
                   ? '实验纯净卡面 · 仅展示释义、例句与词缀拆解'
                   : '实验纯净卡面 · 仅展示释义与例句',
-              style: TextStyle(fontSize: 11, color: k.nT3),
+              style: TextStyle(fontSize: 11, color: k.faint),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1482,25 +1423,25 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               rating: 3,
               title: '已掌握',
               sub: '完全熟识',
+              icon: Icons.bolt,
               color: kRatingEasy,
               flex: 16,
-              subtle: true,
             ),
             (
               rating: 2,
               title: '认识',
               sub: '正常排期',
+              icon: Icons.check,
               color: kRatingKnow,
               flex: 42,
-              subtle: false,
             ),
             (
               rating: 0,
               title: '不认识',
               sub: '没记住·重学',
+              icon: Icons.refresh_rounded,
               color: kRatingForget,
               flex: 42,
-              subtle: false,
             ),
           ]
         : const [
@@ -1508,17 +1449,17 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               rating: 2,
               title: '记得',
               sub: '正常想起',
+              icon: Icons.check,
               color: kRatingKnow,
               flex: 50,
-              subtle: false,
             ),
             (
               rating: 0,
               title: '再记',
               sub: '没想起·重学',
+              icon: Icons.refresh_rounded,
               color: kRatingForget,
               flex: 50,
-              subtle: false,
             ),
           ];
 
@@ -1532,8 +1473,8 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               key: Key('exp.rate.${labels[i].rating}'),
               title: labels[i].title,
               sub: labels[i].sub,
+              icon: labels[i].icon,
               color: labels[i].color,
-              subtle: labels[i].subtle,
               onTap: () => _rateCard(labels[i].rating),
             ),
           ),
@@ -1543,7 +1484,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   }
 }
 
-/// 词头 + 淡绿发音短线（复用主学习页交互节奏，高对比清晰字色）。
+/// 词头 + 发音短线（逐字对齐 study_header.dart `_SpeakWord`）。
 class _ExpSpeakWord extends StatefulWidget {
   final String word;
   final Key wordKey;
@@ -1553,7 +1494,7 @@ class _ExpSpeakWord extends StatefulWidget {
   const _ExpSpeakWord({
     required this.word,
     required this.wordKey,
-    this.fontSize = 31,
+    this.fontSize = 30,
     required this.onTap,
   });
 
@@ -1570,7 +1511,7 @@ class _ExpSpeakWordState extends State<_ExpSpeakWord>
     super.initState();
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 700),
     );
   }
 
@@ -1598,35 +1539,47 @@ class _ExpSpeakWordState extends State<_ExpSpeakWord>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                widget.word,
-                key: widget.wordKey,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: widget.fontSize,
-                  height: 1.18,
-                  fontWeight: FontWeight.w800,
-                  color: k.text,
-                  letterSpacing: -0.5,
+            SizedBox(
+              height: 38,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.word,
+                    key: widget.wordKey,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: widget.fontSize,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      color: k.bandInk,
+                      letterSpacing: -0.7,
+                    ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (_, __) {
-                final t = math.sin(_pulse.value * math.pi);
-                return Container(
-                  width: 24 + 26 * t,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: k.brand.withValues(alpha: 0.45 + 0.55 * t),
-                    borderRadius: BorderRadius.circular(2),
+            SizedBox(
+              height: 22,
+              child: Column(
+                children: [
+                  const SizedBox(height: 3),
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, __) {
+                      final t = math.sin(_pulse.value * math.pi);
+                      return Container(
+                        width: 22 + 30 * t,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: k.brand.withValues(alpha: 0.55 + 0.45 * t),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                ],
+              ),
             ),
           ],
         ),
@@ -1635,103 +1588,61 @@ class _ExpSpeakWordState extends State<_ExpSpeakWord>
   }
 }
 
-class _AudioPillButton extends StatelessWidget {
-  final String label;
-  final bool compact;
-  final VoidCallback onTap;
-
-  const _AudioPillButton({
-    super.key,
-    required this.label,
-    this.compact = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    return Material(
-      color: k.tint,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 14,
-            vertical: compact ? 5 : 7,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.volume_up_rounded,
-                size: compact ? 15 : 17,
-                color: k.deep,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: compact ? 11.5 : 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: k.deep,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RatingButton extends StatelessWidget {
+/// 逐字对齐开源主学习页（study_screen.dart `_RateButton`）。
+class _RatingButton extends StatefulWidget {
   final String title;
   final String sub;
+  final IconData icon;
   final Color color;
-  final bool subtle;
   final VoidCallback onTap;
 
   const _RatingButton({
     super.key,
     required this.title,
     required this.sub,
+    required this.icon,
     required this.color,
-    this.subtle = false,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final hsl = HSLColor.fromColor(color);
-    final ink = hsl.withLightness(dark ? 0.84 : 0.28).toColor();
-    final bg = Color.alphaBlend(
-      color.withValues(
-        alpha: subtle ? (dark ? 0.14 : 0.08) : (dark ? 0.24 : 0.14),
-      ),
-      k.surface,
-    );
+  State<_RatingButton> createState() => _RatingButtonState();
+}
 
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
+class _RatingButtonState extends State<_RatingButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final hsl = HSLColor.fromColor(widget.color);
+    final ink = hsl.withLightness(dark ? 0.84 : 0.28).toColor();
+    final baseAlpha = dark ? 0.26 : 0.20;
+    final downAlpha = dark ? 0.44 : 0.36;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) {
+        if (_down) setState(() => _down = false);
+      },
+      onTapCancel: () {
+        if (_down) setState(() => _down = false);
+      },
+      child: AnimatedScale(
+        scale: _down ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 70),
         child: Container(
-          height: 54,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
+            color: widget.color.withValues(alpha: _down ? downAlpha : baseAlpha),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: color.withValues(
-                alpha: subtle ? 0.36 : 0.65,
-              ),
-              width: subtle ? 1.0 : 1.25,
+              color: widget.color.withValues(alpha: 0.85),
+              width: 1.4,
             ),
           ),
           child: Column(
@@ -1740,26 +1651,30 @@ class _RatingButton extends StatelessWidget {
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: subtle ? 12 : 14.5,
-                    fontWeight: subtle ? FontWeight.w600 : FontWeight.w700,
-                    color: ink,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(widget.icon, color: widget.color, size: 15),
+                    const SizedBox(width: 3),
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  sub,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: subtle ? 9.5 : 10.5,
-                    color: ink.withValues(alpha: 0.78),
-                  ),
+              Text(
+                widget.sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: ink.withValues(alpha: 0.72),
+                  fontSize: 10,
                 ),
               ),
             ],
