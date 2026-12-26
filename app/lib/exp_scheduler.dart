@@ -546,11 +546,12 @@ class ExpScheduler {
     );
     final minDay = todayDay + fuzz.minIvl;
     final maxDay = todayDay + fuzz.maxIvl;
+    final clampedRawDay = rawDueDay.clamp(minDay, maxDay).toInt();
     if (siblingDueDays.isEmpty || minDay >= maxDay) {
-      return (targetDay: rawDueDay, dispersed: false);
+      return (targetDay: clampedRawDay, dispersed: false);
     }
 
-    var bestDay = rawDueDay.clamp(minDay, maxDay).toInt();
+    var bestDay = clampedRawDay;
     var bestMinGap = -1;
     var bestPenalty = double.infinity;
     var bestDistFromRaw = 1 << 30;
