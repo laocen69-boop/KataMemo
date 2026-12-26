@@ -792,7 +792,7 @@ extension _StudyHeader on _StudyScreenState {
             _RateBarButton(
               label: isNew ? '早就会了' : '秒答',
               color: kRatingEasy,
-              flex: 19,
+              flex: 16,
               subtle: true,
               enabled: !_busy && !easyDisabled,
               dim: _flashing && _flashIndex != 0,
@@ -807,8 +807,7 @@ extension _StudyHeader on _StudyScreenState {
             _RateBarButton(
               label: isNew ? '认识' : '记得',
               color: kRatingKnow,
-              flex: 35,
-              primary: true,
+              flex: 28,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 1,
               hint: app.showIntervals
@@ -820,7 +819,7 @@ extension _StudyHeader on _StudyScreenState {
             _RateBarButton(
               label: isNew ? '有印象' : '吃力',
               color: kRatingFuzzy,
-              flex: 23,
+              flex: 28,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 2,
               hint: app.showIntervals
@@ -832,7 +831,7 @@ extension _StudyHeader on _StudyScreenState {
             _RateBarButton(
               label: isNew ? '不认识' : '再记',
               color: kRatingForget,
-              flex: 23,
+              flex: 28,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 3,
               hint: app.showIntervals
@@ -847,17 +846,16 @@ extension _StudyHeader on _StudyScreenState {
     );
   }
 
-  /// 四色分段横条的底：按非等宽权重（19 / 35 / 23 / 23）对齐各段中心，
-  /// 视觉上放大主力「记得」、弱化「秒答」。
+  /// 四色分段横条的底：蓝色（轻松）缩小弱化，其余三档严格等宽（`16 / 28 / 28 / 28`）。
   LinearGradient _rateBarGradient(double t, int? idx, double baseAlpha) {
     const colors = [kRatingEasy, kRatingKnow, kRatingFuzzy, kRatingForget];
-    const baseStops = [0.095, 0.365, 0.655, 0.885];
+    const baseStops = [0.08, 0.30, 0.58, 0.86];
     const peakStops = [0.0, 0.5, 1.0, 1.0];
     final from = [
-      colors[0].withValues(alpha: baseAlpha * 0.55),
-      colors[1].withValues(alpha: baseAlpha * 1.15),
+      colors[0].withValues(alpha: baseAlpha * 0.50),
+      colors[1].withValues(alpha: baseAlpha * 0.90),
       colors[2].withValues(alpha: baseAlpha * 0.90),
-      colors[3].withValues(alpha: baseAlpha * 0.85),
+      colors[3].withValues(alpha: baseAlpha * 0.90),
     ];
     if (idx == null) return LinearGradient(colors: from, stops: baseStops);
 
@@ -956,7 +954,7 @@ extension _StudyHeader on _StudyScreenState {
                   : kOpenStudyLayout
                   // 开源版：一条四色非等宽分段横条 + 扩散高亮
                   ? _rateBar(app, isNew: isNew, easyDisabled: easyDisabled)
-                  // Pro：四个非等宽视觉权重按钮（放大主力「记得」、弱化「秒答」）
+                  // Pro：蓝色缩小弱化，其余三档等宽等重（16 : 28 : 28 : 28）
                   : Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   child: Row(
@@ -965,7 +963,7 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '早就会了' : '秒答',
                         color: kRatingEasy,
                         icon: Icons.bolt,
-                        flex: 19,
+                        flex: 16,
                         subtle: true,
                         enabled: !_busy && !easyDisabled,
                         disabledBg: context.k.ring,
@@ -983,8 +981,7 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '认识' : '记得',
                         color: kRatingKnow,
                         icon: Icons.check,
-                        flex: 35,
-                        primary: true,
+                        flex: 28,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
@@ -997,7 +994,7 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '有印象' : '吃力',
                         color: kRatingFuzzy,
                         icon: Icons.schedule_rounded,
-                        flex: 23,
+                        flex: 28,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingFuzzy,
@@ -1010,7 +1007,7 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '不认识' : '再记',
                         color: kRatingForget,
                         icon: Icons.refresh_rounded,
-                        flex: 23,
+                        flex: 28,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,

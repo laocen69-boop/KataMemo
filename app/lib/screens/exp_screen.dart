@@ -1221,50 +1221,43 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         : spans;
   }
 
-  /// 对齐主学习页顺序（左→右：`Easy 3 | Good 2 | Hard 1 | Again 0`）与
-  /// 非等宽视觉权重（`19 : 35 : 23 : 23`），降低误点并避免惩戒压迫感。
+  /// 对齐主学习页文案与顺序（左→右：`Easy 3 | Good 2 | Hard 1 | Again 0`）：
+  /// 蓝色（轻松）缩小弱化，其余三档（绿/橙/红）严格等宽等重（`16 : 28 : 28 : 28`），
+  /// 彻底避免两套说法与视觉杂乱。
   Widget _buildRatingRow(BuildContext context, {required bool isNew}) {
     final labels = isNew
         ? const [
             (
               rating: 3,
-              title: '我已认识',
+              title: '早就会了',
               sub: '本来就会',
               color: kRatingEasy,
-              flex: 19,
-              primary: false,
+              flex: 16,
               subtle: true,
-              icon: Icons.bolt,
             ),
             (
               rating: 2,
-              title: '看懂了',
+              title: '认识',
               sub: '正常排期',
               color: kRatingKnow,
-              flex: 35,
-              primary: true,
+              flex: 28,
               subtle: false,
-              icon: Icons.check,
             ),
             (
               rating: 1,
-              title: '吃力看懂',
+              title: '有印象',
               sub: '明天巩固',
               color: kRatingFuzzy,
-              flex: 23,
-              primary: false,
+              flex: 28,
               subtle: false,
-              icon: Icons.schedule_rounded,
             ),
             (
               rating: 0,
-              title: '完全陌生',
+              title: '不认识',
               sub: '稍后再看',
               color: kRatingForget,
-              flex: 23,
-              primary: false,
+              flex: 28,
               subtle: false,
-              icon: Icons.refresh_rounded,
             ),
           ]
         : const [
@@ -1273,40 +1266,32 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               title: '秒答',
               sub: '拉长间隔',
               color: kRatingEasy,
-              flex: 19,
-              primary: false,
+              flex: 16,
               subtle: true,
-              icon: Icons.bolt,
             ),
             (
               rating: 2,
-              title: '正常想起',
+              title: '记得',
               sub: '按期复习',
               color: kRatingKnow,
-              flex: 35,
-              primary: true,
+              flex: 28,
               subtle: false,
-              icon: Icons.check,
             ),
             (
               rating: 1,
-              title: '吃力想起',
+              title: '吃力',
               sub: '缩短间隔',
               color: kRatingFuzzy,
-              flex: 23,
-              primary: false,
+              flex: 28,
               subtle: false,
-              icon: Icons.schedule_rounded,
             ),
             (
               rating: 0,
-              title: '忘了',
+              title: '再记',
               sub: '稍后重学',
               color: kRatingForget,
-              flex: 23,
-              primary: false,
+              flex: 28,
               subtle: false,
-              icon: Icons.refresh_rounded,
             ),
           ];
 
@@ -1321,8 +1306,6 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               title: labels[i].title,
               sub: labels[i].sub,
               color: labels[i].color,
-              icon: labels[i].icon,
-              primary: labels[i].primary,
               subtle: labels[i].subtle,
               onTap: () => _rateCard(labels[i].rating),
             ),
@@ -1492,8 +1475,6 @@ class _RatingButton extends StatefulWidget {
   final String title;
   final String sub;
   final Color color;
-  final IconData icon;
-  final bool primary;
   final bool subtle;
   final VoidCallback onTap;
 
@@ -1502,8 +1483,6 @@ class _RatingButton extends StatefulWidget {
     required this.title,
     required this.sub,
     required this.color,
-    required this.icon,
-    this.primary = false,
     this.subtle = false,
     required this.onTap,
   });
@@ -1522,12 +1501,12 @@ class _RatingButtonState extends State<_RatingButton> {
     final ink = widget.subtle
         ? hsl.withLightness(dark ? 0.78 : 0.36).toColor()
         : hsl.withLightness(dark ? 0.84 : 0.28).toColor();
-    final baseAlpha = widget.primary
-        ? (dark ? 0.36 : 0.26)
-        : (widget.subtle ? (dark ? 0.14 : 0.10) : (dark ? 0.24 : 0.18));
-    final downAlpha = widget.primary
-        ? (dark ? 0.52 : 0.42)
-        : (widget.subtle ? (dark ? 0.24 : 0.18) : (dark ? 0.40 : 0.32));
+    final baseAlpha = widget.subtle
+        ? (dark ? 0.14 : 0.10)
+        : (dark ? 0.26 : 0.19);
+    final downAlpha = widget.subtle
+        ? (dark ? 0.24 : 0.18)
+        : (dark ? 0.42 : 0.34);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1543,7 +1522,7 @@ class _RatingButtonState extends State<_RatingButton> {
         scale: _down ? 0.95 : 1.0,
         duration: const Duration(milliseconds: 70),
         child: Container(
-          height: 54,
+          height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -1551,9 +1530,9 @@ class _RatingButtonState extends State<_RatingButton> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: widget.color.withValues(
-                alpha: widget.primary ? 0.95 : (widget.subtle ? 0.45 : 0.75),
+                alpha: widget.subtle ? 0.45 : 0.78,
               ),
-              width: widget.primary ? 1.8 : (widget.subtle ? 1.0 : 1.25),
+              width: widget.subtle ? 1.0 : 1.35,
             ),
           ),
           child: Column(
@@ -1562,27 +1541,15 @@ class _RatingButtonState extends State<_RatingButton> {
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.primary) ...[
-                      Icon(widget.icon, color: widget.color, size: 15),
-                      const SizedBox(width: 3),
-                    ],
-                    Text(
-                      widget.title,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: widget.primary
-                            ? 14.5
-                            : (widget.subtle ? 12 : 13),
-                        fontWeight: widget.primary
-                            ? FontWeight.w800
-                            : (widget.subtle ? FontWeight.w600 : FontWeight.w700),
-                        color: ink,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  widget.title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: widget.subtle ? 11.5 : 14,
+                    fontWeight:
+                        widget.subtle ? FontWeight.w600 : FontWeight.w700,
+                    color: ink,
+                  ),
                 ),
               ),
               const SizedBox(height: 1),
@@ -1592,7 +1559,7 @@ class _RatingButtonState extends State<_RatingButton> {
                   widget.sub,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: widget.subtle ? 9.5 : 10,
                     color: ink.withValues(alpha: 0.75),
                   ),
                 ),
