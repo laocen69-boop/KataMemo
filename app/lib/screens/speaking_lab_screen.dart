@@ -12,10 +12,16 @@ import '../ai_roleplay.dart'
     show AiRoleplayScenario, aiRoleplayContext, kAiRoleplayScenarios;
 import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
+import '../db.dart' show AppDb;
 import '../audio_picker.dart' show pickAudioFile;
 import '../platform/io_shim.dart';
 import '../platform/web_speech.dart';
 import '../speaking_studio.dart';
+import '../studio_progress.dart'
+    show
+        kStudioResumeMetaKey,
+        mergeStudioResumeSection,
+        parseStudioResumeSection;
 import '../theme/k_colors.dart';
 import '../translation_studio.dart' show kBipaStagesFull;
 import '../vocab_recycle.dart';
@@ -52,6 +58,28 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
   final _ctl = TextEditingController();
   SpeakingEvalReport? _report;
   final AiTtsPlayer _aiTts = AiTtsPlayer();
+  AppDb? _db;
+  bool _resumeReady = false;
+  String _lastSavedResume = '';
+
+  void _saveResumeNow() {
+    final db = _db;
+    if (db == null || !_resumeReady || db.isClosed) return;
+    final key = '$_index|$_stageFilter';
+    if (key == _lastSavedResume) return;
+    _lastSavedResume = key;
+    final snapshot = <String, Object?>{
+      'idx': _index,
+      'stage': _stageFilter,
+    };
+    unawaited(() async {
+      try {
+        final raw = await db.metaGet(kStudioResumeMetaKey);
+        final next = mergeStudioResumeSection(raw, 'speak', snapshot);
+        await db.metaSet(kStudioResumeMetaKey, next);
+      } catch (_) {}
+    }());
+  }
 
   @override
   void initState() {
@@ -67,6 +95,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
 
   @override
   void dispose() {
+    _saveResumeNow();
     _aiTts.removeListener(_onTtsChanged);
     _aiTts.dispose();
     _ctl.dispose();
@@ -75,17 +104,36 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
 
   Future<void> _loadProgress() async {
     final db = context.read<AppState>().db;
-    final raw = await db.metaGet('speaking_progress_v1');
-    var matcher = RecentVocabMatcher.empty;
-    try {
-      final recent = await db.recentStudiedCards(days: 7, limit: 80);
-      matcher = RecentVocabMatcher.fromCards(recent);
-    } catch (_) {}
+    _db = db;
+    final results = await Future.wait<Object?>([
+      db.metaGet('speaking_progress_v1').catchError((_) => null),
+      db.metaGet(kStudioResumeMetaKey).catchError((_) => null),
+    ]);
+    final raw = results[0] as String?;
+    final resume =
+        parseStudioResumeSection(results[1] as String?, 'speak');
+    final savedStage = (resume['stage'] as num?)?.toInt();
+    final savedIdx = (resume['idx'] as num?)?.toInt() ?? 0;
     if (!mounted) return;
     setState(() {
       _progress = SpeakingProgress.fromJsonString(raw);
-      _recentMatcher = matcher;
+      if (savedStage != null && savedStage >= 1 && savedStage <= 7) {
+        _stageFilter = savedStage;
+      }
+      final list = _filtered();
+      _index = list.isEmpty ? 0 : savedIdx.clamp(0, list.length - 1);
+      _lastSavedResume = '$_index|$_stageFilter';
+      _resumeReady = true;
     });
+    unawaited(() async {
+      try {
+        final recent = await db.recentStudiedCards(days: 7, limit: 80);
+        if (!mounted) return;
+        setState(() {
+          _recentMatcher = RecentVocabMatcher.fromCards(recent);
+        });
+      } catch (_) {}
+    }());
   }
 
   Future<void> _saveProgress(SpeakingProgress next) async {

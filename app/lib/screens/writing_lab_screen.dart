@@ -9,7 +9,13 @@ import '../ai_chat.dart';
 import '../ai_polish_rag.dart';
 import '../ai_tts.dart' show AiTtsPlayer, kDefaultTtsEndpoint;
 import '../app_state.dart';
+import '../db.dart' show AppDb;
 import '../grammar/grammar_edit.dart' show kGScopeWriting;
+import '../studio_progress.dart'
+    show
+        kStudioResumeMetaKey,
+        mergeStudioResumeSection,
+        parseStudioResumeSection;
 import '../theme/k_colors.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/studio_shell.dart';
@@ -59,6 +65,28 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
 
   WritingProgress _progress = const WritingProgress();
   final AiTtsPlayer _aiTts = AiTtsPlayer();
+  AppDb? _db;
+  bool _resumeReady = false;
+  String _lastSavedResume = '';
+
+  void _saveResumeNow() {
+    final db = _db;
+    if (db == null || !_resumeReady || db.isClosed) return;
+    final key = '$_stage|$_taskIdx';
+    if (key == _lastSavedResume) return;
+    _lastSavedResume = key;
+    final snapshot = <String, Object?>{
+      'stage': _stage,
+      'idx': _taskIdx,
+    };
+    unawaited(() async {
+      try {
+        final raw = await db.metaGet(kStudioResumeMetaKey);
+        final next = mergeStudioResumeSection(raw, 'write', snapshot);
+        await db.metaSet(kStudioResumeMetaKey, next);
+      } catch (_) {}
+    }());
+  }
 
   @override
   void initState() {
@@ -73,6 +101,10 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
 
   @override
   void dispose() {
+    _saveResumeNow();
+    if (_drafts.values.any((v) => v.trim().isNotEmpty)) {
+      _persistDraftsNow();
+    }
     _aiReqId++;
     unawaited(_aiSub?.cancel());
     _aiTts.removeListener(_onTtsChanged);
@@ -104,16 +136,20 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
   }
 
   Future<void> _loadProgress() async {
-    final app = context.read<AppState>();
+    final db = context.read<AppState>().db;
+    _db = db;
     String? raw;
     String? draftsRaw;
+    String? resumeRaw;
     try {
       final res = await Future.wait([
-        app.db.metaGet(_metaKey),
-        app.db.metaGet(_draftsMetaKey),
+        db.metaGet(_metaKey),
+        db.metaGet(_draftsMetaKey),
+        db.metaGet(kStudioResumeMetaKey),
       ]);
       raw = res[0];
       draftsRaw = res[1];
+      resumeRaw = res[2];
     } catch (_) {
       return;
     }
@@ -131,24 +167,32 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
         }
       } catch (_) {}
     }
+    final resume = parseStudioResumeSection(resumeRaw, 'write');
+    final savedStage = (resume['stage'] as num?)?.toInt();
+    final savedIdx = (resume['idx'] as num?)?.toInt() ?? 0;
     setState(() {
       _progress = WritingProgress.fromJsonString(raw);
       _drafts.addAll(loadedDrafts);
+      if (savedStage != null && savedStage >= 1 && savedStage <= 7) {
+        _stage = savedStage;
+      }
+      _taskIdx = savedIdx < 0 ? 0 : savedIdx;
+      _lastSavedResume = '$_stage|$_taskIdx';
+      _resumeReady = true;
       _restoreDraftForCurrentTask();
     });
   }
 
   void _persistDraftsNow() {
-    if (!mounted) return;
+    final db = _db;
+    if (db == null || db.isClosed) return;
     final clean = <String, String>{
       for (final e in _drafts.entries)
         if (e.value.trim().isNotEmpty) e.key: e.value,
     };
     try {
       unawaited(
-        context
-            .read<AppState>()
-            .db
+        db
             .metaSet(_draftsMetaKey, jsonEncode(clean))
             .catchError((_) {}),
       );
@@ -236,6 +280,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       _aiRawError = null;
       _restoreDraftForCurrentTask();
     });
+    _saveResumeNow();
   }
 
   void _selectTask(int idx) {
@@ -250,6 +295,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
       _aiRawError = null;
       _restoreDraftForCurrentTask();
     });
+    _saveResumeNow();
   }
 
   void _insertPhrase(String phrase) {

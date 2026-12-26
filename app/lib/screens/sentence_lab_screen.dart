@@ -12,9 +12,15 @@ import 'package:provider/provider.dart';
 import '../ai_chat.dart' show AiMessage, aiChatStream;
 import '../ai_polish_rag.dart';
 import '../app_state.dart';
+import '../db.dart' show AppDb;
 import '../audio.dart';
 import '../models.dart';
 import '../ratings.dart' show kRatingForget, kRatingKnow;
+import '../studio_progress.dart'
+    show
+        kStudioResumeMetaKey,
+        mergeStudioResumeSection,
+        parseStudioResumeSection;
 import '../theme/k_colors.dart';
 import '../translation_studio.dart';
 import '../vocab_recycle.dart';
@@ -149,6 +155,28 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
   String? _trAiRaw;
   String? _trAiError;
   bool _trSubmitting = false;
+  AppDb? _db;
+  bool _resumeReady = false;
+  String _lastSavedResume = '';
+
+  void _saveTrResumeNow() {
+    final db = _db;
+    if (db == null || !_resumeReady || db.isClosed) return;
+    final key = '$_trIndex|$_trStageFilter';
+    if (key == _lastSavedResume) return;
+    _lastSavedResume = key;
+    final snapshot = <String, Object?>{
+      'idx': _trIndex,
+      'stage': _trStageFilter,
+    };
+    unawaited(() async {
+      try {
+        final raw = await db.metaGet(kStudioResumeMetaKey);
+        final next = mergeStudioResumeSection(raw, 'trans', snapshot);
+        await db.metaSet(kStudioResumeMetaKey, next);
+      } catch (_) {}
+    }());
+  }
 
   @override
   void initState() {
@@ -159,6 +187,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
 
   @override
   void dispose() {
+    _saveTrResumeNow();
     _ctl.dispose();
     _trCtl.dispose();
     _customSrcCtl.dispose();
@@ -167,6 +196,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
 
   Future<void> _loadTargets() async {
     final db = context.read<AppState>().db;
+    _db = db;
     final pool = <WordCard>[];
     final seen = <String>{};
 
@@ -185,6 +215,17 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
       }
       final progRaw = await db.metaGet('translation_progress_v1');
       _trProgress = TranslationProgress.fromJsonString(progRaw);
+      final resumeRaw = await db.metaGet(kStudioResumeMetaKey);
+      final resume = parseStudioResumeSection(resumeRaw, 'trans');
+      final savedStage = (resume['stage'] as num?)?.toInt();
+      final savedIdx = (resume['idx'] as num?)?.toInt() ?? 0;
+      if (savedStage != null && savedStage >= 1 && savedStage <= 6) {
+        _trStageFilter = savedStage;
+      }
+      final curList = _activeTranslationList();
+      _trIndex = curList.isEmpty ? 0 : savedIdx.clamp(0, curList.length - 1);
+      _lastSavedResume = '$_trIndex|$_trStageFilter';
+      _resumeReady = true;
       try {
         final recent = await db.recentStudiedCards(days: 7, limit: 80);
         _recentMatcher = RecentVocabMatcher.fromCards(recent);
@@ -979,6 +1020,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
       _clearTrResult();
       _restoreDraftForCurrent();
     });
+    _saveTrResumeNow();
   }
 
   Future<void> _saveTrProgress(TranslationProgress next) async {

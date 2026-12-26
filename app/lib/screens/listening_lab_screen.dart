@@ -11,7 +11,13 @@ import '../ai_chat.dart' show AiMessage, aiChatStream;
 import '../ai_polish_rag.dart' show kListeningGenSystemPrompt;
 import '../ai_tts.dart' show AiTtsPlayer;
 import '../app_state.dart';
+import '../db.dart' show AppDb;
 import '../listening_studio.dart';
+import '../studio_progress.dart'
+    show
+        kStudioResumeMetaKey,
+        mergeStudioResumeSection,
+        parseStudioResumeSection;
 import '../theme/k_colors.dart';
 import '../translation_studio.dart' show EydIssue, kBipaStages, kBipaStagesFull;
 import '../vocab_recycle.dart';
@@ -51,8 +57,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
   ListeningClozeResult? _clozeResult;
   ListeningDictationReport? _dictationReport;
 
-  // 音频播放器（Tab 1）
-  final AudioPlayer _player = AudioPlayer();
+  // 音频播放器（Tab 1，懒创建以避免进页面时阻塞首帧）
+  AudioPlayer? _player;
   bool _isPlaying = false;
   bool _looping = false;
   double _speed = 1.0;
@@ -61,6 +67,9 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration>? _durSub;
+  AppDb? _db;
+  bool _resumeReady = false;
+  String _lastSavedResume = '';
 
   // Tab 2: 自由练习状态
   int _freeStage = 2;
@@ -82,22 +91,50 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     '商务会议',
   ];
 
+  AudioPlayer _ensurePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+    final p = AudioPlayer();
+    _player = p;
+    _stateSub = p.onPlayerStateChanged.listen((s) {
+      if (!mounted) return;
+      setState(() => _isPlaying = s == PlayerState.playing);
+    });
+    _posSub = p.onPositionChanged.listen((d) {
+      if (!mounted) return;
+      setState(() => _pos = d);
+    });
+    _durSub = p.onDurationChanged.listen((d) {
+      if (!mounted) return;
+      setState(() => _dur = d);
+    });
+    return p;
+  }
+
+  void _saveResumeNow() {
+    final db = _db;
+    if (db == null || !_resumeReady || db.isClosed) return;
+    final key = '$_index|$_stageFilter|${_mode.index}';
+    if (key == _lastSavedResume) return;
+    _lastSavedResume = key;
+    final snapshot = <String, Object?>{
+      'idx': _index,
+      'stage': _stageFilter,
+      'mode': _mode.index,
+    };
+    unawaited(() async {
+      try {
+        final raw = await db.metaGet(kStudioResumeMetaKey);
+        final next = mergeStudioResumeSection(raw, 'listen', snapshot);
+        await db.metaSet(kStudioResumeMetaKey, next);
+      } catch (_) {}
+    }());
+  }
+
   @override
   void initState() {
     super.initState();
     _tab = widget.initialTab.clamp(0, 1);
-    _stateSub = _player.onPlayerStateChanged.listen((s) {
-      if (!mounted) return;
-      setState(() => _isPlaying = s == PlayerState.playing);
-    });
-    _posSub = _player.onPositionChanged.listen((d) {
-      if (!mounted) return;
-      setState(() => _pos = d);
-    });
-    _durSub = _player.onDurationChanged.listen((d) {
-      if (!mounted) return;
-      setState(() => _dur = d);
-    });
     _aiTts.addListener(_onTtsChanged);
     unawaited(_initData());
   }
@@ -108,10 +145,11 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
 
   @override
   void dispose() {
+    _saveResumeNow();
     _stateSub?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
-    _player.dispose();
+    _player?.dispose();
     _aiTts.removeListener(_onTtsChanged);
     _aiTts.dispose();
     _inputCtl.dispose();
@@ -120,20 +158,47 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
 
   Future<void> _initData() async {
     final db = context.read<AppState>().db;
-    final items = await loadListeningBank();
-    final progRaw = await db.metaGet('listening_progress_v1');
-    var matcher = RecentVocabMatcher.empty;
-    try {
-      final recent = await db.recentStudiedCards(days: 7, limit: 80);
-      matcher = RecentVocabMatcher.fromCards(recent);
-    } catch (_) {}
+    _db = db;
+    final results = await Future.wait<Object?>([
+      loadListeningBank(),
+      db.metaGet('listening_progress_v1').catchError((_) => null),
+      db.metaGet(kStudioResumeMetaKey).catchError((_) => null),
+    ]);
+    final items = results[0] as List<ListeningItem>;
+    final progRaw = results[1] as String?;
+    final resume =
+        parseStudioResumeSection(results[2] as String?, 'listen');
+    final savedStage = (resume['stage'] as num?)?.toInt();
+    final savedIdx = (resume['idx'] as num?)?.toInt() ?? 0;
+    final savedMode = (resume['mode'] as num?)?.toInt();
     if (!mounted) return;
     setState(() {
       _bank = items;
       _progress = ListeningProgress.fromJsonString(progRaw);
-      _recentMatcher = matcher;
+      if (savedStage != null && savedStage >= 1 && savedStage <= 6) {
+        _stageFilter = savedStage;
+      }
+      if (savedMode != null &&
+          savedMode >= 0 &&
+          savedMode < ListeningMode.values.length) {
+        _mode = ListeningMode.values[savedMode];
+      }
+      final list = _filteredItems();
+      _index = list.isEmpty ? 0 : savedIdx.clamp(0, list.length - 1);
+      _lastSavedResume = '$_index|$_stageFilter|${_mode.index}';
+      _resumeReady = true;
       _loading = false;
     });
+    // 近期在学词查询放后台，不阻塞进页面首帧
+    unawaited(() async {
+      try {
+        final recent = await db.recentStudiedCards(days: 7, limit: 80);
+        if (!mounted) return;
+        setState(() {
+          _recentMatcher = RecentVocabMatcher.fromCards(recent);
+        });
+      } catch (_) {}
+    }());
   }
 
   Future<void> _saveProgress(ListeningProgress next) async {
@@ -160,8 +225,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
   }
 
   void _resetCurrentCard({bool stopAudio = true}) {
-    if (stopAudio) {
-      unawaited(_player.stop());
+    if (stopAudio && _player != null) {
+      unawaited(_player!.stop());
     }
     _selectedOption = null;
     _showTranscript = false;
@@ -174,18 +239,19 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
 
   Future<void> _togglePlay(ListeningItem item) async {
     try {
+      final p = _ensurePlayer();
       if (_isPlaying) {
-        await _player.pause();
+        await p.pause();
         return;
       }
-      await _player.setReleaseMode(
+      await p.setReleaseMode(
           _looping ? ReleaseMode.loop : ReleaseMode.release);
-      if (_player.state == PlayerState.paused) {
-        await _player.resume();
+      if (p.state == PlayerState.paused) {
+        await p.resume();
       } else {
-        await _player.play(AssetSource(item.audioAsset));
+        await p.play(AssetSource(item.audioAsset));
       }
-      await _player.setPlaybackRate(_speed).catchError((_) {});
+      await p.setPlaybackRate(_speed).catchError((_) {});
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -196,11 +262,12 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
 
   Future<void> _replay(ListeningItem item) async {
     try {
-      await _player.stop();
-      await _player.setReleaseMode(
+      final p = _ensurePlayer();
+      await p.stop();
+      await p.setReleaseMode(
           _looping ? ReleaseMode.loop : ReleaseMode.release);
-      await _player.play(AssetSource(item.audioAsset));
-      await _player.setPlaybackRate(_speed).catchError((_) {});
+      await p.play(AssetSource(item.audioAsset));
+      await p.setPlaybackRate(_speed).catchError((_) {});
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -213,7 +280,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     final next = (_speed - 0.75).abs() < 0.05 ? 1.0 : 0.75;
     setState(() => _speed = next);
     try {
-      await _player.setPlaybackRate(next);
+      await _player?.setPlaybackRate(next);
     } catch (_) {}
   }
 
@@ -222,7 +289,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     setState(() => _looping = next);
     try {
       await _player
-          .setReleaseMode(next ? ReleaseMode.loop : ReleaseMode.release);
+          ?.setReleaseMode(next ? ReleaseMode.loop : ReleaseMode.release);
     } catch (_) {}
   }
 
@@ -270,6 +337,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
         _index = 0;
       }
     });
+    _saveResumeNow();
   }
 
   Future<void> _generateFreeSession() async {
@@ -495,7 +563,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
             ],
             onChanged: (i) {
               FocusManager.instance.primaryFocus?.unfocus();
-              unawaited(_player.stop());
+              if (_player != null) unawaited(_player!.stop());
               unawaited(_aiTts.stop());
               setState(() => _tab = i);
             },

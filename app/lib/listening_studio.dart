@@ -91,14 +91,20 @@ class ListeningItem {
       };
 }
 
-/// 从资源包加载 BIPA 1–6 真人精听题库；禁用缓存以便测试缺失资源时可捕获异常。
+List<ListeningItem>? _cachedListeningBank;
+
+/// 从资源包加载 BIPA 1–6 真人精听题库；首次读取后常驻内存避免重复解码。
 Future<List<ListeningItem>> loadListeningBank() async {
+  final cached = _cachedListeningBank;
+  if (cached != null) return cached;
   try {
     final raw = await rootBundle.loadString(
       'assets/data/listening_bank.json',
       cache: false,
     );
-    return parseListeningBankJson(raw);
+    final parsed = parseListeningBankJson(raw);
+    if (parsed.isNotEmpty) _cachedListeningBank = parsed;
+    return parsed;
   } catch (_) {
     return const [];
   }

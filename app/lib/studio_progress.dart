@@ -104,3 +104,37 @@ class StudioProgressData {
     }
   }
 }
+
+/// 实战工坊续学游标存储键（仅存轻量的当前题号/级别/模式，零 Schema 改动）。
+const String kStudioResumeMetaKey = 'studio_resume_v1';
+
+/// 从 `studio_resume_v1` JSON 字符串读取指定工坊的游标字典。
+Map<String, dynamic> parseStudioResumeSection(String? raw, String section) {
+  if (raw == null || raw.trim().isEmpty) return const {};
+  try {
+    final obj = jsonDecode(raw);
+    if (obj is! Map) return const {};
+    final sec = obj[section];
+    if (sec is! Map) return const {};
+    return Map<String, dynamic>.from(sec);
+  } catch (_) {
+    return const {};
+  }
+}
+
+/// 合并更新 `studio_resume_v1` 中指定工坊的游标，保留其他工坊数据。
+String mergeStudioResumeSection(
+  String? existingRaw,
+  String section,
+  Map<String, Object?> data,
+) {
+  final root = <String, dynamic>{};
+  if (existingRaw != null && existingRaw.trim().isNotEmpty) {
+    try {
+      final obj = jsonDecode(existingRaw);
+      if (obj is Map) root.addAll(Map<String, dynamic>.from(obj));
+    } catch (_) {}
+  }
+  root[section] = data;
+  return jsonEncode(root);
+}
