@@ -1375,6 +1375,25 @@ class _SelectScreenState extends State<SelectScreen> {
     );
   }
 
+  List<String> _rowBadges(BookNode b) {
+    if (b.id == 'top') {
+      final kids = _books.where((c) => c.parent == 'top').toList();
+      final groups = {
+        for (final c in kids)
+          if (c.group.isNotEmpty) c.group,
+      };
+      if (kids.isNotEmpty) {
+        return [
+          groups.isNotEmpty ? '${groups.length}类·${kids.length}主题' : '${kids.length}主题',
+          '场景分类',
+        ];
+      }
+    }
+    if (b.id == 'work_id') return const ['职场精选'];
+    if (b.id == 'prop') return const ['含国情地名'];
+    return const [];
+  }
+
   Widget _bookRow(BookNode b, {required bool newStyle}) {
     final row = BookRow(
       book: b,
@@ -1385,6 +1404,7 @@ class _SelectScreenState extends State<SelectScreen> {
       finished: isBookFinished(_prog[b.id]),
       onTap: () => _open(b),
       newStyle: newStyle,
+      badges: newStyle ? _rowBadges(b) : const [],
     );
 
     if (!newStyle || !b.clickable) return row;

@@ -77,6 +77,8 @@ class BookRow extends StatelessWidget {
 
   final bool newStyle;
 
+  final List<String> badges;
+
   const BookRow({
     super.key,
     required this.book,
@@ -86,6 +88,7 @@ class BookRow extends StatelessWidget {
     this.progress,
     this.finished = false,
     this.newStyle = false,
+    this.badges = const [],
   });
 
   @override
@@ -258,6 +261,45 @@ class BookRow extends StatelessWidget {
           const SizedBox(width: 8),
           Text('$pct%',
               style: TextStyle(fontSize: 10.5, color: context.k.t3)),
+        ]);
+      }
+      if (badges.isNotEmpty) {
+        return Row(children: [
+          Flexible(child: name),
+          for (var i = 0; i < badges.length; i++) ...[
+            SizedBox(width: i == 0 ? 6 : 4),
+            Flexible(
+              flex: 0,
+              child: Container(
+                height: 19,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: i == 0
+                      ? context.k.tint
+                      : context.k.nFaint2.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(9.5),
+                  border: Border.all(
+                    color: i == 0
+                        ? context.k.brand.withValues(alpha: 0.25)
+                        : context.k.line.withValues(alpha: 0.6),
+                    width: 0.6,
+                  ),
+                ),
+                child: Text(
+                  badges[i],
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w500,
+                    color: i == 0 ? context.k.deep : context.k.t2,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ]);
       }
       return Align(alignment: Alignment.centerLeft, child: name);
