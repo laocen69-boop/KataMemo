@@ -137,10 +137,11 @@ extension AppDbStats on AppDb {
     final extra = <int>[];
     for (final r in rows) {
       final t = DateTime.fromMillisecondsSinceEpoch(r['ts'] as int);
+      final s = t.subtract(const Duration(hours: AppDb.kRolloverHour));
       final key = _localDayKey(t);
       if (!firstOfDay.containsKey(key)) {
         firstOfDay[key] = (
-          day: DateTime(t.year, t.month, t.day),
+          day: DateTime(s.year, s.month, s.day),
           rating: (r['rating'] as int?) ?? 0
         );
       } else if (key == todayKey) {
@@ -161,10 +162,12 @@ extension AppDbStats on AppDb {
     return (days: days, logs: rows.length, todayExtra: extra);
   }
 
-  static String _localDayKey(DateTime t) =>
-      '${t.year.toString().padLeft(4, '0')}-'
-      '${t.month.toString().padLeft(2, '0')}-'
-      '${t.day.toString().padLeft(2, '0')}';
+  static String _localDayKey(DateTime t) {
+    final s = t.subtract(const Duration(hours: AppDb.kRolloverHour));
+    return '${s.year.toString().padLeft(4, '0')}-'
+        '${s.month.toString().padLeft(2, '0')}-'
+        '${s.day.toString().padLeft(2, '0')}';
+  }
 
   Future<Map<String, int>> todayStats() async {
     final d = await db;
@@ -293,7 +296,7 @@ extension AppDbStats on AppDb {
     final d = await db;
     final from = AppDb.dayStartMs(DateTime.now().subtract(Duration(days: days)));
     final rows = await d.rawQuery('''
-      SELECT strftime('%Y-%m-%d', l1.ts / 1000, 'unixepoch', 'localtime') AS d,
+      SELECT strftime('%Y-%m-%d', (l1.ts / 1000) - 14400, 'unixepoch', 'localtime') AS d,
              SUM(l2.ts - l1.ts) AS ms
       FROM study_log l1
       JOIN study_log l2 ON l2.id = (SELECT MIN(id) FROM study_log WHERE id > l1.id)
@@ -376,13 +379,13 @@ extension AppDbStats on AppDb {
     final start = DateTime.now().subtract(Duration(days: days));
     final s0 = AppDb.dayStartMs(start);
     final rows = await d.rawQuery('''
-      SELECT strftime('%Y-%m-%d', l.ts / 1000, 'unixepoch', 'localtime') AS d,
+      SELECT strftime('%Y-%m-%d', (l.ts / 1000) - 14400, 'unixepoch', 'localtime') AS d,
              l.rating AS r, COUNT(*) AS c
       FROM (
         SELECT card_id, MIN(id) AS first_id
         FROM study_log WHERE ts >= ?
         GROUP BY card_id,
-                 strftime('%Y-%m-%d', ts / 1000, 'unixepoch', 'localtime')
+                 strftime('%Y-%m-%d', (ts / 1000) - 14400, 'unixepoch', 'localtime')
       ) t
       JOIN study_log l ON l.id = t.first_id
       GROUP BY d, r
@@ -426,8 +429,9 @@ extension AppDbStats on AppDb {
 
   Future<DayStats> dayStatsAt(DateTime day) async {
     final d = await db;
-    final t0 = AppDb.dayStartMs(day);
-    final t1 = AppDb.dayEndMs(day);
+    final start = AppDb.studyDayStartFor(day);
+    final t0 = start.millisecondsSinceEpoch;
+    final t1 = start.add(const Duration(days: 1)).millisecondsSinceEpoch;
 
     final agg = await d.rawQuery(
         'SELECT COUNT(DISTINCT card_id) w, COUNT(*) a FROM study_log '
@@ -513,11 +517,11 @@ extension AppDbStats on AppDb {
     final d = await db;
     final rows = await d.rawQuery('''
       SELECT l.card_id AS card_id, l.rating AS r,
-             date(l.ts / 1000, 'unixepoch', 'localtime') AS d
+             date((l.ts / 1000) - 14400, 'unixepoch', 'localtime') AS d
       FROM (SELECT card_id AS cid, MIN(id) AS fid
             FROM study_log
             WHERE card_id IN (SELECT id FROM words)
-            GROUP BY card_id, date(ts / 1000, 'unixepoch', 'localtime')) t
+            GROUP BY card_id, date((ts / 1000) - 14400, 'unixepoch', 'localtime')) t
       JOIN study_log l ON l.id = t.fid
       ORDER BY l.card_id ASC, l.ts ASC
     ''');

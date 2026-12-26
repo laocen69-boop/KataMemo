@@ -36,7 +36,7 @@ extension _StudyTypingDone on _StudyScreenState {
     );
     _setState(() {
       _typeHintLevel = nextLevel;
-      _typeHintMsg = '$msg（用提示答对记为模糊）';
+      _typeHintMsg = '$msg（用提示答对记为吃力）';
     });
   }
 
@@ -48,15 +48,25 @@ extension _StudyTypingDone on _StudyScreenState {
     final ok = clozeAnswerOk(raw,
         cardId: card.id, cardWord: card.word, answer: q.answer);
     if (ok) {
-      final rating = _typeHintLevel > 0 ? Fsrs.ratingFuzzy : Fsrs.ratingKnow;
+      final elapsedMs = _stopRecallTimer();
+      final verdict = zh2idObjectiveSpellVerdict(
+        elapsedMs: elapsedMs,
+        targetWord: q.answer,
+        usedHint: _typeHintLevel > 0,
+        retriedNearMiss: _typeRetriedNearMiss,
+      );
+      _zh2idTotalMs += verdict.elapsedMs;
+      _zh2idTimedCount++;
       _autoPlayCard(card);
       _typeCtl.clear();
       _setState(() {
         _typeHintLevel = 0;
         _typeHintMsg = null;
         _typeWrongContrast = null;
+        _typeRetriedNearMiss = false;
+        _lastSpellFeedback = '${card.word} · ${verdict.feedback}';
       });
-      await _rate(rating);
+      await _rate(verdict.rating);
       return;
     }
     final db = context.read<AppState>().db;
@@ -66,6 +76,7 @@ extension _StudyTypingDone on _StudyScreenState {
       final kind = clozeNearMissKind(target: card, typed: typedCard);
       if (kind == ClozeNearMissKind.sameRoot) {
         _setState(() {
+          _typeRetriedNearMiss = true;
           _typeHintMsg =
               '「${typedCard.word}」意为「${_shortZh(typedCard.zhClean)}」，同词根但不是本题要填的词，再试一次';
         });
@@ -73,12 +84,14 @@ extension _StudyTypingDone on _StudyScreenState {
       }
       if (kind == ClozeNearMissKind.synonym) {
         _setState(() {
+          _typeRetriedNearMiss = true;
           _typeHintMsg =
               '「${typedCard.word}」意思相近，但这句要填另一个 ${q.answer.length} 字母词，再试一次';
         });
         return;
       }
     }
+    _stopRecallTimer();
     _setState(() {
       _typeCorrect = false;
       _typeGaveUp = false;
@@ -91,6 +104,7 @@ extension _StudyTypingDone on _StudyScreenState {
 
   void _peekTyping(WordCard card) {
     if (_spellQ(card) == null || _busy || _typeCorrect != null) return;
+    _stopRecallTimer();
     _setState(() {
       _typeCorrect = false;
       _typeGaveUp = true;
@@ -107,6 +121,8 @@ extension _StudyTypingDone on _StudyScreenState {
       _typeHintLevel = 0;
       _typeHintMsg = null;
       _typeWrongContrast = null;
+      _typeRetriedNearMiss = false;
+      _lastSpellFeedback = null;
     });
     _typeCtl.clear();
     await _rate(Fsrs.ratingForget);
@@ -147,7 +163,10 @@ extension _StudyTypingDone on _StudyScreenState {
                       (_typeGaveUp ? '正确答案：' : '没拼对 · 正确答案：') +
                           (foldCloze(q.answer) != foldCloze(card.word)
                               ? '${q.answer}（原形：${card.word}）'
-                              : q.answer),
+                              : q.answer) +
+                          (_frozenRecallMs != null
+                              ? ' · 用时 ${formatRecallDuration(_frozenRecallMs!)}'
+                              : ''),
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -176,7 +195,7 @@ extension _StudyTypingDone on _StudyScreenState {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(23)),
                 ),
-                child: const Text('继续（记为困难）',
+                child: const Text('继续（记为再记）',
                     style:
                         TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
@@ -190,6 +209,26 @@ extension _StudyTypingDone on _StudyScreenState {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_lastSpellFeedback != null && _typeHintMsg == null) ...[
+            Container(
+              key: const Key('spell-timing-feedback'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: k.tint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '上一词：$_lastSpellFeedback',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: k.deep,
+                ),
+              ),
+            ),
+          ],
           if (_typeHintMsg != null) ...[
             Container(
               key: const Key('spell-hint-msg'),
@@ -470,7 +509,7 @@ extension _StudyTypingDone on _StudyScreenState {
         const SizedBox(height: 8),
         Text(
             '另有 ${_plan.newPending + _plan.reviewPending} 张答了但今天还要再考'
-            '（困难/模糊 会回队，不算「彻底过了」）',
+            '（点「再记」会回队，不算「彻底过了」）',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: k.faint)),
       ],

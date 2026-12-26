@@ -26,7 +26,7 @@ void main() {
     ];
     expect(
       formatReviewHistoryLine(days: todayDays, logs: 1, now: now),
-      '已学 1 次 · 上次 今天（认识）',
+      '已学 1 次 · 上次 今天（记得）',
     );
 
     final yestDays = <_Day>[
@@ -34,7 +34,7 @@ void main() {
     ];
     expect(
       formatReviewHistoryLine(days: yestDays, logs: 2, now: now),
-      '已学 2 次 · 上次 昨天（困难）',
+      '已学 2 次 · 上次 昨天（再记）',
     );
 
     final gapDays = <_Day>[
@@ -43,7 +43,7 @@ void main() {
     ];
     expect(
       formatReviewHistoryLine(days: gapDays, logs: 5, now: now),
-      '已学 5 次 · 上次 3 天前（轻松）',
+      '已学 5 次 · 上次 3 天前（秒答）',
     );
   });
 
@@ -59,7 +59,7 @@ void main() {
         today: const [0, 2],
         now: now,
       ),
-      '已学 4 次 · 上次 今天（认识）',
+      '已学 4 次 · 上次 今天（记得）',
     );
   });
 
@@ -69,7 +69,7 @@ void main() {
     ];
     expect(
       formatReviewHistoryLine(days: days, logs: 0, now: now),
-      '已学 1 次 · 上次 12月25日（模糊）',
+      '已学 1 次 · 上次 12月25日（吃力）',
     );
   });
 
@@ -89,7 +89,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(ReviewHistory(days: days, logs: 5, now: now)),
     );
-    expect(find.text('已学 5 次 · 上次 3 天前（认识）'), findsOneWidget);
+    expect(find.text('已学 5 次 · 上次 3 天前（记得）'), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(InkWell), findsNothing);
     expect(find.text('复习轨迹'), findsNothing);

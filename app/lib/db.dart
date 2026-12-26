@@ -1194,9 +1194,23 @@ class AppDb {
   static const String enrolledSql =
       '(pl.card_id IS NOT NULL OR s.card_id IS NOT NULL)';
 
+  static const int kRolloverHour = Fsrs.kRolloverHour;
+
   static DateTime dayStartOf([DateTime? at]) {
     final t = at ?? DateTime.now();
-    return DateTime(t.year, t.month, t.day);
+    final s = t.subtract(const Duration(hours: kRolloverHour));
+    return DateTime(s.year, s.month, s.day, kRolloverHour);
+  }
+
+  static DateTime studyDayStartFor(DateTime day) {
+    if (day.hour == 0 &&
+        day.minute == 0 &&
+        day.second == 0 &&
+        day.millisecond == 0 &&
+        day.microsecond == 0) {
+      return DateTime(day.year, day.month, day.day, kRolloverHour);
+    }
+    return dayStartOf(day);
   }
 
   static int dayStartMs([DateTime? at]) =>

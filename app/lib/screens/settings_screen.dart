@@ -1093,7 +1093,7 @@ class _AdvancedStudySettingsScreen extends StatelessWidget {
                 key: const ValueKey('settings.row.记忆强度（请求保留率）'),
                 title: '记忆强度（请求保留率）',
                 subtitle:
-                    '${(app.retention * 100).round()}% — 越高复习越频繁，记忆越牢',
+                    '${(app.retention * 100).round()}% — 觉得间隔偏宽可调至 92%–95%，不必硬点「吃力」',
                 trailing: Icon(Icons.tune, size: 22, color: k.t2),
                 onTap: () => SettingsScreen._retentionDialog(context, app),
               ),
@@ -1146,7 +1146,7 @@ class _AdvancedStudySettingsScreen extends StatelessWidget {
               _Row(
                 key: const ValueKey('settings.row.极简二档评分'),
                 title: '极简二档评分',
-                subtitle: '评分只留「记得 / 忘了」两档（默认四档），减少每次纠结',
+                subtitle: '仅留「记得 / 再记」两档（默认四档），零纠结且杜绝误点污染 FSRS',
                 trailing: KSwitch(
                   value: app.simpleRating,
                   onChanged: (v) => app.setSimpleRating(v),

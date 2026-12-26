@@ -362,14 +362,12 @@ extension AppDbStudy on AppDb {
       SELECT $cols FROM words w
       JOIN srs s ON s.card_id = w.id
       WHERE w.enabled = 1 AND s.due < ? AND $fw
-      ORDER BY (s.due >= ?),
-               (s.state != 2) DESC,
+      ORDER BY (s.state != 2) DESC,
                ((? - IFNULL(s.last_review, s.due)) / MAX(IFNULL(s.stability, 0.1), 0.1)) DESC,
                s.due ASC${limit == null ? '' : ' LIMIT ?'}
     ''', [
       t0,
       ...fa,
-      nowMs,
       nowMs,
       if (limit != null) limit
     ]);
@@ -518,6 +516,25 @@ extension AppDbStudy on AppDb {
       pool: s.pool,
       remaining: s.remaining,
     );
+  }
+
+  Future<Map<String, String>> baseWordsByIds(List<String> ids) async {
+    final out = <String, String>{};
+    if (ids.isEmpty) return out;
+    final d = await db;
+    const chunk = 800;
+    for (var i = 0; i < ids.length; i += chunk) {
+      final part = ids.sublist(i, i + chunk > ids.length ? ids.length : i + chunk);
+      final rows = await d.rawQuery(
+        'SELECT id, base_word FROM words WHERE id IN (${List.filled(part.length, '?').join(',')})',
+        part,
+      );
+      for (final r in rows) {
+        final bw = (r['base_word'] as String?)?.trim().toLowerCase() ?? '';
+        if (bw.isNotEmpty) out[r['id'] as String] = bw;
+      }
+    }
+    return out;
   }
 
   Future<List<WordCard>> wordsByIdsChunked(List<String> ids,

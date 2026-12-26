@@ -2,6 +2,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'fsrs.dart' show Fsrs;
+
 class ReviewEvent {
   final String cardId;
   final int ts;
@@ -78,11 +80,8 @@ class FsrsPersonalize {
     return [for (final m in re.allMatches(text)) double.parse(m.group(0)!)];
   }
 
-  static int dayIndexLocal(int tsMs) {
-    final l = DateTime.fromMillisecondsSinceEpoch(tsMs);
-    return DateTime.utc(l.year, l.month, l.day).millisecondsSinceEpoch ~/
-        86400000;
-  }
+  static int dayIndexLocal(int tsMs) =>
+      Fsrs.dayIndexLocal(DateTime.fromMillisecondsSinceEpoch(tsMs));
 
   static int dayIndexWithOffset(int tsMs, int tzOffsetMin) =>
       ((tsMs + tzOffsetMin * 60000) / 86400000).floor();
@@ -156,19 +155,12 @@ class FsrsPersonalize {
     double? s, d;
     int? last;
     var state = 0;
-    var step = 0;
     for (final e in ev) {
       final day = e[0], g = e[1];
       if (s == null) {
         s = w[g - 1];
         d = _clamp(_d0(w, g), _dMin, _dMax);
-        if (g < 3) {
-          state = 1;
-          step = g == 1 ? 0 : 1;
-        } else {
-          state = 2;
-          step = 0;
-        }
+        state = g == 1 ? 1 : 2;
       } else {
         final dt = day - last!;
         if (dt == 0) {
@@ -176,28 +168,14 @@ class FsrsPersonalize {
             s = _clamp(math.max(_sShort(w, s, g), w[3]), _sMin, _sMax);
             d = _nextD(w, d!, g);
             state = 2;
-            step = 0;
           } else {
             final cap = (state == 1 || state == 3) && g >= 2;
             s = _sShort(w, s, g, cap: cap);
             d = _nextD(w, d!, g);
             if (g == 1) {
               state = state == 1 ? 1 : 3;
-              step = 0;
-            } else if (g == 2) {
-              state = state == 1 ? 1 : 3;
-              step = 1;
-            } else if (g == 4) {
+            } else {
               state = 2;
-              step = 0;
-            } else if (state == 1 || state == 3) {
-              final banked = step + 1;
-              if (banked >= 2) {
-                state = 2;
-                step = 0;
-              } else {
-                step = banked;
-              }
             }
           }
         } else {
@@ -209,16 +187,9 @@ class FsrsPersonalize {
                 _sMin,
                 _sMax);
             state = 3;
-            step = 0;
           } else {
             s = _sSucc(w, s, d!, r, g);
-            if (g == 2) {
-              state = 3;
-              step = 1;
-            } else {
-              state = 2;
-              step = 0;
-            }
+            state = 2;
           }
           d = _nextD(w, d, g);
         }

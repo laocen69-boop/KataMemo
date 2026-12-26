@@ -24,6 +24,7 @@ import '../cloze.dart';
 import '../db.dart';
 import 'package:katamemo/fsrs.dart';
 import '../fsrs_queue_tools.dart';
+import '../zh2id_timer.dart';
 import '../models.dart';
 import '../question_zh.dart';
 import '../ratings.dart';
@@ -224,7 +225,7 @@ class StudyScreen extends StatefulWidget {
 }
 
 class _StudyScreenState extends State<StudyScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
 
   List<({String id, bool isNew})> _queue = [];
   final Map<String, WordCard> _cards = {};
@@ -328,8 +329,46 @@ class _StudyScreenState extends State<StudyScreen>
   int _typeHintLevel = 0;
   String? _typeHintMsg;
   String? _typeWrongContrast;
+  bool _typeRetriedNearMiss = false;
   final _typeCtl = TextEditingController();
   final _typeFocus = FocusNode();
+
+  final Stopwatch _recallClock = Stopwatch();
+  int? _frozenRecallMs;
+  String? _lastSpellFeedback;
+  int _zh2idTotalMs = 0;
+  int _zh2idTimedCount = 0;
+
+  void _startRecallTimer() {
+    _frozenRecallMs = null;
+    _recallClock
+      ..stop()
+      ..reset()
+      ..start();
+  }
+
+  int _stopRecallTimer() {
+    if (_recallClock.isRunning) {
+      _recallClock.stop();
+    }
+    final ms = _frozenRecallMs ?? _recallClock.elapsedMilliseconds;
+    _frozenRecallMs = ms;
+    return ms;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_previewMode || _loading) return;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      if (_recallClock.isRunning) _recallClock.stop();
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_flipped && _typeCorrect == null && _frozenRecallMs == null) {
+        _recallClock.start();
+      }
+    }
+  }
 
   static const int _relearnGap = 6;
 
@@ -387,6 +426,7 @@ class _StudyScreenState extends State<StudyScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     _flashCtrl =
         AnimationController(vsync: this, duration: kRateFlash);
@@ -416,6 +456,8 @@ class _StudyScreenState extends State<StudyScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _recallClock.stop();
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     _app?.removeListener(_onAppChanged);
     widget.focusTick?.removeListener(_onFocus);
@@ -474,8 +516,12 @@ class _StudyScreenState extends State<StudyScreen>
         dailyQuota: app.dailyQuota, filter: app.bookFilter);
 
     final newIds = await app.db.todayNewIds();
-    final dueOrdered = disperseSimilarCardIds(s.due, minGap: 4);
-    final freshOrdered = disperseSimilarCardIds(s.fresh, minGap: 4);
+    final baseWords =
+        await app.db.baseWordsByIds([...s.due, ...s.fresh]);
+    final dueOrdered =
+        disperseSimilarCardIds(s.due, minGap: 4, baseWords: baseWords);
+    final freshOrdered =
+        disperseSimilarCardIds(s.fresh, minGap: 4, baseWords: baseWords);
     final queue = <({String id, bool isNew})>[
       for (final id in dueOrdered) (id: id, isNew: newIds.contains(id)),
       for (final id in freshOrdered) (id: id, isNew: true),
@@ -628,17 +674,23 @@ class _StudyScreenState extends State<StudyScreen>
     unawaited(_loadCurrent(resetFlip: false));
   }
 
-  Future<FsrsState> _applyLoadBalance(AppState app, FsrsState next) async {
+  Future<FsrsState> _applyLoadBalance(
+    AppState app,
+    FsrsState next, {
+    int elapsedDays = 0,
+  }) async {
     if (!app.loadBalance || next.state != FsrsState.review) return next;
     final base = next.lastReview ?? DateTime.now();
     final rawDays = next.due.difference(base).inDays;
-    if (rawDays < 4) return next;
-    final delta = math.max(1, (rawDays * 0.05).round()).clamp(1, 7);
+    if (rawDays < 3) return next;
+    final fuzz = ankiFuzzRange(rawDays.toDouble(), elapsedDays: elapsedDays);
+    if (fuzz.minIvl >= fuzz.maxIvl) return next;
     final counts = await app.db.futureDueWindowCounts(
-      minDayOffset: math.max(2, rawDays - delta),
-      maxDayOffset: rawDays + delta,
+      minDayOffset: fuzz.minIvl,
+      maxDayOffset: fuzz.maxIvl,
     );
-    final balanced = chooseBalancedDays(rawDays, counts);
+    final balanced =
+        chooseBalancedDays(rawDays, counts, elapsedDays: elapsedDays);
     if (balanced == rawDays) return next;
     return FsrsState(
       stability: next.stability,
@@ -656,8 +708,9 @@ class _StudyScreenState extends State<StudyScreen>
       AppState app, WordCard card, int idx, int rating, bool wasNew) async {
     Fsrs.requestedRetention = app.retention;
     final prev = await app.db.getSrs(card.id);
-    var next = Fsrs.apply(prev, rating, elapsedDays: _elapsed(prev));
-    next = await _applyLoadBalance(app, next);
+    final elapsed = _elapsed(prev);
+    var next = Fsrs.apply(prev, rating, elapsedDays: elapsed);
+    next = await _applyLoadBalance(app, next, elapsedDays: elapsed.round());
     final logId = await app.db.commitRating(card.id, rating, next);
     final undo =
         _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
@@ -701,8 +754,9 @@ class _StudyScreenState extends State<StudyScreen>
       final prev = await app.db.getSrs(card.id);
       if (!mounted || _index != idx) return;
 
-      var next = Fsrs.apply(prev, rating, elapsedDays: _elapsed(prev));
-      next = await _applyLoadBalance(app, next);
+      final elapsed = _elapsed(prev);
+      var next = Fsrs.apply(prev, rating, elapsedDays: elapsed);
+      next = await _applyLoadBalance(app, next, elapsedDays: elapsed.round());
       if (!mounted) return;
 
       final logId = await app.db.commitRating(card.id, rating, next);
@@ -883,7 +937,16 @@ class _StudyScreenState extends State<StudyScreen>
   void _flip() {
     if (_busy) return;
     final to = !_flipped;
-    if (to) _typeFocus.unfocus();
+    if (to) {
+      _typeFocus.unfocus();
+      final ms = _stopRecallTimer();
+      if (_app?.studyMode == 'zh2id' && ms > 0) {
+        _zh2idTotalMs += ms.clamp(0, 300000);
+        _zh2idTimedCount++;
+      }
+    } else {
+      _startRecallTimer();
+    }
     setState(() {
       _flipped = to;
 
@@ -982,12 +1045,14 @@ class _StudyScreenState extends State<StudyScreen>
     if (token != _backToken) {
       _backToken = token;
       _renewBackKey();
+      _startRecallTimer();
 
       _typeCorrect = null;
       _typeGaveUp = false;
       _typeHintLevel = 0;
       _typeHintMsg = null;
       _typeWrongContrast = null;
+      _typeRetriedNearMiss = false;
       if (_typeCtl.text.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _typeCtl.clear();
@@ -1083,7 +1148,7 @@ class _StudyScreenState extends State<StudyScreen>
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   app.simpleRating
-                      ? '快捷键：Space 翻面 · 1 忘了 / 2 记得 · R 重听 · Z 撤销'
+                      ? '快捷键：Space 翻面 · 1 再记 / 2 记得 · R 重听 · Z 撤销'
                       : '快捷键：Space 翻面 · 1-4 评分 · R 重听 · Z 撤销',
                   style: TextStyle(fontSize: 11, color: context.k.t3),
                 ),
@@ -1310,6 +1375,9 @@ class _RateButton extends StatefulWidget {
   final IconData icon;
   final String? hint;
   final bool enabled;
+  final int flex;
+  final bool primary;
+  final bool subtle;
   final VoidCallback onTap;
 
   final Color? disabledBg;
@@ -1321,6 +1389,9 @@ class _RateButton extends StatefulWidget {
     required this.icon,
     this.hint,
     this.enabled = true,
+    this.flex = 25,
+    this.primary = false,
+    this.subtle = false,
     required this.onTap,
     this.disabledBg,
     this.disabledFg,
@@ -1352,13 +1423,20 @@ class _RateButtonState extends State<_RateButton> {
     final hsl = HSLColor.fromColor(color);
     final ink = (!enabled && disabledFg != null)
         ? disabledFg
-        : hsl.withLightness(dark ? 0.82 : 0.30).toColor();
+        : (widget.subtle
+            ? hsl.withLightness(dark ? 0.78 : 0.36).toColor()
+            : hsl.withLightness(dark ? 0.84 : 0.28).toColor());
+    final baseAlpha = widget.primary
+        ? (dark ? 0.36 : 0.28)
+        : (widget.subtle ? (dark ? 0.14 : 0.10) : (dark ? 0.26 : 0.20));
+    final downAlpha = widget.primary
+        ? (dark ? 0.54 : 0.44)
+        : (widget.subtle ? (dark ? 0.26 : 0.20) : (dark ? 0.44 : 0.36));
     return Expanded(
+      flex: widget.flex,
       child: GestureDetector(
-
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
-
         onTapDown: enabled ? (_) => setState(() => _down = true) : null,
         onTapUp: (_) {
           if (_down) setState(() => _down = false);
@@ -1371,40 +1449,57 @@ class _RateButtonState extends State<_RateButton> {
           duration: const Duration(milliseconds: 70),
           child: Container(
             height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-
               color: disabledLook
                   ? disabledBg
-
-                  : color.withValues(
-                      alpha:
-                          _down ? (dark ? 0.50 : 0.42) : (dark ? 0.30 : 0.24)),
+                  : color.withValues(alpha: _down ? downAlpha : baseAlpha),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                   color: disabledLook
                       ? disabledBg
-                      : color.withValues(alpha: enabled ? 1.0 : 0.3),
-                  width: 1.6),
+                      : color.withValues(
+                          alpha: !enabled
+                              ? 0.3
+                              : (widget.primary
+                                  ? 1.0
+                                  : (widget.subtle ? 0.45 : 0.85))),
+                  width: widget.primary ? 1.9 : (widget.subtle ? 1.0 : 1.4)),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, color: disabledLook ? ink : c, size: 18),
-                    const SizedBox(width: 5),
-                    Text(label,
-                        style: TextStyle(
-                            color: ink,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700)),
-                  ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!widget.subtle) ...[
+                        Icon(icon,
+                            color: disabledLook ? ink : c,
+                            size: widget.primary ? 18 : 16),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(label,
+                          style: TextStyle(
+                              color: ink,
+                              fontSize: widget.primary
+                                  ? 15.5
+                                  : (widget.subtle ? 13 : 14.5),
+                              fontWeight: widget.primary
+                                  ? FontWeight.w800
+                                  : (widget.subtle
+                                      ? FontWeight.w600
+                                      : FontWeight.w700))),
+                    ],
+                  ),
                 ),
                 if (hint != null)
                   Text(hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: ink.withValues(alpha: 0.72), fontSize: 10)),
               ],
@@ -1422,6 +1517,8 @@ class _RateBarButton extends StatefulWidget {
   final bool enabled;
   final bool dim;
   final bool primary;
+  final bool subtle;
+  final int flex;
   final VoidCallback onTap;
 
   const _RateBarButton({
@@ -1431,6 +1528,8 @@ class _RateBarButton extends StatefulWidget {
     this.enabled = true,
     this.dim = false,
     this.primary = false,
+    this.subtle = false,
+    this.flex = 25,
     required this.onTap,
   });
 
@@ -1453,9 +1552,12 @@ class _RateBarButtonState extends State<_RateBarButton> {
         : (_down ? color.withValues(alpha: 0.16) : Colors.transparent);
 
     final ink = enabled
-        ? HSLColor.fromColor(color).withLightness(dark ? 0.82 : 0.30).toColor()
+        ? HSLColor.fromColor(color)
+            .withLightness(dark ? 0.82 : (widget.subtle ? 0.36 : 0.30))
+            .toColor()
         : k.faint;
     return Expanded(
+      flex: widget.flex,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? widget.onTap : null,
@@ -1469,23 +1571,32 @@ class _RateBarButtonState extends State<_RateBarButton> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 70),
           height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
           alignment: Alignment.center,
           color: bg,
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 80),
-            opacity: widget.dim ? 0.32 : 1,
+            opacity: widget.dim ? 0.32 : (widget.subtle ? 0.82 : 1),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(widget.label,
-                    style: TextStyle(
-                        color: ink,
-                        fontSize: 15,
-                        fontWeight:
-                            widget.primary ? FontWeight.w800 : FontWeight.w600)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(widget.label,
+                      style: TextStyle(
+                          color: ink,
+                          fontSize: widget.primary
+                              ? 15.5
+                              : (widget.subtle ? 13 : 14.5),
+                          fontWeight: widget.primary
+                              ? FontWeight.w800
+                              : FontWeight.w600)),
+                ),
                 if (widget.hint != null)
                   Text(widget.hint!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: enabled ? ink.withValues(alpha: 0.72) : k.faint,
                           fontSize: 10.5)),

@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-
+// ⚠️ 不引 `package:sqflite`：`sqflite_common_ffi` 已再导出 `ConflictAlgorithm`，
+//    两个都引会被 lint 判 unnecessary_import（analyze 必须维持 0 issue）。
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:katamemo/db.dart';
@@ -34,13 +35,14 @@ void main() {
     expect(cnt, 1);
     final due = await db.dueCards();
     expect(due, isEmpty);
-
+    // 「可学」不等于「在记忆里」：没加入记忆的词不进队列（v3.0 的加入判据）
     expect(await db.newWords(limit: 5), isEmpty, reason: 'makan 还没加入记忆，不该被派发');
     await db.planWord(['makan']);
     final fresh = await db.newWords(limit: 5);
     expect(fresh.length, 1);
     expect(fresh.first.word, 'makan');
 
+    // 标记数据版本，让 ensureImported() 跳过导入（否则会清空上面种的词）
     await db.setDataVersion(kDataVersion);
 
     final app = AppState(db);
@@ -78,7 +80,8 @@ void main() {
   test('词单 ids_json 坏一行只当空词单，不炸整页（第四十四轮全量检测补）', () async {
     final db = AppDb(dbPath: inMemoryDatabasePath);
     final d = await db.db;
-
+    // 直接插三行词单：一行好、一行坏 JSON、一行空——
+    // 原先裸 jsonDecode，坏一行 = listWordLists 抛异常 ⇒ 词库首页永远转圈。
     Future<void> insert(String name, String ids) => d.insert(
         'word_list',
         {
@@ -102,13 +105,15 @@ void main() {
     await db.close();
   });
 
+  // 2026-10-18：额度被调得比「今日已学」还小时，进度条的绿色段要按
+  // **先学的那几张**上色（用户口径）。这条钉「取前 n 张 + 复习/新学分类」。
   test('今日前 n 张的构成：按首次作答时间取，复习/新学分桶', () async {
     final db = AppDb(dbPath: inMemoryDatabasePath);
     final d = await db.db;
     final now = DateTime.now();
-    final start =
-        DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
-
+    final start = AppDb.dayStartMs(now);
+    // 两张老卡（昨天首见）今天复习；两张新卡（今天首见）今天首学。
+    // 作答顺序：old1 → old2 → new1 → new2。
     final rows = [
       ('old1', start - 86400000, start + 3600000),
       ('old2', start - 86400000, start + 3900000),
@@ -126,17 +131,20 @@ void main() {
       await d.insert('study_log', {'card_id': id, 'rating': 3, 'ts': ts});
     }
 
+    // 前 3 张 = old1 / old2 / new1 → 2 复习 + 1 新学
     expect(await db.todayFirstComposition(3), (review: 2, newCount: 1));
-
+    // 前 2 张全是复习
     expect(await db.todayFirstComposition(2), (review: 2, newCount: 0));
-
+    // 额度 0：什么都不算（进度条按灰条画）
     expect(await db.todayFirstComposition(0), (review: 0, newCount: 0));
-
+    // 要的比今天学的还多：有多少给多少
     expect(await db.todayFirstComposition(99), (review: 2, newCount: 2));
 
     await db.close();
   });
 
+  // 2026-11-01：短语词频子轴（A99）。60,830 条短语按 wordfreq Zipf 分 p1/p2/p3，
+  // p0 = 两套词频都没有。这里只钉「筛选轴真的能筛到」——分档数量由 A99 与 60_books 负责。
   test('短语词频筛选轴：phraseTier 只命中对应档，单字不受影响', () async {
     Map<String, Object?> row(String id, String word, String tier,
             {String? pt}) =>
@@ -157,8 +165,8 @@ void main() {
       row('p_akan_tetapi', 'akan tetapi', 'phrase', pt: 'p1'),
       row('p_makan_siang', 'makan siang', 'phrase', pt: 'p2'),
       row('p_entah_apa', 'entah apa', 'phrase', pt: 'p3'),
-      row('p_kosong', 'tanpa freq', 'phrase'),
-      row('w_makan', 'makan', 't2'),
+      row('p_kosong', 'tanpa freq', 'phrase'), // 无 pt：哪一档都不该命中
+      row('w_makan', 'makan', 't2'), // 单字：不该被 phraseTier 命中
     ]);
 
     expect(await db.countByFilter({'phraseTier': ['p1']}), 1);

@@ -104,16 +104,18 @@ class Fsrs {
     return v.isFinite ? _clamp(v, sMin, sMax) : sMin;
   }
 
-  static const int kKnowStepsNeeded = 2;
+  static const int kRolloverHour = 4;
 
-  static int dayIndexLocal(DateTime t) =>
-      DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/ 86400000;
+  static int dayIndexLocal(DateTime t) {
+    final s = t.subtract(const Duration(hours: kRolloverHour));
+    return DateTime.utc(s.year, s.month, s.day).millisecondsSinceEpoch ~/
+        86400000;
+  }
 
   static double elapsedDaysSince(DateTime? lastReview, [DateTime? now]) {
     if (lastReview == null) return 0.0;
     final current = now ?? DateTime.now();
-    final diff = current.difference(lastReview);
-    if (diff.isNegative || diff.inMinutes < 240) return 0.0;
+    if (current.isBefore(lastReview)) return 0.0;
     final dayDiff = dayIndexLocal(current) - dayIndexLocal(lastReview);
     return dayDiff >= 1 ? dayDiff.toDouble() : 0.0;
   }
@@ -122,37 +124,7 @@ class Fsrs {
       {double elapsedDays = 0, DateTime? now}) {
     final t = now ?? DateTime.now();
     final s = prev ?? FsrsState();
-    final next = _applyScheduling(s, rating, elapsedDays: elapsedDays, t: t);
-    return _applyKnowGate(s, next, rating, t);
-  }
-
-  static FsrsState _applyKnowGate(
-      FsrsState prev, FsrsState next, int rating, DateTime t) {
-    final inLearn =
-        prev.state == FsrsState.learning || prev.state == FsrsState.relearning;
-
-    final fuzzyFromReview =
-        rating == ratingFuzzy && prev.state == FsrsState.review;
-    if (!inLearn && !fuzzyFromReview) return next;
-
-    final banked = rating == ratingForget
-        ? 0
-        : (rating == ratingFuzzy ? 1 : prev.step + 1);
-
-    if (rating == ratingEasy) return next;
-
-    if (rating == ratingKnow && banked >= kKnowStepsNeeded) return next;
-
-    return FsrsState(
-      stability: next.stability,
-      difficulty: next.difficulty,
-      due: t.add(relearnStep),
-      reps: next.reps,
-      lapses: next.lapses,
-      state: inLearn ? prev.state : FsrsState.relearning,
-      lastReview: t,
-      step: banked,
-    );
+    return _applyScheduling(s, rating, elapsedDays: elapsedDays, t: t);
   }
 
   static FsrsState _applyScheduling(FsrsState s, int rating,
@@ -169,8 +141,7 @@ class Fsrs {
     if (s.state == FsrsState.newCard) {
       final st = initStability(g);
       final d = initDifficulty(g);
-      if (g >= 3) {
-
+      if (g >= 2) {
         return FsrsState(
           stability: st,
           difficulty: _clamp(d, dMin, dMax),
@@ -193,7 +164,7 @@ class Fsrs {
         lapses: 0,
         state: FsrsState.learning,
         lastReview: t,
-        step: rating == 0 ? 0 : 1,
+        step: 0,
       );
     }
 
@@ -226,7 +197,7 @@ class Fsrs {
       final masked =
           g >= 2 ? math.min(math.max(rawSinc, 1.0), 2.5) : rawSinc;
       final st = _clamp(st0 * masked, sMin, sMax);
-      if (rating >= ratingKnow) {
+      if (rating >= ratingFuzzy) {
         return FsrsState(
           stability: st,
           difficulty: dd,
@@ -248,7 +219,7 @@ class Fsrs {
         lapses: s.lapses,
         state: FsrsState.learning,
         lastReview: t,
-        step: rating == 0 ? 0 : (s.step + 1),
+        step: 0,
       );
     }
 

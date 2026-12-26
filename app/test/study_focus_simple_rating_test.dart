@@ -87,9 +87,9 @@ void main() {
 
     expect(find.byKey(const Key('study.simpleRateRow')), findsOneWidget);
     expect(find.text('认识'), findsOneWidget);
-    expect(find.text('忘了'), findsOneWidget);
-    expect(find.text('轻松'), findsNothing);
-    expect(find.text('模糊'), findsNothing);
+    expect(find.text('不认识'), findsOneWidget);
+    expect(find.text('早就会了'), findsNothing);
+    expect(find.text('有印象'), findsNothing);
 
     await tester.runAsync(() async {
       await tester.tap(find.text('认识'));

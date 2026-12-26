@@ -1,11 +1,30 @@
 part of 'study_screen.dart';
 
+/// [_StudyScreenState] 的构建/交互方法（2026-10-22 从 `study_screen.dart` 原样搬出；状态机 _load/_rate/_flip/_resetCardUi 与生命周期仍在类里）。
 extension _StudyHeader on _StudyScreenState {
+  // ---------- 构建 ----------
 
+  /// 这张卡走不走**拼写题**：中-印尼模式，且挑得出至少一道挖空题。
+  ///
+  /// 「没有挖空题」的三类卡：「本来没例句、AI 例句也没补上」（老库还没重导）、
+  /// 「例句里就是没有这个词」（比如 `sepertinya`）与「句子太短/是义项串」。
+  /// 这三类退回原来的中-印尼界面（中文大字 + 看答案自评），**不硬出题**——
+  /// 用户 2026-09-26 的口径是「把可以拿来作为题目的例句拿来做题目」，
+  /// 出不了的由 `A53_ex_gen.py` 补例句，不在界面上凑数。
   bool _spellingOf(AppState app, WordCard card) =>
       app.studyMode == 'zh2id' &&
       clozeQuestions(card.examples, card.id).isNotEmpty;
 
+  /// 顶部：薄荷色 band（今日计数 + 词频 + 词性 chip + 工具栏 + 单词 + 音标 + 释义条）。
+  ///
+  /// （2026-10-24 起学习页只有这一套外观，原来的「经典」青绿渐变版已整体删除。）
+  ///
+  /// 要点：
+  ///   · 每一行的高度写死（chip 36 / 单词 38 / 喇叭 30），释义条挂在它们下面，
+  ///     所以正背面同坐标、矮屏也不溢出；
+  ///   · `zh2id` / 拼写题正面 / 释义条的口径：`promptFront` / `mainText` /
+  ///     `showPhonetic` / `stripText` 四个量决定显示什么（中→印尼模式正面不能亮音标，
+  ///     拼写题正面主干位置是提示框——否则泄题）。
   Widget _studyHeader(
       AppState app, WordCard card, ({WordCard card, bool isNew}) item,
       {required bool spelling}) {
@@ -33,7 +52,9 @@ extension _StudyHeader on _StudyScreenState {
         ? null
         : (zh2id && !_flipped ? (prioritizedZh ?? card.word) : card.word);
     final showPhonetic = !zh2id || _flipped;
-
+    // KBBI 视图（2026-10-19 转换键）：翻面后点释义文字末尾的内联 chip，
+    // 中文释义 ⇄ KBBI 印尼语原文，方便对照。只在翻面后 + 有 KBBI 释义时成立
+    // （拼写正面那条是题面；senses 为空的词不给键，见渲染处）。
     final kbbiOn =
         _flipped && card.senses.isNotEmpty && _stripKbbiFor == card.id;
     final String? stripText = promptFront
@@ -43,7 +64,8 @@ extension _StudyHeader on _StudyScreenState {
                 ? _kbbiStripText(card)
                 : (prioritizedZh == null
                     ? (kKbbiLocal ? '（暂无中文释义，见下方 KBBI 释义）' : '（暂无中文释义）')
-
+                    // 2026-11-01：有「中文段 ↔ 义项」对齐表时逐段画词性
+                    // （`v. 知道；n. 豆腐`）；没有就回退卡级前缀，绝不硬猜。
                     : (senseRes != null && senseRes.reordered
                         ? (card.posCodePrefix != null
                             ? '${card.posCodePrefix}. $prioritizedZh'
@@ -60,6 +82,10 @@ extension _StudyHeader on _StudyScreenState {
             (exRes?.reordered ?? false) ||
             (senseRes?.hasHighlight ?? false));
 
+    // 改动二优化：行数只量一次（原来 style 三元里连调 3 次 = 3 次 layout）。
+    // 2026-10-18 方案 A：KBBI 键改成文字末尾的内联 chip，右侧只剩笔（25 宽）。
+    // chip 占最后一行的宽度 ⇒ 估算行数时把它一起量进去，否则会少算一行。
+    // 开源版（!kKbbiLocal）：没有 KBBI 原文，链接只做官网跳转，所以背面一律显示。
     final bool canToggleKbbi =
         _flipped && (!kKbbiLocal || card.senses.isNotEmpty);
     final String measureText = stripText == null
@@ -72,14 +98,23 @@ extension _StudyHeader on _StudyScreenState {
         : _meaningLineCount(context, measureText,
             fontSize: kbbiOn ? 15.5 : 18, rightInset: 25);
 
+    // U7（2026-10-17）：不再有浅色专用的颜色常量——band 里的所有颜色
+    // 一律走主题令牌，夜间模式才看得见单词。
     final k = context.k;
 
+    // U6（2026-10-17）→ 2026-10-18「无限长显示」改版：正常释义**完整铺开、不再截断**
+    // —— 上限只兜极端长（几十行）的释义，且按「屏高 − 页面固定开销」取值：
+    //   · 固定开销 ≈ 380 = 顶栏（状态栏避让+计数行+进度条+chip/单词/喇叭）+ 底部控件；
+    //   · 下限 120 防 小屏/极小窗口 下算出负值；
+    // 这样 band + 控件永远 ≤ 一屏，`Expanded` 里的背面内容（自身可滚动）再怎么缩
+    // 也不会把 Column 撑溢出（B1 黄黑条纹在数学上不可能复现）。
+    // 上限触发时条内滚动 + 底部 12px 渐隐（沿用 U6 的提示方式）。
     final double scrH = MediaQuery.sizeOf(context).height;
     final double kbH = MediaQuery.viewInsetsOf(context).bottom;
     final double availH = scrH - kbH - 380;
     final double stripMaxH =
         kbH > 0 ? availH.clamp(72.0, 220.0) : (availH < 120 ? 120 : availH);
-
+    // 行高估值：KBBI 视图是阅读型排版（15.5×1.45），中文释义按原口径分级。
     final double lineH =
         kbbiOn ? 15.5 * 1.45 : (mlines > 3 ? 16 * 1.35 : 18 * 1.3);
     final bool stripScrolls = stripText != null && mlines * lineH > stripMaxH;
@@ -100,7 +135,7 @@ extension _StudyHeader on _StudyScreenState {
                         behavior: HitTestBehavior.opaque,
                         onTap: () async {
                           if (!kKbbiLocal) {
-
+                            // 开源版：跳官网单词页，不在 App 内展示任何 KBBI 内容。
                             final ok = await openKbbiOfficial(card.word);
                             if (!ok && mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -113,7 +148,9 @@ extension _StudyHeader on _StudyScreenState {
                           _setState(
                               () => _stripKbbiFor = kbbiOn ? null : card.id);
                         },
-
+                        // 2026-10-18 用户：不要胶囊，做成**链接文字**——
+                        // 主题绿 + 下划线 + 比释义小一号；强制单行。
+                        // WidgetSpan 换行时整体落到下一行，不会从中间断开。
                         child: Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: Text(kbbiOn ? '看中文' : '看KBBI',
@@ -122,7 +159,8 @@ extension _StudyHeader on _StudyScreenState {
                               softWrap: false,
                               overflow: TextOverflow.clip,
                               style: TextStyle(
-
+                                  // 2026-10-18 用户：「还是太明细，让人忍不住想点，
+                                  // 干扰记忆」——再缩到 11 / 10 / 9.5，并降字重。
                                   fontSize:
                                       kbbiOn ? 9.5 : (mlines > 3 ? 10 : 11),
                                   fontWeight: FontWeight.w400,
@@ -137,13 +175,14 @@ extension _StudyHeader on _StudyScreenState {
                 ],
               ),
               style: kbbiOn
-
+                  // KBBI 视图：原文是句子不是短语 ⇒ 换阅读型排版
+                  //（小一点、轻一点、行距松一点），与中文释义的标题式大字区分开。
                   ? TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w500,
                       color: k.text,
                       height: 1.45)
-
+                  // 字号分级：≤3 行 18/w700/1.3；>3 行 16/w600/1.35
                   : TextStyle(
                       fontSize: mlines > 3 ? 16 : 18,
                       fontWeight:
@@ -152,7 +191,9 @@ extension _StudyHeader on _StudyScreenState {
                       height: mlines > 3 ? 1.35 : 1.3),
             ),
           ),
-
+          // 释义右侧只留铅笔（只改这一条；拼写正面改的是题面）。
+          // 2026-10-18 方案 A：KBBI 键已内联到文字末尾，不再占竖列；
+          // 列宽 25 = 笔 17 + 左内边距 8，比原来的 36 窄，把宽度还给释义。
           SizedBox(
             width: 25,
             child: Column(
@@ -176,10 +217,23 @@ extension _StudyHeader on _StudyScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-
+        // ---------- band（U6 2026-10-17：薄荷渐变 + 正背面位置统一）----------
+        //
+        // 旧实现的两个病根（命令 3 已核对）：
+        //   ①「屏高 × 0.28」封顶包着一个 `mainAxisAlignment: spaceBetween` 的
+        //     Column —— 内容再少也撑满 28% 屏高，翻面后多出释义块、空隙重新分配，
+        //     单词就上下跳；
+        //   ② 320×568 上内容比封顶高 10px ⇒ 黄黑溢出条纹（B1）。
+        // 新版把每一行的高度**写死**（chip 36 / 单词 38 / 喇叭 30），释义条挂在
+        // 它们下面，band 随内容长高、不再封顶，所以正背面同坐标，矮屏也不溢出。
         Container(
           key: const Key('study.band'),
-
+          // 2026-11-09：回到「头部独立色带」——渐变只铺在 band 上，下沿一条
+          // `bandLine` 细线把它和下面的页面底色分开；卡背块恢复白卡。
+          // （11-06 曾改成整页一路渐变、头部透明，用户看过之后要求回这一版。）
+          // ⚠️ 2026-11-12 修回归：以上只针对 Pro。开源新设计（kOpenStudyLayout）
+          // 是整页一张渐变、头部透明、**没有这条分割线**——11-10 分流时漏了
+          // 条件，开源版误带了 Pro 的 band 下沿线（用户真机指出）。
           decoration: kOpenStudyLayout
               ? null
               : BoxDecoration(
@@ -192,7 +246,8 @@ extension _StudyHeader on _StudyScreenState {
                     bottom: BorderSide(color: k.bandLine, width: 0.5),
                   ),
                 ),
-
+          // 只有顶部避让（状态栏后面也要铺到）。左右内边距**不放这里**：
+          // 释义条要铺满全宽，而 Flutter 的 Padding 不接受负 margin。
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 1),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,7 +287,7 @@ extension _StudyHeader on _StudyScreenState {
                   ),
                 )
               else ...[
-
+                // ① 复习 / 新学 / 词频
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   child: Row(
@@ -265,23 +320,28 @@ extension _StudyHeader on _StudyScreenState {
                     ],
                   ),
                 ),
-
+                // ② 三段进度条（轨道走 bandTrack —— 原来是 ring，压在渐变上偏灰）
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 15)
                       .copyWith(top: 5),
                   child: _planBar(),
                 ),
               ],
-
+              // ③ chip / 单词 / 音标：三行高度写死，正背面同坐标。
+              // 卡背往下滑时整块收成一行小字（[_collapsibleHead]），释义条留着。
               _collapsibleHead(card, mainText ?? card.word, Padding(
-
+                // 设计稿 Main/Back.dc.html 是 margin:8px 14px 0（内容块离进度条 8），
+                // 命令草稿写的 12 会让 band 比设计稿高 5.6dp（实测 front 154.5 vs
+                // 148.9），验收要求 ≤4dp ⇒ 按设计稿取 8。
                 padding:
                     const EdgeInsets.symmetric(horizontal: 29).copyWith(top: 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-
+                    // chip 行：左词性 chip（多词性时可横滑、不许把行撑高），
+                    // 右四图标 —— 正面用 Visibility 占位不可见，翻面才亮出来，
+                    // 这样 chip 与单词的坐标正背面完全一致。
                     SizedBox(
                       height: 36,
                       child: Row(
@@ -291,12 +351,15 @@ extension _StudyHeader on _StudyScreenState {
                               children: [
                                 if (card.wordClassLabels.isNotEmpty)
                                   Flexible(
+                                    // 放得下几个画几个，其余收成「+N」（见 [_PosChipRow]）
                                     child: _PosChipRow(
                                       labels: card.wordClassLabels,
                                       color: k.bandChipText,
                                       bg: k.bandChipBg,
                                     ),
                                   ),
+                                // 易忘词极简微标（方案 C）：翻面后紧随词性行，不占例句前首屏；
+                                // 点击直接写/改助记，不再重复放「问 AI」（右下已有悬浮胶囊）。
                                 if (_flipped && (_curSrs?.lapses ?? 0) >= 4) ...[
                                   if (card.wordClassLabels.isNotEmpty)
                                     const SizedBox(width: 6),
@@ -351,7 +414,7 @@ extension _StudyHeader on _StudyScreenState {
                             maintainSize: true,
                             maintainAnimation: true,
                             maintainState: true,
-
+                            // maintainInteractivity 默认 false ⇒ 正面占位但点不到
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -393,14 +456,16 @@ extension _StudyHeader on _StudyScreenState {
                         ],
                       ),
                     ),
-
+                    // 主干：拼写提示框（68 = 38 单词 + 30 喇叭，翻面后单词落在同一
+                    // 坐标）/ 单词大字（中→印出不了题时给中文）
                     if (promptFront)
                       ConstrainedBox(
+                        // 测试要拿它量「翻面后单词是否落在这个 68 区块里」
                         key: const Key('study.promptBlock'),
                         constraints: const BoxConstraints(minHeight: 68),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-
+                          // 点提示框 = 把光标放回输入框（键盘被收起时用）
                           onTap: () => _typeFocus.requestFocus(),
                           child: Container(
                             width: double.infinity,
@@ -413,11 +478,11 @@ extension _StudyHeader on _StudyScreenState {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-
+                                // 字母格：先告诉你这个词有几个字母（不泄漏任何一个字）
                                 Padding(
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 12),
-
+                                  // 边打边填；揭晓后逐格对错上色
                                   child: ValueListenableBuilder<
                                       TextEditingValue>(
                                     valueListenable: _typeCtl,
@@ -448,29 +513,60 @@ extension _StudyHeader on _StudyScreenState {
                         ),
                       )
                     else
-
+                      // 2026-11-05 用户：去掉单词下面的喇叭，改成**点单词发音**；
+                      // 单词下一条短线是发音提示，播放时伸缩一下。
+                      // 高度仍是 38（单词）+ 30（短线 + 音标），正背面同坐标。
                       _SpeakWord(
                         card: card,
                         text: mainText ?? card.word,
-
+                        // 中→印正面不能发音（否则泄题），短线和音标也不画，但占位保留
                         canSpeak: showPhonetic,
                       ),
-                    if (promptFront) const SizedBox(height: 30),
+                    if (zh2id && !promptFront && !_flipped)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          _zh2idTimedCount > 0
+                              ? '客观计时中 · 均时 ${formatRecallDuration(_zh2idTotalMs ~/ _zh2idTimedCount)}'
+                              : '客观计时中（翻面后显示用时）',
+                          key: const Key('study.zh2idTimerBadge'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11, color: k.bandText),
+                        ),
+                      ),
+                    if (promptFront)
+                      SizedBox(
+                        height: 30,
+                        child: Center(
+                          child: Text(
+                            _zh2idTimedCount > 0
+                                ? '客观计时中 · 均时 ${formatRecallDuration(_zh2idTotalMs ~/ _zh2idTimedCount)}'
+                                : '客观计时中',
+                            key: const Key('study.zh2idTimerBadge'),
+                            maxLines: 1,
+                            style: TextStyle(
+                                fontSize: 11, color: k.bandText),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               )),
-
+              // ④ 释义条（只有翻面后 / 拼写正面的题面才渲染；正面整块不存在，
+              // 连分隔线和占位都没有）。它**自己没有背景色**，颜色全部来自外层
+              // 渐变，只有顶上一条 0.5 的 bandDivider。
               if (stripText != null)
                 Container(
                   key: const Key('study.meaningStrip'),
-
+                  // 2026-11-06：去掉释义条顶上的分隔线——单词与释义落在同一片渐变上，
+                  // 不再切成两块（释义与例句之间仍有一条，那是第一个内容块的顶线）。
                   margin: const EdgeInsets.only(top: 10),
                   padding: const EdgeInsets.fromLTRB(18, 9, 14, 9),
                   child: ConstrainedBox(
-
+                    // 只兜极端长的释义：超出就在条内滚动，band 本身不再封顶
                     constraints: BoxConstraints(maxHeight: stripMaxH),
                     child: stripScrolls
-
+                        // 超长时底部 12px 渐隐，提示「下面还有」（不是省略号）
                         ? ShaderMask(
                             blendMode: BlendMode.dstIn,
                             shaderCallback: (rect) => LinearGradient(
@@ -492,7 +588,7 @@ extension _StudyHeader on _StudyScreenState {
                         : stripBody,
                   ),
                 ),
-
+              // 没有释义条时由这一行补 band 的底部内边距（设计稿 12）
               if (showPriorityBanner)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 14, 4),
@@ -512,6 +608,10 @@ extension _StudyHeader on _StudyScreenState {
     );
   }
 
+  /// 卡背往下滑时，把「词性 chip / 工具栏 / 单词 / 音标」这一整块收成一行小字
+  /// （2026-11-05 用户：内容滑到释义条下面「非常生硬」，头部又占掉三分之一屏）。
+  ///
+  /// 收起 / 展开由 [_onBackScroll] 按滚动位置切（带回差，见那里）；正面永远展开。
   Widget _collapsibleHead(WordCard card, String word, Widget full) {
     final k = context.k;
     return ValueListenableBuilder<bool>(
@@ -523,7 +623,8 @@ extension _StudyHeader on _StudyScreenState {
             ? CrossFadeState.showSecond
             : CrossFadeState.showFirst,
         firstChild: full,
-
+        // AnimatedCrossFade 两个子树都会建 ⇒ 没收起时第二个给空占位，
+        // 免得树里同时有两个单词（点词 / 测试找词都会认错）。
         secondChild: SizedBox(
           key: const Key('study.headCompact'),
           height: 40,
@@ -551,6 +652,12 @@ extension _StudyHeader on _StudyScreenState {
     );
   }
 
+  // 2026-11-09：评分区回到「四个独立按钮」，11-06 的分段横条与 11-08 的扩散动画
+  // （`_rateWithFlash` / `_rateBarGradient` / `kRateFlash`）一并删除——
+  // 按钮自带按下缩放 + 底色加深，已经够反馈；横条那套在这版布局里没有落点。
+
+  /// 卡片「更多」菜单（详情 / 设置）——原来这两个入口在 AppBar 上，
+  /// 改成经典式无 AppBar 后收进这里。
   Future<void> _showCardMenu(WordCard card) async {
     final app = context.read<AppState>();
     await showModalBottomSheet<void>(
@@ -573,7 +680,7 @@ extension _StudyHeader on _StudyScreenState {
             key: const Key('study.menuSimpleRating'),
             leading: const Icon(Icons.bolt_outlined),
             title: Text(app.simpleRating ? '切回四档评分' : '极简二档评分'),
-            subtitle: const Text('仅保留「记得 / 忘了」两档，减少纠结'),
+            subtitle: const Text('仅保留「记得 / 再记」两档，零纠结且不污染算法'),
             onTap: () {
               Navigator.pop(ctx);
               unawaited(app.setSimpleRating(!app.simpleRating));
@@ -621,6 +728,25 @@ extension _StudyHeader on _StudyScreenState {
     );
   }
 
+  /// 底部控制区：一条可点的空白 + 三档评分。
+  ///
+  /// **三档只在看完答案之后出现**（v2.5.20，用户 2026-09-18「正面完全不显示，
+  /// 和同类记忆 App一样」）：先自己回忆，翻面看到答案再自评，评分才有意义。
+  ///
+  /// 「收起答案」按钮 2026-09-19 已按用户要求**删除**（原话「把收起答案这个功能
+  /// 删了，点现在看答案位置的空白处也能显示答案」）——那一行现在是**固定高度的
+  /// 一条留白**，未翻面时整条可点（等于「看答案」），翻面后是纯留白。
+  /// 翻面后想回去只有顶部「撤销」（与同类记忆 App一致：翻面即评分）。
+  ///
+  /// 第三档的措辞按卡片状态分流（用户同上）：**新学 → 「认识」**（第一次见，
+  /// 谈不上「记得」）｜**复习 → 「记得」**（学过、到期回来，问的是记不记得住）。
+  ///
+  /// 第三十六轮（拼写题）：正面底下那条空白换成**「核对拼写」+ 喇叭**（同类记忆 App第一张
+  /// 截图的样子）——但**只在这一组卡是拼写题时**；翻面之后照样是三档评分。
+  /// 出不了题的卡（没例句）保持原样，否则会出现一个点了没反应的按钮。
+  /// 开源版评分区：一条 52 高的横条，四档颜色直接在**渐变底**上分段铺开，
+  /// 四段挨在一起（外框与圆角在这一层）。点哪一档，那一档就在 180ms 内从自己的
+  /// 12.5% 宽度扩散到相邻档之间的中点（见 [_rateBarGradient]），其余三段同时压暗。
   Widget _rateBar(AppState app,
       {required bool isNew, required bool easyDisabled}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -649,8 +775,10 @@ extension _StudyHeader on _StudyScreenState {
         child: Row(
           children: [
             _RateBarButton(
-              label: '轻松',
+              label: isNew ? '早就会了' : '秒答',
               color: kRatingEasy,
+              flex: 19,
+              subtle: true,
               enabled: !_busy && !easyDisabled,
               dim: _flashing && _flashIndex != 0,
               hint: easyDisabled
@@ -664,6 +792,7 @@ extension _StudyHeader on _StudyScreenState {
             _RateBarButton(
               label: isNew ? '认识' : '记得',
               color: kRatingKnow,
+              flex: 35,
               primary: true,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 1,
@@ -674,8 +803,9 @@ extension _StudyHeader on _StudyScreenState {
               onTap: () => _rateWithFlash(Fsrs.ratingKnow, 1),
             ),
             _RateBarButton(
-              label: '模糊',
+              label: isNew ? '有印象' : '吃力',
               color: kRatingFuzzy,
+              flex: 23,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 2,
               hint: app.showIntervals
@@ -685,8 +815,9 @@ extension _StudyHeader on _StudyScreenState {
               onTap: () => _rateWithFlash(Fsrs.ratingFuzzy, 2),
             ),
             _RateBarButton(
-              label: '困难',
+              label: isNew ? '不认识' : '再记',
               color: kRatingForget,
+              flex: 23,
               enabled: !_busy,
               dim: _flashing && _flashIndex != 3,
               hint: app.showIntervals
@@ -701,11 +832,18 @@ extension _StudyHeader on _StudyScreenState {
     );
   }
 
+  /// 四色分段横条的底：按非等宽权重（19 / 35 / 23 / 23）对齐各段中心，
+  /// 视觉上放大主力「记得」、弱化「秒答」。
   LinearGradient _rateBarGradient(double t, int? idx, double baseAlpha) {
     const colors = [kRatingEasy, kRatingKnow, kRatingFuzzy, kRatingForget];
-    const baseStops = [0.125, 0.375, 0.625, 0.875];
+    const baseStops = [0.095, 0.365, 0.655, 0.885];
     const peakStops = [0.0, 0.5, 1.0, 1.0];
-    final from = [for (final c in colors) c.withValues(alpha: baseAlpha)];
+    final from = [
+      colors[0].withValues(alpha: baseAlpha * 0.55),
+      colors[1].withValues(alpha: baseAlpha * 1.15),
+      colors[2].withValues(alpha: baseAlpha * 0.90),
+      colors[3].withValues(alpha: baseAlpha * 0.85),
+    ];
     if (idx == null) return LinearGradient(colors: from, stops: baseStops);
 
     final to = [for (final _ in colors) colors[idx].withValues(alpha: 0.52)];
@@ -720,25 +858,47 @@ extension _StudyHeader on _StudyScreenState {
 
   Widget _controls(AppState app, WordCard card,
       {required bool isNew, required bool spelling}) {
-
+    // 「秒答/早就会了」的禁用条件：卡正在学习/重学阶段时不可点。
     final easyDisabled = _curSrs != null &&
         (_curSrs!.state == FsrsState.learning ||
             _curSrs!.state == FsrsState.relearning);
+    final showZh2IdAdvice =
+        _flipped && app.studyMode == 'zh2id' && !spelling && _frozenRecallMs != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (spelling && !_flipped)
           _spellBar(card)
         else
-
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: (!_flipped && !_busy) ? _flip : null,
             child: SizedBox(height: _flipped ? 8 : 34, width: double.infinity),
           ),
-
+        if (showZh2IdAdvice)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+            child: Container(
+              key: const Key('study.zh2idAdvice'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: context.k.tint,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                zh2idFlipAdvice(_frozenRecallMs!, isNew: isNew),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: context.k.deep,
+                ),
+              ),
+            ),
+          ),
+        // 评分行：**只有翻面后才存在**（AnimatedSize 让底部区域平滑长出来，
+        // 不然翻面时卡片高度会「跳」一下）。
         AnimatedSize(
-
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
@@ -753,6 +913,8 @@ extension _StudyHeader on _StudyScreenState {
                             label: isNew ? '认识' : '记得',
                             color: kRatingKnow,
                             icon: Icons.check,
+                            flex: 58,
+                            primary: true,
                             enabled: !_busy,
                             hint: app.showIntervals
                                 ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
@@ -762,9 +924,10 @@ extension _StudyHeader on _StudyScreenState {
                           ),
                           const SizedBox(width: 12),
                           _RateButton(
-                            label: '忘了',
+                            label: isNew ? '不认识' : '再记',
                             color: kRatingForget,
-                            icon: Icons.close,
+                            icon: Icons.refresh_rounded,
+                            flex: 42,
                             enabled: !_busy,
                             hint: app.showIntervals
                                 ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
@@ -776,23 +939,22 @@ extension _StudyHeader on _StudyScreenState {
                       ),
                     )
                   : kOpenStudyLayout
-
+                  // 开源版：一条四色非等宽分段横条 + 扩散高亮
                   ? _rateBar(app, isNew: isNew, easyDisabled: easyDisabled)
-
+                  // Pro：四个非等宽视觉权重按钮（放大主力「记得」、弱化「秒答」）
                   : Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-
                   child: Row(
                     children: [
-
                       _RateButton(
-                        label: '轻松',
+                        label: isNew ? '早就会了' : '秒答',
                         color: kRatingEasy,
                         icon: Icons.bolt,
+                        flex: 19,
+                        subtle: true,
                         enabled: !_busy && !easyDisabled,
                         disabledBg: context.k.ring,
                         disabledFg: context.k.faint,
-
                         hint: easyDisabled
                             ? '—'
                             : (app.showIntervals
@@ -801,11 +963,13 @@ extension _StudyHeader on _StudyScreenState {
                                 : null),
                         onTap: () => _rate(Fsrs.ratingEasy),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 7),
                       _RateButton(
                         label: isNew ? '认识' : '记得',
                         color: kRatingKnow,
                         icon: Icons.check,
+                        flex: 35,
+                        primary: true,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
@@ -813,11 +977,12 @@ extension _StudyHeader on _StudyScreenState {
                             : null,
                         onTap: () => _rate(Fsrs.ratingKnow),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 7),
                       _RateButton(
-                        label: '模糊',
+                        label: isNew ? '有印象' : '吃力',
                         color: kRatingFuzzy,
-                        icon: Icons.help_outline,
+                        icon: Icons.schedule_rounded,
+                        flex: 23,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingFuzzy,
@@ -825,13 +990,13 @@ extension _StudyHeader on _StudyScreenState {
                             : null,
                         onTap: () => _rate(Fsrs.ratingFuzzy),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 7),
                       _RateButton(
-                        label: '困难',
+                        label: isNew ? '不认识' : '再记',
                         color: kRatingForget,
-                        icon: Icons.close,
+                        icon: Icons.refresh_rounded,
+                        flex: 23,
                         enabled: !_busy,
-
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
                                 elapsedDays: _elapsedDays)
@@ -848,6 +1013,7 @@ extension _StudyHeader on _StudyScreenState {
   }
 }
 
+/// 播这张卡的发音（点单词发音 / 收起后的小字共用；口径同 [SpeakButton]）。
 Future<void> _speakCard(BuildContext context, WordCard card) async {
   final r = await AudioService.instance.playCard(
     audio: card.audio,
@@ -862,6 +1028,10 @@ Future<void> _speakCard(BuildContext context, WordCard card) async {
   }
 }
 
+/// 头部的单词 + 发音短线 + 音标（2026-11-05：取代单词下面的喇叭按钮）。
+///
+/// 点单词（或下面的短线/音标）就发音；短线平时是一小截淡绿，播放时伸长再收回，
+/// 告诉用户「这里能点、正在念」。高度固定 38 + 30，和原来「单词 + 喇叭行」一致。
 class _SpeakWord extends StatefulWidget {
   final WordCard card;
   final String text;
@@ -876,7 +1046,8 @@ class _SpeakWord extends StatefulWidget {
 
 class _SpeakWordState extends State<_SpeakWord>
     with SingleTickerProviderStateMixin {
-
+  // ⚠️ 不能写成 `late final … = AnimationController(...)`：没点过的单词，第一次
+  // 读到它是在 dispose 里，那时再建 ticker 会去找已失效的祖先（测试当场红）。
   late final AnimationController _pulse;
 
   @override
