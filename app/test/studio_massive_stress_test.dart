@@ -94,7 +94,7 @@ void main() {
     });
 
     test('1. Listening Dictation 1,800+ perturbation stress', () {
-      expect(listenBank.length, 90);
+      expect(listenBank.length, 108);
       final rng = math.Random(20261211);
       final sw = Stopwatch()..start();
       var evalCount = 0;

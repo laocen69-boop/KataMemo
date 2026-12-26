@@ -58,17 +58,17 @@ void main() {
     await databaseFactory.deleteDatabase(inMemoryDatabasePath);
     final db = AppDb(dbPath: inMemoryDatabasePath);
     await db.upsertWords([
-      for (final c in cards)
+      for (var i = 0; i < cards.length; i++)
         {
-          'id': c.id,
-          'word': c.word,
+          'id': cards[i].id,
+          'word': cards[i].word,
           'tier': 't1',
-          'rank': 10,
+          'rank': 10 + i,
           'frequency': 10,
           'word_class': 'v',
-          'zh': c.zh,
+          'zh': cards[i].zh,
           'examples': WordCard.encodeMaps([
-            for (final e in c.ex)
+            for (final e in cards[i].ex)
               {'i': e.i, 'z': '中文对照', if (e.q != null) 'q': e.q},
           ]),
           'enabled': 1,
@@ -176,13 +176,13 @@ void main() {
     await pumpStudy(tester, app);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('cloze-0')));
-    // 答案面：印尼语单词大字 + 中文释义 + 三档
-    expect(find.text('tulis'), findsOneWidget);
-    expect(find.textContaining('写；书写'), findsOneWidget);
-    for (final t in ['认识', '勉强', '不认识']) {
-      expect(find.text(t), findsOneWidget, reason: '答案面要有「$t」让用户自己选');
-    }
-    expect(find.text('先想想这个词怎么拼'), findsNothing, reason: '翻面后提示框收回');
+    // 中-印尼客观计时保护：拼写正面点例句不误翻泄题；点「不会」才原地揭晓答案
+    expect(find.text('先想想这个词怎么拼'), findsOneWidget,
+        reason: '拼写正面误点例句不应直接翻面泄题');
+    expect(find.byKey(const Key('spell-input')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const Key('spell-give-up')));
+    expect(find.textContaining('正确答案：'), findsOneWidget);
+    expect(clozePlain(tester, 'cloze-0'), contains('menulis'));
   });
 
   // 283 的两处回归（用户 2026-09-26 晚报的原话）：
@@ -230,9 +230,9 @@ void main() {
     await tester.tapAt(Offset(tester.getCenter(input).dx, verifyTop - 30));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('先想想这个词怎么拼'), findsNothing,
-        reason: '点空白处应当翻到答案面（核对拼写按钮上方那片白也是正面的一部分）');
-    expect(find.text('认识'), findsOneWidget, reason: '翻面后三档评分出现');
+    expect(find.text('先想想这个词怎么拼'), findsOneWidget,
+        reason: '中-印尼客观计时模式下，拼写正面误点空白不直接翻面泄题');
+    expect(find.byKey(const Key('spell-input')), findsOneWidget);
     expect(verifyTop, greaterThan(0), reason: '（取过按钮位置，防 find 为空假过）');
   });
 
@@ -350,7 +350,7 @@ void main() {
     await pumpStudy(tester, app);
 
     await tapAndSettle(tester, find.byKey(const Key('spell-give-up')));
-    expect(find.textContaining('没拼对'), findsOneWidget);
+    expect(find.textContaining('正确答案：'), findsOneWidget);
     expect(clozePlain(tester, 'cloze-0'), contains('menulis'));
     await tapAndSettle(tester, find.byKey(const Key('spell-verify')));
     final h = (await tester.runAsync(() => app.db.cardHistory('tulis')))!;

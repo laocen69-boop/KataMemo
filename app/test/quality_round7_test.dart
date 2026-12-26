@@ -58,7 +58,7 @@ void main() {
 
   group('ReviewHeatmapCard & buildHeatmapGrid', () {
     test('单日 1 词次即点亮 level 1，且 12 周共 12 列并按阈值分级', () {
-      final today = DateTime(2026, 12, 13); // Sunday
+      final today = DateTime(2026, 12, 13, 12); // Sunday (after 04:00 rollover)
       final daily = {
         '2026-12-13': (easy: 0, know: 1, fuzzy: 0, forget: 0), // 1 -> lv 1
         '2026-12-12': (easy: 5, know: 5, fuzzy: 0, forget: 0), // 10 -> lv 2
@@ -79,7 +79,7 @@ void main() {
     });
 
     testWidgets('ReviewHeatmapCard 渲染标题与活跃统计', (tester) async {
-      final today = DateTime(2026, 12, 13);
+      final today = DateTime(2026, 12, 13, 12);
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(extensions: const [KColors.light]),

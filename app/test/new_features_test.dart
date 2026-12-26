@@ -47,12 +47,12 @@ void main() {
       );
       expect(updates.map((u) => u.cardId).toList(), ['highest', 'high']);
       expect(updates[0].newDueMs,
-          1000000 + 8 * Duration.millisecondsPerHour);
+          1000000 + 4 * Duration.millisecondsPerHour);
       expect(
           updates[1].newDueMs,
           1000000 +
               Duration.millisecondsPerDay +
-              8 * Duration.millisecondsPerHour);
+              4 * Duration.millisecondsPerHour);
     });
 
     test('planPostpone: 传入 lastReview 时按当前可提取性 R 从高到低顺延，避免推迟高 S 但已久未复习的危险卡',

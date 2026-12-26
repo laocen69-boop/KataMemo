@@ -285,8 +285,14 @@ void main() {
       expect(t, contains('Invalid key'));
     });
 
-    test('数据包设置白名单不含任何 ai_ 键（导出不能带走 key）', () {
-      expect(kPackSettingKeys.where((k) => k.startsWith('ai')), isEmpty);
+    test('数据包设置白名单不含任何敏感 ai_ 键（导出不能带走 key）', () {
+      const allowedAiFlags = {'ai_learning_memory', 'ai_memory_enabled'};
+      expect(
+        kPackSettingKeys.where(
+          (k) => k.startsWith('ai') && !allowedAiFlags.contains(k),
+        ),
+        isEmpty,
+      );
     });
 
     test('模型列表：去掉 embedding 等非对话模型、去 models/ 前缀、排序去重', () {

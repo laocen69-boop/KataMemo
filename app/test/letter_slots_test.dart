@@ -54,7 +54,7 @@ void main() {
       final d = (e.widget as Container).decoration;
       return d is BoxDecoration &&
           d.border is Border &&
-          (d.border as Border).top.color == const Color(0xFFD96A5A);
+          (d.border as Border).top.color == KColors.light.danger;
     }).length;
     expect(red, 1, reason: '只有第 4 格（e ≠ a）是红的');
   });

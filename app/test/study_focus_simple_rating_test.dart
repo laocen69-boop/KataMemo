@@ -121,21 +121,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byKey(const Key('study.newProgressRow')), findsOneWidget);
-    expect(find.text('词库'), findsOneWidget);
+    expect(find.text('知识库'), findsOneWidget);
 
     app.setStudyFocusMode(true);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('study.newProgressRow')), findsNothing);
     expect(find.byKey(const Key('study.exitFocus')), findsOneWidget);
-    expect(find.text('词库'), findsNothing);
+    expect(find.text('知识库'), findsNothing);
 
     await tester.tap(find.byKey(const Key('study.exitFocus')));
     await tester.pumpAndSettle();
 
     expect(app.studyFocusMode, isFalse);
     expect(find.byKey(const Key('study.newProgressRow')), findsOneWidget);
-    expect(find.text('词库'), findsOneWidget);
+    expect(find.text('知识库'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(

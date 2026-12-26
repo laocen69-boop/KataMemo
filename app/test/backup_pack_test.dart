@@ -6,7 +6,7 @@ import 'package:katamemo/backup_pack.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const _schema = [
-  'CREATE TABLE words (id TEXT PRIMARY KEY, word TEXT, user_word INTEGER DEFAULT 0, favorite INTEGER DEFAULT 0, enabled INTEGER DEFAULT 1, zh TEXT)',
+  'CREATE TABLE words (id TEXT PRIMARY KEY, word TEXT, tier TEXT, user_word INTEGER DEFAULT 0, favorite INTEGER DEFAULT 0, enabled INTEGER DEFAULT 1, zh TEXT)',
   'CREATE TABLE srs (card_id TEXT PRIMARY KEY, stability REAL DEFAULT 0, difficulty REAL DEFAULT 5, due INTEGER, last_review INTEGER, reps INTEGER DEFAULT 0, lapses INTEGER DEFAULT 0, state INTEGER DEFAULT 0, step INTEGER DEFAULT 0, first_seen INTEGER)',
   'CREATE TABLE study_log (id INTEGER PRIMARY KEY AUTOINCREMENT, card_id TEXT, rating INTEGER, ts INTEGER)',
   'CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT)',
@@ -154,7 +154,13 @@ void main() {
 
   test('设置键白名单、wordFlags 安全合并与 plan 重激活', () async {
     expect(kPackSettingKeys, containsAll(['theme_mode', 'fsrs_load_balance']));
-    expect(kPackSettingKeys.where((k) => k.startsWith('ai')), isEmpty);
+    const allowedAiFlags = {'ai_learning_memory', 'ai_memory_enabled'};
+    expect(
+      kPackSettingKeys.where(
+        (k) => k.startsWith('ai') && !allowedAiFlags.contains(k),
+      ),
+      isEmpty,
+    );
 
     final a = await _mk('src'), b = await _mk('dst');
 

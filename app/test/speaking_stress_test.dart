@@ -58,7 +58,7 @@ String _mutateSpeak(String text, math.Random rng) {
 void main() {
   group('Speaking Studio Stress Tests (600+ evals)', () {
     test('1. 600+ perturbation evals across all 35 BIPA 1-7 drills', () {
-      expect(kSpeakingDrills.length, 35);
+      expect(kSpeakingDrills.length, 43);
       final rng = math.Random(20261211);
       final sw = Stopwatch()..start();
       var evalCount = 0;

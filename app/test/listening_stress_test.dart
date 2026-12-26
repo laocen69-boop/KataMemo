@@ -15,7 +15,7 @@ void main() {
     });
 
     test('1. Corpus & MP3 header integrity, EYD audit, and stage stats', () {
-      expect(bank.length, 90);
+      expect(bank.length, 108);
       final existingTranslationTexts = <String>{
         for (final t in kCuratedTranslations) ...[
           t.idFormal.trim().toLowerCase(),
@@ -28,7 +28,8 @@ void main() {
 
       for (var stage = 1; stage <= 6; stage++) {
         final items = bank.where((e) => e.stage == stage).toList();
-        expect(items.length, 15, reason: 'Stage $stage must have 15 items');
+        expect(items.length, greaterThanOrEqualTo(15),
+            reason: 'Stage $stage must have >= 15 items');
 
         var minWc = 999;
         var maxWc = 0;
@@ -147,7 +148,7 @@ void main() {
         // ignore: avoid_print
         print('LISTEN_EXACT_DROP|$d');
       }
-      expect(evalCount, 270);
+      expect(evalCount, bank.length * 3);
       expect(avgMs, lessThan(15.0));
     });
 

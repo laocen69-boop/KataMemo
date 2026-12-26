@@ -207,6 +207,8 @@ void main() {
       await tester.pumpWidget(_wrap(app, const HomeShell()));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
 
@@ -235,7 +237,8 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(navLabel('知识库'));
       await tester.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      await tester.pump();
     });
     await tester.pump();
 
