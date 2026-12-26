@@ -87,18 +87,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('exp.backZh')), findsOneWidget);
     expect(find.byKey(const Key('exp.exampleBox')), findsOneWidget);
-    // Unified labels with main app + Easy(blue) smaller, Know/Fuzzy/Forget equal width
-    expect(find.text('早就会了'), findsOneWidget);
+    // Sandbox 3-button mode (no Hard) + mandatory Again hint + Easy(blue) smaller, Know/Forget equal width
+    expect(find.byKey(const Key('exp.againHint')), findsOneWidget);
+    expect(find.textContaining('必按「不认识」'), findsOneWidget);
+    expect(find.text('已掌握'), findsOneWidget);
     expect(find.text('认识'), findsOneWidget);
-    expect(find.text('有印象'), findsOneWidget);
     expect(find.text('不认识'), findsOneWidget);
+    expect(find.byKey(const Key('exp.rate.1')), findsNothing);
+    expect(find.text('有印象'), findsNothing);
+    expect(find.text('勉强'), findsNothing);
     final wEasy = tester.getSize(find.byKey(const Key('exp.rate.3'))).width;
     final wKnow = tester.getSize(find.byKey(const Key('exp.rate.2'))).width;
-    final wFuzzy = tester.getSize(find.byKey(const Key('exp.rate.1'))).width;
     final wForget = tester.getSize(find.byKey(const Key('exp.rate.0'))).width;
     expect(wEasy, lessThan(wKnow));
-    expect((wKnow - wFuzzy).abs(), lessThan(1.0));
-    expect((wFuzzy - wForget).abs(), lessThan(1.0));
+    expect((wKnow - wForget).abs(), lessThan(1.0));
     await tester.tap(find.byKey(const Key('exp.rate.2')));
     await flushDb();
 

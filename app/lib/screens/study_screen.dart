@@ -1516,7 +1516,6 @@ class _RateBarButton extends StatefulWidget {
   final String? hint;
   final bool enabled;
   final bool dim;
-  final bool primary;
   final bool subtle;
   final int flex;
   final VoidCallback onTap;
@@ -1527,7 +1526,6 @@ class _RateBarButton extends StatefulWidget {
     this.hint,
     this.enabled = true,
     this.dim = false,
-    this.primary = false,
     this.subtle = false,
     this.flex = 25,
     required this.onTap,
@@ -1586,12 +1584,8 @@ class _RateBarButtonState extends State<_RateBarButton> {
                   child: Text(widget.label,
                       style: TextStyle(
                           color: ink,
-                          fontSize: widget.primary
-                              ? 15.5
-                              : (widget.subtle ? 13 : 14.5),
-                          fontWeight: widget.primary
-                              ? FontWeight.w800
-                              : FontWeight.w600)),
+                          fontSize: widget.subtle ? 13 : 14.5,
+                          fontWeight: FontWeight.w600)),
                 ),
                 if (widget.hint != null)
                   Text(widget.hint!,

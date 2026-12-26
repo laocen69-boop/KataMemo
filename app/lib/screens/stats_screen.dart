@@ -106,7 +106,7 @@ String statDayLabel(DateTime d) => '${d.month}/${d.day}';
 
 String _trendHint(int mode) => switch (mode) {
       0 => '每个点 = 当天过过的词数：一个词一天只算 1 次，按它「第一次作答」'
-          '时的评分分四条折线（轻松／记得／模糊／困难，见下方图例），浅灰面积是总量',
+          '时的评分分四条折线（轻松／记得／吃力／再记，见下方图例），浅灰面积是总量',
       1 => '每个点 = 这 7 天的「当天过过词数」之和（今天往前滚动取 30 段），'
           '四条折线分别对应四档，浅灰面积是总量',
       _ => '每个点 = 该自然月里各天「过过词数」之和，四条折线分别对应四档，浅灰面积是总量',
@@ -959,7 +959,7 @@ class _StatsScreenState extends State<StatsScreen>
         children: [
           Row(
             children: [
-              const Text('困难率（按复习间隔）', style: kStatTitle),
+              const Text('遗忘率（按复习间隔）', style: kStatTitle),
               const Spacer(),
               Text('共 $_forgetReviews 次复习',
                   style: TextStyle(fontSize: 12, color: context.k.nT2)),
@@ -968,7 +968,7 @@ class _StatsScreenState extends State<StatsScreen>
           const SizedBox(height: 8),
 
           Text(
-            '每根柱子 = 距上次复习的天数落在该档时，复习答「困难」'
+            '每根柱子 = 距上次复习的天数落在该档时，复习答「再记」'
             '的比例。\n'
             '分母是该档的「复习次数」：一个词一天只算一次、'
             '取当天第一次作答，第一次出现的那天算新学不算复习。\n'

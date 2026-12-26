@@ -170,7 +170,7 @@ List<(AiToolKind, AiToolSpec)> get kAiToolSpecs => [
       ),
       (
         AiToolKind.read,
-        AiToolSpec('today_mistakes', '最近几天学习时答「困难/模糊」的词（错词），按出错次数排序。',
+        AiToolSpec('today_mistakes', '最近几天学习时答「再记/吃力」的词（错词），按出错次数排序。',
             _obj({'days': _intDesc('往前看几天，默认 1 = 今天，上限 7')})),
       ),
       (

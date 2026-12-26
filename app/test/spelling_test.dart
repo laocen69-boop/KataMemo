@@ -179,7 +179,7 @@ void main() {
     // 答案面：印尼语单词大字 + 中文释义 + 三档
     expect(find.text('tulis'), findsOneWidget);
     expect(find.textContaining('写；书写'), findsOneWidget);
-    for (final t in ['认识', '有印象', '不认识']) {
+    for (final t in ['认识', '勉强', '不认识']) {
       expect(find.text(t), findsOneWidget, reason: '答案面要有「$t」让用户自己选');
     }
     expect(find.text('先想想这个词怎么拼'), findsNothing, reason: '翻面后提示框收回');

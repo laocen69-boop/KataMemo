@@ -108,10 +108,10 @@ String zh2idFlipAdvice(int elapsedMs, {required bool isNew}) {
   final safeMs = elapsedMs.clamp(0, 300000);
   final tStr = formatRecallDuration(safeMs);
   if (safeMs <= 2200) {
-    return '本次回忆 $tStr · 脱口而出${isNew ? '（早就会了/认识）' : '（流畅记得）'}';
+    return '本次回忆 $tStr · 脱口而出${isNew ? '（已掌握/认识）' : '（轻松/记得）'}';
   }
   if (safeMs <= 5500) {
     return '本次回忆 $tStr · 节奏正常${isNew ? '（认识）' : '（记得）'}';
   }
-  return '本次回忆 $tStr · 若刚想起来可点「${isNew ? '有印象' : '吃力'}」，没想起请点「${isNew ? '不认识' : '再记'}」';
+  return '本次回忆 $tStr · 若自己想起了可点「${isNew ? '勉强' : '吃力'}」，忘了或只眼熟必按「${isNew ? '不认识' : '再记'}」';
 }

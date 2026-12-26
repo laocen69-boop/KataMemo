@@ -115,7 +115,7 @@ Future<void> _showDayStatsSheetBody(BuildContext context, DateTime day) async {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _DayChip(label: '秒答', value: s.easy, color: kRatingEasy),
+                  _DayChip(label: '轻松', value: s.easy, color: kRatingEasy),
                   _DayChip(label: '记得', value: s.know, color: kRatingKnow),
                   _DayChip(label: '吃力', value: s.fuzzy, color: kRatingFuzzy),
                   _DayChip(label: '再记', value: s.forget, color: kRatingForget),

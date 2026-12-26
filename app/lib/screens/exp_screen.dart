@@ -5,8 +5,10 @@
 /// 2. **零干扰卡面**：正面仅显示词头 + 词性 + 发音（测纯净 `flip_ms`）；背面仅显示
 ///    简洁中文释义 + 1 句无同族泄漏例句 + 仅本卡自身词缀说明（彻底隐藏派生词表、
 ///    KBBI、AI 助教、编辑、助记、近义词与额度横幅）；
-/// 3. **四档无歧义锚点**：新学首见与复习态采用清晰中文语义标签，首见点「我已认识」
-///    自动打 `prior_known = 1` 协变量标记；
+/// 3. **三档无歧义锚点（防 Hard 误用）**：实验沙盒砍掉易被误用的「勉强/吃力」档，
+///    仅保留 `Easy / Good / Again`（16:42:42），新学首见「已掌握」自动打
+///    `prior_known = 1` 协变量标记，同时在评分行上方明示「忘了/只眼熟必按 Again」，
+///    保护 RQ2 的二元校准真值；
 /// 4. **Android + Web 双端兼容 · 知情同意 · 双轨可控提交**：
 ///    - 统一走 `platform/io_shim.dart`，同时支持 Android APK 与 Web 浏览器（iOS/macOS/PC）；
 ///    - 一键知情同意 + 本地纯随机分臂（零个人输入、零 PII）；
@@ -26,8 +28,7 @@ import '../audio.dart';
 import '../exp_db.dart';
 import '../exp_scheduler.dart';
 import '../platform/io_shim.dart';
-import '../ratings.dart'
-    show kRatingEasy, kRatingForget, kRatingFuzzy, kRatingKnow;
+import '../ratings.dart' show kRatingEasy, kRatingForget, kRatingKnow;
 import '../theme/k_colors.dart';
 import '../version.dart' show kOpenStudyLayout;
 
@@ -861,8 +862,47 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
             alignment: Alignment.topCenter,
             child: _flipped
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                    child: _buildRatingRow(context, isNew: isNew),
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          key: const Key('exp.againHint'),
+                          margin: const EdgeInsets.only(bottom: 7),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: kRatingForget.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: kRatingForget.withValues(alpha: 0.28),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Text(
+                            isNew
+                                ? '没记住或只是眼熟，请必按「不认识」（本轮会再过一遍）'
+                                : '忘了或没自己想起来，请必按「再记」',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: HSLColor.fromColor(kRatingForget)
+                                  .withLightness(
+                                    Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? 0.80
+                                        : 0.36,
+                                  )
+                                  .toColor(),
+                            ),
+                          ),
+                        ),
+                        _buildRatingRow(context, isNew: isNew),
+                      ],
+                    ),
                   )
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
@@ -1221,16 +1261,16 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         : spans;
   }
 
-  /// 对齐主学习页文案与顺序（左→右：`Easy 3 | Good 2 | Hard 1 | Again 0`）：
-  /// 蓝色（轻松）缩小弱化，其余三档（绿/橙/红）严格等宽等重（`16 : 28 : 28 : 28`），
-  /// 彻底避免两套说法与视觉杂乱。
+  /// 实验沙盒三档评分（左→右：`Easy 3 | Good 2 | Again 0`，比例 `16 : 42 : 42`）：
+  /// 刻意移除易引发熟悉感错觉的 `Hard (1)` 档，保 RQ2 的二元校准真值干净；
+  /// 底层仍运行 100% 满血 FSRS-6（`Fsrs.defaultW`），仅收窄主观输入接口。
   Widget _buildRatingRow(BuildContext context, {required bool isNew}) {
     final labels = isNew
         ? const [
             (
               rating: 3,
-              title: '早就会了',
-              sub: '本来就会',
+              title: '已掌握',
+              sub: '完全熟识',
               color: kRatingEasy,
               flex: 16,
               subtle: true,
@@ -1240,31 +1280,23 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
               title: '认识',
               sub: '正常排期',
               color: kRatingKnow,
-              flex: 28,
-              subtle: false,
-            ),
-            (
-              rating: 1,
-              title: '有印象',
-              sub: '明天巩固',
-              color: kRatingFuzzy,
-              flex: 28,
+              flex: 42,
               subtle: false,
             ),
             (
               rating: 0,
               title: '不认识',
-              sub: '稍后再看',
+              sub: '没记住·重学',
               color: kRatingForget,
-              flex: 28,
+              flex: 42,
               subtle: false,
             ),
           ]
         : const [
             (
               rating: 3,
-              title: '秒答',
-              sub: '拉长间隔',
+              title: '轻松',
+              sub: '秒想起',
               color: kRatingEasy,
               flex: 16,
               subtle: true,
@@ -1272,25 +1304,17 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
             (
               rating: 2,
               title: '记得',
-              sub: '按期复习',
+              sub: '正常想起',
               color: kRatingKnow,
-              flex: 28,
-              subtle: false,
-            ),
-            (
-              rating: 1,
-              title: '吃力',
-              sub: '缩短间隔',
-              color: kRatingFuzzy,
-              flex: 28,
+              flex: 42,
               subtle: false,
             ),
             (
               rating: 0,
               title: '再记',
-              sub: '稍后重学',
+              sub: '没想起·重学',
               color: kRatingForget,
-              flex: 28,
+              flex: 42,
               subtle: false,
             ),
           ];

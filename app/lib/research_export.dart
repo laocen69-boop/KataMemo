@@ -900,10 +900,10 @@ class ResearchExporter {
       },
       'dataDictionary': {
         'ratingScale': {
-          '0': 'again (困难 / 忘记)',
-          '1': 'hard (模糊)',
-          '2': 'good (记得)',
-          '3': 'easy (轻松)',
+          '0': 'again (再记 / 不认识)',
+          '1': 'hard (吃力 / 勉强)',
+          '2': 'good (记得 / 认识)',
+          '3': 'easy (轻松 / 已掌握)',
         },
         'ankiRatingScale': 'rating + 1 (1..4, directly compatible with fsrs-optimizer)',
         'firstOfDayReviewRecallRate':

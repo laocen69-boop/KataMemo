@@ -177,7 +177,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
             setState(() {
               _loading = false;
               _session = TypingSession(const []);
-              _emptyHint = '近 7 天暂无错词记录（评分困难/模糊），继续保持！';
+              _emptyHint = '近 7 天暂无错词记录（评分再记/吃力），继续保持！';
             });
             return;
           }

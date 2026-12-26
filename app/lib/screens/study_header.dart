@@ -790,7 +790,7 @@ extension _StudyHeader on _StudyScreenState {
         child: Row(
           children: [
             _RateBarButton(
-              label: isNew ? '早就会了' : '秒答',
+              label: isNew ? '已掌握' : '轻松',
               color: kRatingEasy,
               flex: 16,
               subtle: true,
@@ -817,7 +817,7 @@ extension _StudyHeader on _StudyScreenState {
               onTap: () => _rateWithFlash(Fsrs.ratingKnow, 1),
             ),
             _RateBarButton(
-              label: isNew ? '有印象' : '吃力',
+              label: isNew ? '勉强' : '吃力',
               color: kRatingFuzzy,
               flex: 28,
               enabled: !_busy,
@@ -871,12 +871,18 @@ extension _StudyHeader on _StudyScreenState {
 
   Widget _controls(AppState app, WordCard card,
       {required bool isNew, required bool spelling}) {
-    // 「秒答/早就会了」的禁用条件：卡正在学习/重学阶段时不可点。
+    // 「轻松/已掌握」的禁用条件：卡正在学习/重学阶段时不可点。
     final easyDisabled = _curSrs != null &&
         (_curSrs!.state == FsrsState.learning ||
             _curSrs!.state == FsrsState.relearning);
     final showZh2IdAdvice =
         _flipped && app.studyMode == 'zh2id' && !spelling && _frozenRecallMs != null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final againHintText = app.simpleRating
+        ? (isNew ? '没记住或只是眼熟，请必按「不认识」' : '忘了或没想起，请必按「再记」')
+        : (isNew
+            ? '没记住或只眼熟，请必按「不认识」；勉强推对才按「勉强」'
+            : '忘了或没想起，请必按「再记」；想起了但慢才按「吃力」');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -886,11 +892,11 @@ extension _StudyHeader on _StudyScreenState {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: (!_flipped && !_busy) ? _flip : null,
-            child: SizedBox(height: _flipped ? 8 : 34, width: double.infinity),
+            child: SizedBox(height: _flipped ? 6 : 34, width: double.infinity),
           ),
         if (showZh2IdAdvice)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
             child: Container(
               key: const Key('study.zh2idAdvice'),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -905,6 +911,33 @@ extension _StudyHeader on _StudyScreenState {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   color: context.k.deep,
+                ),
+              ),
+            ),
+          )
+        else if (_flipped)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+            child: Container(
+              key: const Key('study.againHint'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: kRatingForget.withValues(alpha: dark ? 0.14 : 0.09),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: kRatingForget.withValues(alpha: 0.25),
+                  width: 0.7,
+                ),
+              ),
+              child: Text(
+                againHintText,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: HSLColor.fromColor(kRatingForget)
+                      .withLightness(dark ? 0.80 : 0.36)
+                      .toColor(),
                 ),
               ),
             ),
@@ -960,7 +993,7 @@ extension _StudyHeader on _StudyScreenState {
                   child: Row(
                     children: [
                       _RateButton(
-                        label: isNew ? '早就会了' : '秒答',
+                        label: isNew ? '已掌握' : '轻松',
                         color: kRatingEasy,
                         icon: Icons.bolt,
                         flex: 16,
@@ -991,7 +1024,7 @@ extension _StudyHeader on _StudyScreenState {
                       ),
                       const SizedBox(width: 7),
                       _RateButton(
-                        label: isNew ? '有印象' : '吃力',
+                        label: isNew ? '勉强' : '吃力',
                         color: kRatingFuzzy,
                         icon: Icons.schedule_rounded,
                         flex: 28,

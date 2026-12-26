@@ -116,7 +116,7 @@ class ExpCardState {
   final int? buriedUntilDay; // Anki V3 sched-buried：临时埋葬截止逻辑日（次日 04:00 自动解埋）
   final int buriedCount; // 当前连续被同根埋葬次数（复习后清零）
   final int totalBuriedCount; // 全期累计被埋葬次数（供论文汇报代价）
-  final bool priorKnown; // 首见即点 Easy（「我已认识」）标记
+  final bool priorKnown; // 首见即点 Easy（「已掌握」）标记
 
   const ExpCardState({
     required this.cardId,

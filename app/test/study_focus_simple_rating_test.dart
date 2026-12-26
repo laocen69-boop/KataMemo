@@ -86,10 +86,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('study.simpleRateRow')), findsOneWidget);
+    expect(find.byKey(const Key('study.againHint')), findsOneWidget);
+    expect(find.textContaining('必按「不认识」'), findsOneWidget);
     expect(find.text('认识'), findsOneWidget);
     expect(find.text('不认识'), findsOneWidget);
-    expect(find.text('早就会了'), findsNothing);
-    expect(find.text('有印象'), findsNothing);
+    expect(find.text('已掌握'), findsNothing);
+    expect(find.text('勉强'), findsNothing);
 
     await tester.runAsync(() async {
       await tester.tap(find.text('认识'));

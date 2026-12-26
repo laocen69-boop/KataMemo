@@ -21,25 +21,25 @@ import 'package:flutter/material.dart';
 /// 记得 / 认识（新学卡上写「认识」，复习卡上写「记得」，FSRS Good 主干档）
 const Color kRatingKnow = Color(0xFF22A06B);
 
-/// 吃力 / 有印象（FSRS Hard 低配通过档）
+/// 吃力 / 勉强（FSRS Hard 低配通过档）
 const Color kRatingFuzzy = Color(0xFFE8920C);
 
 /// 再记 / 不认识（FSRS Again 重学档；柔化暖珊瑚红，降低惩罚压迫感）
 const Color kRatingForget = Color(0xFFD65A47);
 
-/// 秒答 / 早就会了（FSRS Easy 跳级档，视觉弱化引导少点）
+/// 轻松 / 已掌握（FSRS Easy 跳级档，视觉弱化引导少点）
 const Color kRatingEasy = Color(0xFF2F7FD8);
 
 /// 图例顺序：统计页趋势图**从左到右**就是这个顺序，与学习页评分按钮
-/// （秒答 / 记得 / 吃力 / 再记）一致，用户不用重新认一遍配色。
+/// （轻松 / 记得 / 吃力 / 再记）一致，用户不用重新认一遍配色。
 const List<({String label, Color color})> kRatingLegend = [
-  (label: '秒答', color: kRatingEasy),
+  (label: '轻松', color: kRatingEasy),
   (label: '记得', color: kRatingKnow),
   (label: '吃力', color: kRatingFuzzy),
   (label: '再记', color: kRatingForget),
 ];
 
-/// 评级（0 再记 / 1 吃力 / 2 记得 / 3 秒答）→ 颜色。
+/// 评级（0 再记 / 1 吃力 / 2 记得 / 3 轻松）→ 颜色。
 ///
 /// 学习页的评分按钮、统计页趋势图、卡片页的**记忆历史**小格子都走这一个出口。
 Color ratingColor(int r) => r >= 3
@@ -48,4 +48,4 @@ Color ratingColor(int r) => r >= 3
 
 /// 评级 → **记忆历史**格子上的标签。
 String ratingName(int r) =>
-    r >= 3 ? '秒答' : (r >= 2 ? '记得' : (r == 1 ? '吃力' : '再记'));
+    r >= 3 ? '轻松' : (r >= 2 ? '记得' : (r == 1 ? '吃力' : '再记'));

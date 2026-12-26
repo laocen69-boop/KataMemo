@@ -181,7 +181,7 @@ class _ForgetCurveChart extends StatelessWidget {
                     final b = shown[i];
                     final pct = (b.forgets / b.reviews * 100).round();
                     return BarTooltipItem(
-                      '间隔 ${b.label} 天\n困难率 $pct%\n'
+                      '间隔 ${b.label} 天\n遗忘率 $pct%\n'
                       '${b.reviews} 次复习 / ${b.words} 个词',
                       const TextStyle(color: Colors.white, fontSize: 12),
                     );
@@ -491,7 +491,7 @@ class _TrendChart extends StatelessWidget {
                           LineTooltipItem(
                             '${b.label}\n$unit ${b.total} 个词\n'
                             '轻松 ${b.easy} ｜ 记得 ${b.know} ｜ '
-                            '模糊 ${b.fuzzy} ｜ 困难 ${b.forget}',
+                            '吃力 ${b.fuzzy} ｜ 再记 ${b.forget}',
                             const TextStyle(color: Colors.white, fontSize: 12),
                           ),
                           null,

@@ -166,7 +166,8 @@ void main() {
       expect(zh2idFlipAdvice(1500, isNew: false), contains('脱口而出'));
       expect(zh2idFlipAdvice(3500, isNew: false), contains('节奏正常'));
       expect(zh2idFlipAdvice(7200, isNew: false), contains('吃力'));
-      expect(zh2idFlipAdvice(7200, isNew: true), contains('有印象'));
+      expect(zh2idFlipAdvice(7200, isNew: true), contains('勉强'));
+      expect(zh2idFlipAdvice(7200, isNew: true), contains('必按「不认识」'));
     });
 
     testWidgets('StudyScreen zh2id mode renders objective timer badge, spelling feedback, and flip advice',
@@ -250,9 +251,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.byKey(const Key('study.zh2idAdvice')), findsOneWidget);
-      expect(find.text('早就会了'), findsOneWidget);
+      expect(find.text('已掌握'), findsOneWidget);
       expect(find.text('认识'), findsOneWidget);
-      expect(find.text('有印象'), findsOneWidget);
+      expect(find.text('勉强'), findsOneWidget);
       expect(find.text('不认识'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());

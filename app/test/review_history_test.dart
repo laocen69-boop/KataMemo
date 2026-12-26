@@ -43,7 +43,7 @@ void main() {
     ];
     expect(
       formatReviewHistoryLine(days: gapDays, logs: 5, now: now),
-      '已学 5 次 · 上次 3 天前（秒答）',
+      '已学 5 次 · 上次 3 天前（轻松）',
     );
   });
 

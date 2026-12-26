@@ -340,7 +340,7 @@ Future<void> _showQuotaHelp(
 
                       Text(
                           '顶栏那个「今日 ${plan.finished}」只数今天「彻底过了」的张数：'
-                          '碰过但还欠一遍的（点了困难/模糊）占卡量、不算进度。',
+                          '碰过但还欠一遍的（点了再记/不认识）占卡量、不算进度。',
                           style: grey),
                     ],
                     if (due > v - done) ...[

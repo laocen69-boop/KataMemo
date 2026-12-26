@@ -433,12 +433,12 @@ void main() {
       }
       // 横轴日期标签 `M/D`（30 天档）
       expect(find.textContaining(RegExp(r'^\d{1,2}/\d{1,2}$')), findsWidgets);
-      // 图例：四档各一个数（与 ratings.dart kRatingLegend 一致：秒答 / 记得 / 吃力 / 再记）
-      expect(find.textContaining(RegExp(r'^秒答 \d+$')), findsOneWidget);
+      // 图例：四档各一个数（与 ratings.dart kRatingLegend 一致：轻松 / 记得 / 吃力 / 再记）
+      expect(find.textContaining(RegExp(r'^轻松 \d+$')), findsOneWidget);
       expect(find.textContaining(RegExp(r'^记得 \d+$')), findsOneWidget);
       expect(find.textContaining(RegExp(r'^吃力 \d+$')), findsOneWidget);
       expect(find.textContaining(RegExp(r'^再记 \d+$')), findsOneWidget);
-      expect(find.text('秒答 0'), findsOneWidget);
+      expect(find.text('轻松 0'), findsOneWidget);
       expect(find.text('记得 3'), findsOneWidget);
       expect(find.text('吃力 1'), findsOneWidget);
       expect(find.text('再记 0'), findsOneWidget);
@@ -452,9 +452,9 @@ void main() {
       expect(find.text('每个点 = 该自然月里各天「过过词数」之和，四条折线分别对应四档，浅灰面积是总量'),
           findsOneWidget);
 
-      // ④ 模型：困难率（原折叠区另一张卡）
+      // ④ 模型：遗忘率（原折叠区另一张卡）
       await tapTab(tester, '模型');
-      expect(find.text('困难率（按复习间隔）'), findsOneWidget,
+      expect(find.text('遗忘率（按复习间隔）'), findsOneWidget,
           reason: '旧版叫「困难率分布」（幸存者偏差口径），已换掉');
       expect(find.text('困难率分布'), findsNothing);
     });

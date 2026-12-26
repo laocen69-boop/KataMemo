@@ -166,7 +166,7 @@ void main() {
     expect(find.text('记得'), findsOneWidget);
     expect(find.text('吃力'), findsOneWidget);
     expect(find.text('再记'), findsOneWidget);
-    expect(find.text('秒答'), findsOneWidget, reason: '第四档「秒答」要显示出来');
+    expect(find.text('轻松'), findsOneWidget, reason: '第四档「轻松」要显示出来');
     // ⚠️ 这里**不关库**：`_load()` 里可能还有在飞的查询，关早了会在测试结束后
     // 抛 `database_closed`（实测踩过）。内存库随进程消失，下个用例开头有
     // `deleteDatabase` 兜着。

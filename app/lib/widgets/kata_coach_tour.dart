@@ -162,7 +162,7 @@ final List<CoachTourDef> kCoachTours = [
         anchorId: 'study.ratings',
         titleBuilder: (_) => '如实评分 · FSRS-6 智能排期',
         descriptionBuilder: (_) =>
-            '根据回忆难易从左到右选择「轻松 / 记得 / 模糊 / 困难」，算法会自动计算最佳复习间隔；右滑可撤销上一张。',
+            '根据回忆难易从左到右选择「轻松 / 记得 / 吃力 / 再记」（新词为「已掌握 / 认识 / 勉强 / 不认识」）；忘了或只眼熟请必按「再记 / 不认识」。右滑可撤销上一张。',
       ),
     ],
   ),
