@@ -19,7 +19,7 @@ import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -130,13 +130,21 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _init() async {
+    final sw = Stopwatch()..start();
     try {
       final corpus = widget.debugCorpus ?? await ExpCorpus.loadFromAssets();
+      final tCorpus = sw.elapsedMilliseconds;
       final db = widget.debugExpDb ?? await ExpDb.open();
+      final tDb = sw.elapsedMilliseconds;
       _ownsDb = widget.debugExpDb == null;
       _corpus = corpus;
       _expDb = db;
       await _refreshDashboard();
+      final tDash = sw.elapsedMilliseconds;
+      debugPrint(
+        '[ExpScreen] init corpus=${tCorpus}ms open=${tDb - tCorpus}ms '
+        'dash=${tDash - tDb}ms total=${tDash}ms',
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -104,9 +104,15 @@ class ExpCorpus {
 
   int get totalCards => cardsById.length;
 
+  static ExpCorpus? _cachedCorpus;
+
   static Future<ExpCorpus> loadFromAssets() async {
+    final cached = _cachedCorpus;
+    if (cached != null) return cached;
     final raw = await rootBundle.loadString(kExpCorpusAssetPath, cache: false);
-    return ExpCorpus.fromJsonString(raw);
+    final parsed = ExpCorpus.fromJsonString(raw);
+    _cachedCorpus = parsed;
+    return parsed;
   }
 
   factory ExpCorpus.fromJsonString(String raw) {

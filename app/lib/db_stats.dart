@@ -279,15 +279,15 @@ extension AppDbStats on AppDb {
 
   Future<int> totalStudySeconds({int gapCapMs = 60000}) async {
     final d = await db;
-    final r = await d.rawQuery('''
-      SELECT SUM(gap) AS s FROM (
-        SELECT (l2.ts - l1.ts) AS gap
-        FROM study_log l1
-        JOIN study_log l2 ON l2.id = (SELECT MIN(id) FROM study_log WHERE id > l1.id)
-      )
-      WHERE gap > 0 AND gap <= ?
-    ''', [gapCapMs]);
-    final ms = Sqflite.firstIntValue(r) ?? 0;
+    final rows = await d.rawQuery('SELECT ts FROM study_log ORDER BY id ASC');
+    var ms = 0;
+    for (var i = 1; i < rows.length; i++) {
+      final prev = (rows[i - 1]['ts'] as num?)?.toInt();
+      final cur = (rows[i]['ts'] as num?)?.toInt();
+      if (prev == null || cur == null) continue;
+      final gap = cur - prev;
+      if (gap > 0 && gap <= gapCapMs) ms += gap;
+    }
     return (ms / 1000).round();
   }
 
@@ -295,17 +295,25 @@ extension AppDbStats on AppDb {
       {int days = 90, int gapCapMs = 60000}) async {
     final d = await db;
     final from = AppDb.dayStartMs(DateTime.now().subtract(Duration(days: days)));
-    final rows = await d.rawQuery('''
-      SELECT strftime('%Y-%m-%d', (l1.ts / 1000) - 14400, 'unixepoch', 'localtime') AS d,
-             SUM(l2.ts - l1.ts) AS ms
-      FROM study_log l1
-      JOIN study_log l2 ON l2.id = (SELECT MIN(id) FROM study_log WHERE id > l1.id)
-      WHERE l1.ts >= ? AND (l2.ts - l1.ts) > 0 AND (l2.ts - l1.ts) <= ?
-      GROUP BY d
-    ''', [from, gapCapMs]);
+    final rows = await d.rawQuery(
+      'SELECT ts FROM study_log WHERE ts >= ? ORDER BY id ASC',
+      [from],
+    );
+    final byDay = <String, int>{};
+    for (var i = 1; i < rows.length; i++) {
+      final prev = (rows[i - 1]['ts'] as num?)?.toInt();
+      final cur = (rows[i]['ts'] as num?)?.toInt();
+      if (prev == null || cur == null) continue;
+      final gap = cur - prev;
+      if (gap > 0 && gap <= gapCapMs) {
+        final dt = DateTime.fromMillisecondsSinceEpoch(prev - 14400000);
+        final key =
+            '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+        byDay[key] = (byDay[key] ?? 0) + gap;
+      }
+    }
     return {
-      for (final r in rows)
-        (r['d'] as String): (((r['ms'] as int?) ?? 0) / 1000).round(),
+      for (final e in byDay.entries) e.key: (e.value / 1000).round(),
     };
   }
 
