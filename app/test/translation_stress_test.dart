@@ -4,7 +4,7 @@ import 'package:katamemo/translation_studio.dart';
 void main() {
   group('Translation Studio Stress Tests', () {
     test('1. 480-eval latency benchmark (< 15 ms/eval) & exact-match floor', () {
-      expect(kCuratedTranslations.length, 240);
+      expect(kCuratedTranslations.length, 252);
       final sw = Stopwatch()..start();
       var evalCount = 0;
 
@@ -59,7 +59,7 @@ void main() {
         // ignore: avoid_print
         print('STRESS_EXACT_DROP|$d');
       }
-      expect(evalCount, 480);
+      expect(evalCount, 504);
       expect(avgMs, lessThan(15.0));
       expect(exactDrops, isEmpty);
     });

@@ -501,7 +501,7 @@ class _WritingLabScreenState extends State<WritingLabScreen> {
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('应用文写作与评估工坊'),
+        title: const StudioAppBarTitle('应用文写作与评估工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (_tab == 0)

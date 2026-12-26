@@ -141,9 +141,12 @@ List<ListeningItem> parseListeningBankJson(String raw) {
 String buildClozeSentence(ListeningItem item) {
   final word = item.clozeWord.trim();
   if (word.isEmpty) return item.idText;
-  final re = RegExp('\\b${RegExp.escape(word)}\\b', caseSensitive: false);
+  final re = RegExp(
+    '(?<![A-Za-z\\u00C0-\\u024F])${RegExp.escape(word)}(?![A-Za-z\\u00C0-\\u024F])',
+    caseSensitive: false,
+  );
   if (re.hasMatch(item.idText)) {
-    return item.idText.replaceFirst(re, '_____');
+    return item.idText.replaceAll(re, '_____');
   }
   return item.idText;
 }

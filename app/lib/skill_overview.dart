@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'db.dart';
 import 'listening_studio.dart';
+import 'reader_articles.dart' show kBuiltInArticles;
 import 'speaking_studio.dart';
 import 'translation_studio.dart';
 import 'writing_studio.dart';
@@ -128,7 +129,7 @@ class SkillOverview {
           kind: SkillKind.reading,
           label: '阅读',
           mastered: articlesRead,
-          total: 14,
+          total: kBuiltInArticles.length,
           wrong: 0,
           due: 0,
         ),

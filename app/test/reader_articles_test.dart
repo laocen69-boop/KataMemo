@@ -3,8 +3,8 @@ import 'package:katamemo/ai_chat.dart';
 import 'package:katamemo/reader_articles.dart';
 
 void main() {
-  test('内置精读库共 28 篇，14 篇印尼神话寓言置顶且文化资料齐全', () {
-    expect(kBuiltInArticles.length, 28);
+  test('内置精读库共 32 篇，14 篇印尼神话寓言置顶且文化资料齐全', () {
+    expect(kBuiltInArticles.length, 32);
 
     final folklore = kBuiltInArticles
         .where((a) => a.category == ArticleCategory.folklore)
@@ -16,7 +16,7 @@ void main() {
 
     expect(folklore.length, 14);
     expect(chapters.length, 6);
-    expect(daily.length, 14);
+    expect(daily.length, 18);
     expect(kBuiltInArticles.first.category, ArticleCategory.folklore);
     expect(kBuiltInArticles.first.isMultiChapter, isTrue);
 

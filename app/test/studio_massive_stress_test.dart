@@ -183,7 +183,7 @@ void main() {
     });
 
     test('2. Translation Studio 2,400+ perturbation stress', () {
-      expect(kCuratedTranslations.length, 240);
+      expect(kCuratedTranslations.length, 252);
       final rng = math.Random(20261212);
       final sw = Stopwatch()..start();
       var evalCount = 0;

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../audio.dart';
+import '../cloze.dart' show maskTargetWordInGloss;
 import '../learner_memory.dart';
 import '../models.dart';
 import '../ratings.dart';
@@ -18,12 +19,23 @@ import '../widgets/k_polish.dart';
 import '../widgets/speak_button.dart';
 import '../widgets/studio_shell.dart';
 
-enum TypingSource { t1, t2, due, leeches, mistakes, favorites }
+enum TypingSource {
+  t1,
+  t2,
+  formal,
+  workplace,
+  due,
+  leeches,
+  mistakes,
+  favorites,
+}
 
 extension _TypingSourceLabel on TypingSource {
   String get label => switch (this) {
         TypingSource.t1 => '核心 T1',
         TypingSource.t2 => '高频 T2',
+        TypingSource.formal => '正式书面',
+        TypingSource.workplace => '赴印职场',
         TypingSource.due => '待复习',
         TypingSource.leeches => '顽固词',
         TypingSource.mistakes => '近期错词',
@@ -50,7 +62,8 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
   TypingSource _source = TypingSource.t1;
   TypingSession? _session;
   bool _loading = true;
-  bool _blindMode = false;
+  bool _blindMode = true;
+  int _hintedUpTo = -1;
   bool _autoPlay = true;
   bool _wrongFlash = false;
   bool _peekedZh = false;
@@ -114,6 +127,32 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
           cards = await db.wordsByFilter({'tier': ['t1']}, limit: 80);
         case TypingSource.t2:
           cards = await db.wordsByFilter({'tier': ['t2']}, limit: 80);
+        case TypingSource.formal:
+          cards = await db.wordsByFilter(
+            {'topicsAny': ['正式书面']},
+            limit: 80,
+          );
+          if (cards.isEmpty) {
+            cards = await db.wordsByFilter({'tier': ['t4']}, limit: 80);
+            fallbackNote = '当前词库未加载「正式书面」专题，已自动切换为高频 T4';
+          }
+        case TypingSource.workplace:
+          cards = await db.wordsByFilter(
+            {
+              'topicsAny': [
+                '赴印求职面试',
+                '印尼办公管理',
+                '印企合规财税',
+                '工厂矿业K3',
+                '印尼跨境电商',
+              ],
+            },
+            limit: 80,
+          );
+          if (cards.isEmpty) {
+            cards = await db.wordsByFilter({'tier': ['t3']}, limit: 80);
+            fallbackNote = '当前词库未加载「赴印职场」专题，已自动切换为常用 T3';
+          }
         case TypingSource.due:
           cards = await db.dueCards(limit: 80);
           if (cards.isEmpty) {
@@ -195,6 +234,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       _session = TypingSession(picked);
       _wrongFlash = false;
       _peekedZh = false;
+      _hintedUpTo = -1;
       _justCompleted = false;
       _memorySyncedForSession = false;
       _weakPlanned = false;
@@ -277,6 +317,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       session.nextWord();
       _wrongFlash = false;
       _peekedZh = false;
+      _hintedUpTo = -1;
       _justCompleted = false;
     });
     if (session.finished) {
@@ -349,6 +390,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
       session.skipWord();
       _wrongFlash = false;
       _peekedZh = false;
+      _hintedUpTo = -1;
       _justCompleted = false;
     });
     if (session.finished) {
@@ -361,11 +403,30 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     }
   }
 
+  void _revealOneLetter() {
+    final session = _session;
+    if (session == null || session.finished || _justCompleted) return;
+    final target = session.targetWord;
+    if (session.cursor >= target.length) return;
+    setState(() {
+      final nextIdx = math.max(session.cursor, _hintedUpTo + 1);
+      if (nextIdx < target.length) {
+        _hintedUpTo = nextIdx;
+      }
+      session.combo = 0;
+      final cur = session.current;
+      if (cur != null && !session.weakCards.any((w) => w.id == cur.id)) {
+        session.weakCards.add(cur);
+      }
+    });
+    _refocusInput();
+  }
+
   Future<void> _showSourceSheet(KColors k) async {
     await showStudioBottomSheet<void>(
       context: context,
       title: '选择盲打词源',
-      subtitle: '支持分级核心词、待复习词、顽固词与近期错词',
+      subtitle: '支持分级核心词、真实语料专题（正式书面/赴印职场）、待复习与错词',
       builder: (ctx) => Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -400,7 +461,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('Qwerty 听音盲打'),
+        title: const StudioAppBarTitle('Qwerty 听音盲打'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           IconButton(
@@ -586,9 +647,17 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                     duration: const Duration(milliseconds: 160),
                     child: (_justCompleted || _peekedZh)
                         ? Text(
-                            (card.zh ?? '').trim().isEmpty
-                                ? '（无中文释义）'
-                                : card.zh!.trim(),
+                            () {
+                              final raw = (card.zhClean ?? card.zh ?? '').trim();
+                              if (raw.isEmpty) return '（无中文释义）';
+                              return _justCompleted
+                                  ? raw
+                                  : maskTargetWordInGloss(
+                                      raw,
+                                      cardId: card.id,
+                                      cardWord: card.word,
+                                    );
+                            }(),
                             key: ValueKey('zh-${card.id}-shown'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -629,6 +698,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                           _CharSlot(
                             char: target[i],
                             typed: i < session.cursor,
+                            hinted: i <= _hintedUpTo,
                             isCursor: i == session.cursor,
                             wrongFlash: _wrongFlash && i == session.cursor,
                             blindMode: _blindMode,
@@ -698,7 +768,16 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                         ),
                         label: Text(_peekedZh ? '隐藏释义' : '看释义'),
                       ),
+                      if (_blindMode)
+                        TextButton.icon(
+                          key: const ValueKey('typing-hint-letter'),
+                          onPressed: _revealOneLetter,
+                          icon: const Icon(Icons.lightbulb_outline_rounded,
+                              size: 17),
+                          label: const Text('提示1字母'),
+                        ),
                       TextButton.icon(
+                        key: const ValueKey('typing-toggle-blind'),
                         onPressed: () {
                           setState(() => _blindMode = !_blindMode);
                           _refocusInput();
@@ -709,7 +788,7 @@ class _TypingStudioScreenState extends State<TypingStudioScreen>
                               : Icons.visibility_off_outlined,
                           size: 17,
                         ),
-                        label: Text(_blindMode ? '显示提示' : '盲听遮罩'),
+                        label: Text(_blindMode ? '显示字母' : '盲听遮罩'),
                       ),
                       TextButton.icon(
                         key: const ValueKey('typing-skip'),
@@ -985,6 +1064,7 @@ class _HudStat extends StatelessWidget {
 class _CharSlot extends StatelessWidget {
   final String char;
   final bool typed;
+  final bool hinted;
   final bool isCursor;
   final bool wrongFlash;
   final bool blindMode;
@@ -992,6 +1072,7 @@ class _CharSlot extends StatelessWidget {
   const _CharSlot({
     required this.char,
     required this.typed,
+    this.hinted = false,
     required this.isCursor,
     required this.wrongFlash,
     required this.blindMode,
@@ -1003,7 +1084,7 @@ class _CharSlot extends StatelessWidget {
     final isSpace = char == ' ';
     final display = isSpace
         ? '␣'
-        : (typed ? char : (blindMode ? '•' : char));
+        : (typed || hinted ? char : (blindMode ? '•' : char));
 
     final Color bg;
     final Color border;

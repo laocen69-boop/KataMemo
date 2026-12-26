@@ -541,7 +541,7 @@ class _SentenceLabScreenState extends State<SentenceLabScreen> {
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('造句与翻译工坊'),
+        title: const StudioAppBarTitle('造句与翻译工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (trStats != null)

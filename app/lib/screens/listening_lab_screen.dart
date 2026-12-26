@@ -473,7 +473,7 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('分级听力与听写工坊'),
+        title: const StudioAppBarTitle('分级听力与听写工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (_tab == 0 && _bank.isNotEmpty)
@@ -1069,6 +1069,8 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
       onChanged: (i) {
         setState(() {
           _mode = ListeningMode.values[i];
+          // 切到新练习模式时收起原文，防止选完「盲听选义」后切到听写直接泄题
+          _showTranscript = false;
           if (_mode == ListeningMode.comprehension) {
             _selectedOption = null;
           } else if (_mode == ListeningMode.cloze) {
@@ -1163,6 +1165,46 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
     );
   }
 
+  Future<void> _planListeningWords(List<String> rawWords) async {
+    final app = context.read<AppState>();
+    final ids = <String>{};
+    for (final raw in rawWords) {
+      final clean = raw
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'^[^a-z\u00C0-\u024F]+|[^a-z\u00C0-\u024F]+$'), '');
+      if (clean.length < 2) continue;
+      final hit = await app.db.getWord(clean);
+      if (hit != null) ids.add(hit.id);
+    }
+    if (ids.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('未在词库中匹配到可加入的词条，可点下方原文查词')),
+      );
+      return;
+    }
+    final existing = await app.db.plannedIds(ids.toList());
+    final toAdd = [
+      for (final id in ids)
+        if (!existing.contains(id)) id,
+    ];
+    if (toAdd.isNotEmpty) {
+      await app.db.planWord(toAdd);
+      app.bumpPlan();
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          toAdd.isNotEmpty
+              ? '已将 ${toAdd.length} 个听写词加入记忆计划'
+              : '这 ${ids.length} 个词已在记忆计划中',
+        ),
+      ),
+    );
+  }
+
   Widget _buildClozeCard(KColors k, ListeningItem item) {
     final masked = buildClozeSentence(item);
     return Container(
@@ -1235,6 +1277,19 @@ class _ListeningLabScreenState extends State<ListeningLabScreen> {
                 ),
               ),
             ),
+            if (!_clozeResult!.correct) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('ls-plan-cloze-word'),
+                  onPressed: () =>
+                      _planListeningWords([_clozeResult!.expected]),
+                  icon: const Icon(Icons.playlist_add_rounded, size: 17),
+                  label: Text('将「${_clozeResult!.expected}」加入记忆计划'),
+                ),
+              ),
+            ],
             if (_clozeResult!.eydIssues.isNotEmpty) ...[
               const SizedBox(height: 8),
               _eydBox(k, _clozeResult!.eydIssues),

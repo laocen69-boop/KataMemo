@@ -16,8 +16,8 @@ void main() {
   });
 
   group('Speaking Studio Corpus & Engine', () {
-    test('1. 35 drills (5 per BIPA 1-7) with valid keyPhrases', () {
-      expect(kSpeakingDrills.length, 35);
+    test('1. 43 drills (BIPA 1-3: 5 each; BIPA 4-7: 7 each) with valid keyPhrases', () {
+      expect(kSpeakingDrills.length, 43);
       final stageCounts = <int, int>{};
       final ids = <String>{};
 
@@ -31,7 +31,8 @@ void main() {
       }
 
       for (var s = 1; s <= 7; s++) {
-        expect(stageCounts[s], 5, reason: 'Stage $s must have 5 drills');
+        final expected = s <= 3 ? 5 : 7;
+        expect(stageCounts[s], expected, reason: 'Stage $s must have $expected drills');
       }
     });
 

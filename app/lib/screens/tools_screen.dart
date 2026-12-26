@@ -7,13 +7,19 @@ import 'package:provider/provider.dart';
 
 import '../ai_roleplay.dart' show aiRoleplayContext;
 import '../app_state.dart';
+import '../reader_articles.dart' show kBuiltInArticles;
 import '../skill_overview.dart';
+import '../speaking_studio.dart'
+    show kPragmaticSpeakingDrills, kSpeakingDrills;
 import '../theme/k_colors.dart';
+import '../translation_studio.dart' show kCuratedTranslations;
 import '../version.dart' show kAiChat;
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/ai_roleplay_sheet.dart' show showAiRoleplaySheet;
 import '../widgets/k_polish.dart';
 import '../widgets/kata_coach_tour.dart';
+import '../widgets/studio_shell.dart' show StudioBetaTag;
+import '../writing_studio.dart' show kWritingTasks;
 import 'ai_settings_screen.dart' show openAiSettings;
 import 'listening_lab_screen.dart';
 import 'micro_story_screen.dart';
@@ -179,7 +185,8 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-listening-lab'),
                         icon: Icons.volume_up_outlined,
                         title: '听力精听',
-                        subtitle: 'BIPA 1–6 · 108 题',
+                        subtitle:
+                            'BIPA 1–6 · ${_skills?.of(SkillKind.listening).total ?? 108} 题',
                         badge: _skillBadge(SkillKind.listening),
                         badgeAlert:
                             (_skills?.of(SkillKind.listening).due ?? 0) > 0,
@@ -192,7 +199,8 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-speaking-lab'),
                         icon: Icons.forum_outlined,
                         title: '口语陪练',
-                        subtitle: 'BIPA 1–7 · 35 句',
+                        subtitle:
+                            'BIPA 1–7 · ${kSpeakingDrills.length + kPragmaticSpeakingDrills.length} 句',
                         badge: _skillBadge(SkillKind.speaking),
                         badgeAlert:
                             (_skills?.of(SkillKind.speaking).due ?? 0) > 0,
@@ -209,7 +217,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-reader'),
                         icon: Icons.auto_stories_outlined,
                         title: '生词精读',
-                        subtitle: '分级阅读 · 点词加词',
+                        subtitle: '分级+真语料 · ${kBuiltInArticles.length} 篇',
                         badge: _skillBadge(SkillKind.reading),
                         onTap: () => _push(const TextReaderScreen()),
                       ),
@@ -220,7 +228,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-writing-lab'),
                         icon: Icons.edit_note_outlined,
                         title: '应用文写作',
-                        subtitle: 'BIPA 1–7 · 28 题',
+                        subtitle: 'BIPA 1–7 · ${kWritingTasks.length} 题',
                         badge: _skillBadge(SkillKind.writing),
                         badgeAlert:
                             (_skills?.of(SkillKind.writing).due ?? 0) > 0,
@@ -237,7 +245,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
                         key: const ValueKey('tools-sentence-lab'),
                         icon: Icons.rate_review_outlined,
                         title: '造句与翻译',
-                        subtitle: '240 题双向精练',
+                        subtitle: '${kCuratedTranslations.length} 题双向精练',
                         badge: _skillBadge(SkillKind.translation),
                         badgeAlert:
                             (_skills?.of(SkillKind.translation).due ?? 0) > 0,
@@ -395,7 +403,7 @@ class _SkillBentoCard extends StatelessWidget {
                   child: Icon(icon, size: 18, color: k.deep),
                 ),
                 const Spacer(),
-                if (badge != null)
+                if (badge != null) ...[
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -414,6 +422,9 @@ class _SkillBentoCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
+                ],
+                const StudioBetaTag(compact: true),
               ],
             ),
             const SizedBox(height: 10),
@@ -481,13 +492,23 @@ class _ToolListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: k.text,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: k.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const StudioBetaTag(compact: true),
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(

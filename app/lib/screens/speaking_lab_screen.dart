@@ -399,7 +399,7 @@ class _SpeakingLabScreenState extends State<SpeakingLabScreen> {
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('分级口语陪练工坊'),
+        title: const StudioAppBarTitle('分级口语陪练工坊'),
         titleTextStyle: mainAppBarTitleStyle(context),
         actions: [
           if (_tab == 0)

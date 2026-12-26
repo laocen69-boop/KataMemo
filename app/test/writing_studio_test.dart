@@ -16,9 +16,9 @@ void main() {
   });
 
   group('Writing Studio Corpus & 5-Dim Engine', () {
-    test('1. All 28 kWritingTasks (4 per BIPA 1-7) pass EYD V, Badan Bahasa & >= 82 score',
+    test('1. All 32 kWritingTasks (BIPA 1-3: 4; BIPA 4-7: 5) pass EYD V, Badan Bahasa & >= 82 score',
         () {
-      expect(kWritingTasks.length, 28);
+      expect(kWritingTasks.length, 32);
       final stageCounts = <int, int>{};
       final ids = <String>{};
 
@@ -64,7 +64,8 @@ void main() {
       }
 
       for (var s = 1; s <= 7; s++) {
-        expect(stageCounts[s], 4, reason: 'Stage $s must have 4 tasks');
+        final expected = s <= 3 ? 4 : 5;
+        expect(stageCounts[s], expected, reason: 'Stage $s must have $expected tasks');
       }
     });
 

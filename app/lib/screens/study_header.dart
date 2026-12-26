@@ -48,17 +48,32 @@ extension _StudyHeader on _StudyScreenState {
         : null;
     final prioritizedZh =
         (senseRes != null && senseRes.reordered) ? senseRes.fullText : card.zhClean;
+    final frontMaskedZh = prioritizedZh == null
+        ? null
+        : maskTargetWordInGloss(
+            prioritizedZh,
+            cardId: card.id,
+            cardWord: card.word,
+          );
     final mainText = promptFront
         ? null
-        : (zh2id && !_flipped ? (prioritizedZh ?? card.word) : card.word);
+        : (zh2id && !_flipped ? (frontMaskedZh ?? card.word) : card.word);
     final showPhonetic = !zh2id || _flipped;
     // KBBI 视图（2026-10-19 转换键）：翻面后点释义文字末尾的内联 chip，
     // 中文释义 ⇄ KBBI 印尼语原文，方便对照。只在翻面后 + 有 KBBI 释义时成立
     // （拼写正面那条是题面；senses 为空的词不给键，见渲染处）。
     final kbbiOn =
         _flipped && card.senses.isNotEmpty && _stripKbbiFor == card.id;
+    final rawQuizHeader =
+        promptFront ? _StudyScreenState.quizHeaderOf(card) : null;
     final String? stripText = promptFront
-        ? _StudyScreenState.quizHeaderOf(card)
+        ? (rawQuizHeader == null
+            ? null
+            : maskTargetWordInGloss(
+                rawQuizHeader,
+                cardId: card.id,
+                cardWord: card.word,
+              ))
         : (_flipped
             ? (kbbiOn
                 ? _kbbiStripText(card)

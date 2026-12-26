@@ -33,6 +33,68 @@ class StudioKeyboardScope extends InheritedWidget {
       keyboardOpen != oldWidget.keyboardOpen;
 }
 
+/// 克制的「测试」轻角标，用于实战工坊卡片角落与子页面标题旁，
+/// 客观提示功能仍在持续打磨，不抢主体视觉焦点。
+class StudioBetaTag extends StatelessWidget {
+  final String label;
+  final bool compact;
+
+  const StudioBetaTag({
+    super.key,
+    this.label = '测试',
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 6,
+        vertical: compact ? 1 : 1.5,
+      ),
+      decoration: BoxDecoration(
+        color: k.alt.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: k.line.withValues(alpha: 0.85),
+          width: 0.6,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: compact ? 9.5 : 10,
+          fontWeight: FontWeight.w600,
+          height: 1.15,
+          color: k.t3,
+        ),
+      ),
+    );
+  }
+}
+
+/// 实战工坊 AppBar 标题：标题文本 + 角落克制的「测试」轻角标。
+class StudioAppBarTitle extends StatelessWidget {
+  final String title;
+
+  const StudioAppBarTitle(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        const SizedBox(width: 6),
+        const StudioBetaTag(compact: true),
+      ],
+    );
+  }
+}
+
 /// Unified mastery progress pill for studio AppBar.actions.
 class StudioMasteryBadge extends StatelessWidget {
   final int done;

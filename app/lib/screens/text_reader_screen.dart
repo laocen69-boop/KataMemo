@@ -34,6 +34,7 @@ import '../version.dart' show kAiChat;
 import '../widgets/ai_chat_sheet.dart' show showAiChat;
 import '../widgets/ai_widgets.dart' show AiContextHub;
 import '../widgets/quota_dialog.dart';
+import '../widgets/studio_shell.dart' show StudioAppBarTitle;
 import '../widgets/tappable_text.dart' show isTappableId;
 import '../widgets/word_search.dart' show SrsLevelMap, loadLevels, strengthOf;
 import '../widgets/word_sheet.dart';
@@ -1464,7 +1465,7 @@ Saya mau berangkat ke kantor naik kereta api.''';
                   onPressed: _exitReadingView,
                 )
               : null,
-          title: Text(_result == null ? '生词高亮阅读' : '文章精读'),
+          title: StudioAppBarTitle(_result == null ? '生词高亮阅读' : '文章精读'),
           titleTextStyle: mainAppBarTitleStyle(context),
         ),
         body: _analyzing

@@ -12,10 +12,10 @@ void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
-  group('Curated 240-item translation bank & EYD V compliance', () {
-    test('has 240 items (70 beginner / 70 intermediate / 70 advanced / 30 passage)',
+  group('Curated 252-item translation bank & EYD V compliance', () {
+    test('has 252 items (70 beginner / 70 intermediate / 78 advanced / 34 passage)',
         () {
-      expect(kCuratedTranslations.length, 240);
+      expect(kCuratedTranslations.length, 252);
       expect(
           kCuratedTranslations
               .where((e) => e.level == TranslateLevel.beginner)
@@ -30,12 +30,12 @@ void main() {
           kCuratedTranslations
               .where((e) => e.level == TranslateLevel.advanced)
               .length,
-          70);
+          78);
       expect(
           kCuratedTranslations
               .where((e) => e.level == TranslateLevel.passage)
               .length,
-          30);
+          34);
 
       final ids = <String>{};
       for (final item in kCuratedTranslations) {
@@ -69,12 +69,12 @@ void main() {
         }
       }
 
-      // SKL BIPA 1-6 coverage equals 240
+      // SKL BIPA 1-6 coverage equals 252
       expect(kBipaStages.length, 6);
       final stageSum = [
         for (final st in kBipaStages) itemsInBipaStage(st.number).length,
       ].reduce((a, b) => a + b);
-      expect(stageSum, 240);
+      expect(stageSum, 252);
     });
   });
 
@@ -210,18 +210,18 @@ void main() {
         }
       }
 
-      // Exact per-direction progress count 0/240
-      expect(find.text('已掌握 0/240'), findsOneWidget);
-      expect(find.text('1/240'), findsOneWidget);
+      // Exact per-direction progress count 0/252
+      expect(find.text('已掌握 0/252'), findsOneWidget);
+      expect(find.text('1/252'), findsOneWidget);
 
       // Prev / Next navigation
       await tester.tap(find.byKey(const ValueKey('tr-next')));
       await tester.pump();
-      expect(find.text('2/240'), findsOneWidget);
+      expect(find.text('2/252'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('tr-prev')));
       await tester.pump();
-      expect(find.text('1/240'), findsOneWidget);
+      expect(find.text('1/252'), findsOneWidget);
 
       // Chunk scaffold insertion
       await tester.tap(find.byKey(const ValueKey('tr-toggle-chunks')));

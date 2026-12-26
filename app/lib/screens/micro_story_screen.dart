@@ -55,6 +55,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
   bool _generating = false;
   bool _showZh = false;
   bool _showTargets = false;
+  bool _clozeMaskText = true;
   String? _genError;
   StreamSubscription<String>? _aiSub;
   int _reqId = 0;
@@ -91,6 +92,39 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
       ..clear()
       ..addAll(List.generate(count, (_) => TextEditingController()));
     _blankOk.clear();
+    _clozeMaskText = count > 0;
+  }
+
+  /// 完形防泄题：当下方仍有未答对的完形题且开启遮罩时，自动把短文里对应的
+  /// 目标词替换为 `_____` 并撤掉绿色高亮，避免一抬眼直接抄答案。
+  String _storyDisplayText() {
+    if (!_clozeMaskText || _story.clozeBlanks.isEmpty) return _story.idText;
+    var text = _story.idText;
+    for (var i = 0; i < _story.clozeBlanks.length; i++) {
+      if (_blankOk[i] == true) continue;
+      final ans = _story.clozeBlanks[i].answer.trim();
+      if (ans.isEmpty) continue;
+      final re = RegExp(
+        '(?<![A-Za-z\\u00C0-\\u024F])${RegExp.escape(ans)}(?![A-Za-z\\u00C0-\\u024F])',
+        caseSensitive: false,
+      );
+      text = text.replaceAll(re, '_____');
+    }
+    return text;
+  }
+
+  Set<String> _storyDisplayHighlights() {
+    if (!_clozeMaskText || _story.clozeBlanks.isEmpty) {
+      return _story.highlightTokens;
+    }
+    final hidden = <String>{
+      for (var i = 0; i < _story.clozeBlanks.length; i++)
+        if (_blankOk[i] != true) _story.clozeBlanks[i].answer.trim().toLowerCase(),
+    };
+    return {
+      for (final tok in _story.highlightTokens)
+        if (!hidden.contains(tok.toLowerCase())) tok,
+    };
   }
 
   List<WordCard> get _activeCards =>
@@ -367,7 +401,7 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
     return Scaffold(
       backgroundColor: k.nBg,
       appBar: AppBar(
-        title: const Text('微情景串烧'),
+        title: const StudioAppBarTitle('微情景串烧'),
         titleTextStyle: mainAppBarTitleStyle(context),
       ),
       body: Column(
@@ -585,13 +619,14 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                       ],
                       const SizedBox(height: 10),
                       TappableIdText(
-                        text: _story.idText,
+                        key: const ValueKey('ms-story-text'),
+                        text: _storyDisplayText(),
                         style: TextStyle(
                           fontSize: 15,
                           height: 1.65,
                           color: k.text,
                         ),
-                        highlight: _story.highlightTokens,
+                        highlight: _storyDisplayHighlights(),
                         highlightColor: k.deep,
                         onOpenDetail: (id) => Navigator.push(
                           context,
@@ -615,13 +650,35 @@ class _MicroStoryScreenState extends State<MicroStoryScreen> {
                         ),
                       ],
                       const SizedBox(height: 6),
-                      TextButton.icon(
-                        onPressed: () => setState(() => _showZh = !_showZh),
-                        icon: Icon(
-                          _showZh ? Icons.visibility_off : Icons.translate,
-                          size: 16,
-                        ),
-                        label: Text(_showZh ? '隐藏中文译文' : '查看中文译文'),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 0,
+                        children: [
+                          if (_story.clozeBlanks.isNotEmpty)
+                            TextButton.icon(
+                              key: const ValueKey('ms-toggle-cloze-mask'),
+                              onPressed: () => setState(
+                                () => _clozeMaskText = !_clozeMaskText,
+                              ),
+                              icon: Icon(
+                                _clozeMaskText
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 16,
+                              ),
+                              label: Text(
+                                _clozeMaskText ? '显示完形原词' : '遮盖完形答案',
+                              ),
+                            ),
+                          TextButton.icon(
+                            onPressed: () => setState(() => _showZh = !_showZh),
+                            icon: Icon(
+                              _showZh ? Icons.visibility_off : Icons.translate,
+                              size: 16,
+                            ),
+                            label: Text(_showZh ? '隐藏中文译文' : '查看中文译文'),
+                          ),
+                        ],
                       ),
                       if (_showZh && _story.zhText.isNotEmpty)
                         Text(
