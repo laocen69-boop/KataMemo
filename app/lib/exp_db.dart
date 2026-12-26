@@ -7,12 +7,12 @@
 ///    （`priorAppUser`、`priorMainSrsReps`、`mainAppOverlapCount`），供论文分层控制。
 /// 3. **日内幂等顺延**：`buried_gathered_day` 确保 `ExpScheduler.gatherDailyReviews` 的
 ///    同根被动顺延每天最多触发一次，重复打开实验页不会二次顺延卡片。
-/// 4. **零 PII 匿名上传 + 本地兜底**：导出包仅含匿名编号、实验日志与 SRS 快照，
-///    附纯 Dart FIPS 180-4 SHA-256 校验摘要，支持一键匿名提交或本地备份。
+/// 4. **100% 纯离线 · 零联网 · 零隐私**：沙盒绝不发起任何网络请求；入组时输入的自然数
+///    （如学号末两位或出生日 1–31）仅在内存一次性取模算分臂后**当场销毁，绝不落盘、
+///    绝不进导出文件**；21 天满期后由用户自主保存本地匿名 `.json` 文件（含 SHA-256 校验）。
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -28,7 +28,6 @@ const String kExpCorpusAssetPath = 'assets/data/exp_corpus_v1.json';
 const String kExpExportFormat = 'katamemo-exp-v1';
 const int kExpExportSchemaVersion = 1;
 const int kExpTargetDays = 21;
-const String kExpDefaultSubmitUrl = 'https://katamemo.com/api/research/submit';
 
 /// 单张实验卡的静态内容（自包含于 `exp_corpus_v1.json`，不受主库用户编辑干扰）。
 class ExpCardContent {
@@ -459,12 +458,37 @@ class ExpDb {
     return cleaned.length > 32 ? cleaned.substring(0, 32) : cleaned;
   }
 
+  /// 纯离线零隐私入组：仅用自然数（如学号末两位或出生日 1–31）一次性取模算分臂，
+  /// **当场销毁原数字（绝不落盘、绝不进导出文件）**，仅持久化随机匿名代号 `EXP-A<arm>-<6HEX>`。
+  Future<ExpEnrollmentMeta> enrollOfflineBySeed({
+    required int seedNumber,
+    required ExpCorpus corpus,
+    required DateTime now,
+    ExpMainAppCovariates covariates = const ExpMainAppCovariates(),
+  }) async {
+    final arm = ((seedNumber - 1) % 4 + 4) % 4;
+    final t = now.microsecondsSinceEpoch;
+    final r = math.Random.secure().nextInt(0x7fffffff);
+    final hex = sha256Hex('km-offline-exp:$arm:$t:$r')
+        .substring(0, 6)
+        .toUpperCase();
+    final anonPid = 'EXP-A$arm-$hex';
+    return enroll(
+      rawParticipantId: anonPid,
+      corpus: corpus,
+      now: now,
+      covariates: covariates,
+      armOverride: arm,
+    );
+  }
+
   /// 首次入组：确定性拉丁方分臂 + 生成 12×10 对称排课 + 初始化 120 张 `exp_srs` 卡。
   Future<ExpEnrollmentMeta> enroll({
     required String rawParticipantId,
     required ExpCorpus corpus,
     required DateTime now,
     ExpMainAppCovariates covariates = const ExpMainAppCovariates(),
+    int? armOverride,
   }) async {
     final existing = await getEnrollment();
     if (existing != null) return existing;
@@ -472,7 +496,9 @@ class ExpDb {
     final pid = sanitizeParticipantId(rawParticipantId).isNotEmpty
         ? sanitizeParticipantId(rawParticipantId)
         : generateAnonymousId(now: now);
-    final arm = ExpScheduler.armForParticipant(pid);
+    final arm = armOverride != null
+        ? (armOverride.abs() % 4)
+        : ExpScheduler.armForParticipant(pid);
     final enrolledDay = ExpFsrsMath.dayIndexLocal(now);
     final enrolledAtMs = now.millisecondsSinceEpoch;
 
@@ -893,14 +919,12 @@ class ExpDb {
     final sum = await loadProgressSummary(now);
     final pid = meta?.participantId ?? '未入组';
     final arm = meta?.arm ?? -1;
-    final receipt = meta?.lastUploadReceipt;
     return [
       '【KataMemo 21 天实验沙盒进度】',
-      '编号：$pid（分臂 A$arm）｜第 ${sum.expDay}/$kExpTargetDays 天',
+      '代号：$pid（分臂 A$arm）｜第 ${sum.expDay}/$kExpTargetDays 天',
       '活跃天数：${sum.activeDays} 天｜已学：${sum.learnedCards}/${sum.totalCards} 词（新学会话 ${sum.completedEncodingSessions}/12）',
       '累计作答：${sum.totalLogs} 次｜首见已认识：${sum.priorKnownCount} 词｜同根顺延累计：${sum.totalBuriedCount} 次',
-      if (receipt != null && receipt.isNotEmpty) '最近上传回执：$receipt',
-      '隐私声明：仅含匿名编号与沙盒内作答日志，不含任何个人身份或主 App 私人笔记。',
+      '隐私声明：100% 纯离线本地记录，绝不联网上传，仅含匿名代号与沙盒作答日志，不含任何个人身份或主 App 私人笔记。',
     ].join('\n');
   }
 
@@ -955,96 +979,6 @@ class ExpDb {
     final pid = sanitizeParticipantId(participantId);
     final date = ExpFsrsMath.studyDateLocal(now).replaceAll('-', '');
     return 'katamemo_exp_${pid.isEmpty ? "ANON" : pid}_$date.json';
-  }
-}
-
-/// 匿名只写提交结果。
-class ExpUploadResult {
-  final bool ok;
-  final String? receiptId;
-  final String message;
-  final int statusCode;
-
-  const ExpUploadResult({
-    required this.ok,
-    this.receiptId,
-    required this.message,
-    this.statusCode = 0,
-  });
-}
-
-/// 匿名只写上传客户端（`POST https://katamemo.com/api/research/submit`）。
-class ExpUploader {
-  ExpUploader._();
-
-  static Future<ExpUploadResult> submitPayload(
-    Map<String, Object?> payload, {
-    String endpointUrl = kExpDefaultSubmitUrl,
-    Duration timeout = const Duration(seconds: 15),
-  }) async {
-    final uri = Uri.tryParse(endpointUrl);
-    if (uri == null || !uri.hasScheme || (uri.scheme != 'https' && uri.host != '127.0.0.1' && uri.host != 'localhost')) {
-      return const ExpUploadResult(
-        ok: false,
-        message: '上传地址不合法（仅允许 HTTPS）',
-      );
-    }
-
-    final payloadJson = jsonEncode(payload);
-    final checksum = sha256Hex(payloadJson);
-    final bodyBytes = utf8.encode(payloadJson);
-
-    final client = HttpClient()..connectionTimeout = timeout;
-    try {
-      final req = await client.postUrl(uri).timeout(timeout);
-      req.headers.contentType = ContentType.json;
-      req.headers.set('X-KataMemo-Sha256', checksum);
-      req.contentLength = bodyBytes.length;
-      req.add(bodyBytes);
-      final resp = await req.close().timeout(timeout);
-      final respText = await resp.transform(utf8.decoder).join().timeout(timeout);
-
-      if (resp.statusCode >= 200 && resp.statusCode < 300) {
-        String? receipt;
-        try {
-          final dec = jsonDecode(respText);
-          if (dec is Map<String, dynamic>) {
-            receipt = dec['receiptId']?.toString() ?? dec['id']?.toString();
-          }
-        } catch (_) {}
-        return ExpUploadResult(
-          ok: true,
-          receiptId: receipt ?? checksum.substring(0, 12),
-          message: '匿名数据已安全上传',
-          statusCode: resp.statusCode,
-        );
-      }
-
-      var errDetail = '服务器返回 ${resp.statusCode}';
-      try {
-        final dec = jsonDecode(respText);
-        if (dec is Map<String, dynamic> && dec['error'] != null) {
-          errDetail = '${dec['error']}（${resp.statusCode}）';
-        }
-      } catch (_) {}
-      return ExpUploadResult(
-        ok: false,
-        message: errDetail,
-        statusCode: resp.statusCode,
-      );
-    } on SocketException {
-      return const ExpUploadResult(
-        ok: false,
-        message: '网络不可用，可先点「复制/导出本地备份」稍后重试',
-      );
-    } catch (e) {
-      return ExpUploadResult(
-        ok: false,
-        message: '上传失败：$e',
-      );
-    } finally {
-      client.close(force: true);
-    }
   }
 }
 

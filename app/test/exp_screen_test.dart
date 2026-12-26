@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,16 +21,17 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  testWidgets('ExpScreen full flow: enroll -> study -> flip -> rate -> upload',
+  testWidgets('ExpScreen pure-offline flow: throwaway seed -> study -> flip -> rate -> save JSON',
       (tester) async {
     late ExpDb expDb;
+    late Directory tmpDir;
     await tester.runAsync(() async {
       await databaseFactory.deleteDatabase(inMemoryDatabasePath);
       expDb = await ExpDb.open(pathOverride: inMemoryDatabasePath);
+      tmpDir = Directory.systemTemp.createTempSync('km_exp_ui_test_');
     });
     final corpus = _loadCorpus();
     final fakeNow = DateTime(2026, 12, 25, 14, 0);
-    Map<String, Object?>? uploadedPayload;
 
     Future<void> flushDb() async {
       for (var i = 0; i < 3; i++) {
@@ -48,34 +50,28 @@ void main() {
           debugExpDb: expDb,
           debugCorpus: corpus,
           nowProvider: () => fakeNow,
-          submitter: (payload) async {
-            uploadedPayload = payload;
-            return const ExpUploadResult(
-              ok: true,
-              receiptId: 'REC-TEST-001',
-              message: '匿名数据已安全上传',
-              statusCode: 200,
-            );
-          },
+          debugExportDir: tmpDir,
         ),
       ),
     );
     await flushDb();
 
-    // 1. Enrollment screen visible: blank PID must be rejected
+    // 1. Enrollment screen visible: blank or non-numeric input must be rejected
     expect(find.byKey(const Key('exp.pidField')), findsOneWidget);
     await tester.tap(find.byKey(const Key('exp.enrollBtn')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('顺号编号'), findsOneWidget);
+    expect(find.textContaining('请输入 1–99 之间的整数'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('exp.pidField')), 'P03');
+    // Enter throwaway seed number '27' -> arm = (27-1)%4 = 2, seed destroyed!
+    await tester.enterText(find.byKey(const Key('exp.pidField')), '27');
     await tester.tap(find.byKey(const Key('exp.enrollBtn')));
     await flushDb();
 
-    // 2. Dashboard visible (blind: no CE/DE/CI/DB condition strings leaked)
-    expect(find.text('编号 P03'), findsOneWidget);
+    // 2. Dashboard visible: anonymous ID starts with EXP-A2-, zero condition leaks, zero online upload button
+    expect(find.textContaining('EXP-A2-'), findsOneWidget);
     expect(find.textContaining('ce_ci'), findsNothing);
     expect(find.textContaining('de_db'), findsNothing);
+    expect(find.byKey(const Key('exp.uploadBtn')), findsNothing);
     expect(find.byKey(const Key('exp.startStudyBtn')), findsOneWidget);
 
     // 3. Start today's session -> front face shows word only (minimalist)
@@ -99,17 +95,31 @@ void main() {
     await tester.tap(find.byKey(const Key('exp.rate.2')));
     await flushDb();
 
-    // Exit back to dashboard and test anonymous upload button
+    // 6. Exit back to dashboard and save offline anonymous JSON file
     await tester.tap(find.byKey(const Key('exp.exitStudyBtn')));
     await flushDb();
     expect(find.textContaining('已学 1/120 词'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('exp.uploadBtn')));
+    await tester.ensureVisible(find.byKey(const Key('exp.saveFileBtn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exp.saveFileBtn')));
     await flushDb();
-    expect(uploadedPayload, isNotNull);
-    expect(find.byKey(const Key('exp.uploadReceipt')), findsOneWidget);
-    expect(find.text('最近上传成功回执：REC-TEST-001'), findsOneWidget);
+    await flushDb();
+    expect(find.byKey(const Key('exp.savedFilePath')), findsOneWidget);
 
-    await tester.runAsync(() => expDb.close());
+    final exportedFiles = tmpDir.listSync().whereType<File>().toList();
+    expect(exportedFiles.length, 1);
+    final raw = exportedFiles.first.readAsStringSync();
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    expect(decoded['format'], kExpExportFormat);
+    final meta = decoded['meta'] as Map<String, dynamic>;
+    expect(meta['arm'], 2);
+    expect((meta['participantId'] as String).startsWith('EXP-A2-'), isTrue);
+    expect(meta.containsKey('seedNumber'), isFalse);
+
+    await tester.runAsync(() async {
+      await expDb.close();
+      tmpDir.deleteSync(recursive: true);
+    });
   });
 }
