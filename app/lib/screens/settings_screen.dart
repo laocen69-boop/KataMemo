@@ -1136,12 +1136,22 @@ class _AdvancedStudySettingsScreen extends StatelessWidget {
               _Row(
                 key: const ValueKey('settings.row.按钮显示复习时间'),
                 title: '按钮显示复习时间',
-                subtitle: '在评分按钮上显示下次复习时间（默认显示，可关）',
+                subtitle: '关闭时显示简洁语义提示，开启时显示下次复习天数（如 3天后）',
                 trailing: KSwitch(
                   value: app.showIntervals,
                   onChanged: (v) => app.setShowIntervals(v),
                 ),
                 onTap: () => app.setShowIntervals(!app.showIntervals),
+              ),
+              _Row(
+                key: const ValueKey('settings.row.评分防误触提示'),
+                title: '评分防误触提示',
+                subtitle: '翻面后在按钮上方提示「忘了或只眼熟必按不认识/再记」（也可点 × 关闭）',
+                trailing: KSwitch(
+                  value: app.showAgainHint,
+                  onChanged: (v) => app.setShowAgainHint(v),
+                ),
+                onTap: () => app.setShowAgainHint(!app.showAgainHint),
               ),
               _Row(
                 key: const ValueKey('settings.row.极简二档评分'),

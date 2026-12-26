@@ -96,10 +96,11 @@ void main() {
     await tapRow(tester, '高级与算法');
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNothing);
-    expect(find.byType(KSwitch), findsNWidgets(4));
+    expect(find.byType(KSwitch), findsNWidgets(5));
     expect(find.text('复习负荷均衡'), findsOneWidget);
     expect(find.text('断签温和顺延'), findsOneWidget);
     expect(find.text('按钮显示复习时间'), findsOneWidget);
+    expect(find.text('评分防误触提示'), findsOneWidget);
     expect(find.text('极简二档评分'), findsOneWidget);
   });
 
@@ -120,11 +121,11 @@ void main() {
 
     await tapRow(tester, '高级与算法');
     await tester.pumpAndSettle();
-    expect(app.showIntervals, isTrue);
-    await tapRow(tester, '按钮显示复习时间');
     expect(app.showIntervals, isFalse);
     await tapRow(tester, '按钮显示复习时间');
     expect(app.showIntervals, isTrue);
+    await tapRow(tester, '按钮显示复习时间');
+    expect(app.showIntervals, isFalse);
 
     await drain(tester);
   });
@@ -138,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapRow(tester, '按钮显示复习时间');
     expect(app.autoSpeak, isFalse);
-    expect(app.showIntervals, isFalse);
+    expect(app.showIntervals, isTrue);
 
     await drain(tester);
 
@@ -147,7 +148,7 @@ void main() {
       final again = AppState(app.db);
       await again.init();
       expect(again.autoSpeak, isFalse);
-      expect(again.showIntervals, isFalse);
+      expect(again.showIntervals, isTrue);
     });
   });
 

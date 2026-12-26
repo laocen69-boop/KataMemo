@@ -18,6 +18,7 @@ import 'dart:math' as math;
 
 import 'package:sqflite/sqflite.dart';
 
+import 'fsrs.dart' show Fsrs;
 import 'listening_studio.dart' show ListeningProgress;
 import 'speaking_studio.dart' show SpeakingProgress;
 import 'translation_studio.dart' show TranslationProgress;
@@ -295,12 +296,17 @@ class ResearchExporter {
     return 'custom_${h.toRadixString(16).padLeft(8, '0')}';
   }
 
-  static String _localDayKey(DateTime dt) =>
-      '${dt.year.toString().padLeft(4, '0')}-'
-      '${dt.month.toString().padLeft(2, '0')}-'
-      '${dt.day.toString().padLeft(2, '0')}';
+  static String _localDayKey(DateTime dt) {
+    final s = dt.subtract(const Duration(hours: Fsrs.kRolloverHour));
+    return '${s.year.toString().padLeft(4, '0')}-'
+        '${s.month.toString().padLeft(2, '0')}-'
+        '${s.day.toString().padLeft(2, '0')}';
+  }
 
-  static DateTime _dayStart(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+  static DateTime _dayStart(DateTime dt) {
+    final s = dt.subtract(const Duration(hours: Fsrs.kRolloverHour));
+    return DateTime(s.year, s.month, s.day, Fsrs.kRolloverHour);
+  }
 
   /// 规范的导出文件名（`katamemo-*` 前缀保证 Web 端自动触发浏览器下载）。
   static String fileName({
@@ -545,8 +551,12 @@ class ResearchExporter {
       final wm = wordMetas[ev.cardId] ?? const _WordMeta();
       final exportId =
           wm.isCustom ? _pseudonymizeCustomId(ev.cardId) : ev.cardId;
-      final elapsedDays =
-          pm.prevTs == null ? null : math.max(0.0, (ev.ts - pm.prevTs!) / 86400000.0);
+      final elapsedDays = pm.prevTs == null
+          ? null
+          : Fsrs.elapsedDaysSince(
+              DateTime.fromMillisecondsSinceEpoch(pm.prevTs!),
+              DateTime.fromMillisecondsSinceEpoch(ev.ts),
+            );
       final snap = srsMap[ev.cardId];
 
       final e = _EnrichedEvent(

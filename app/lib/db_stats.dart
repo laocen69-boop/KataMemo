@@ -614,7 +614,7 @@ extension AppDbStats on AppDb {
     DateTime? now,
   }) async {
     final n = now ?? DateTime.now();
-    final start = DateTime(n.year, n.month, n.day);
+    final start = AppDb.dayStartOf(n);
     final end = start.add(Duration(days: days));
     final d = await db;
     final rows = await d.rawQuery('''
@@ -632,7 +632,7 @@ extension AppDbStats on AppDb {
         counts[0]++;
       } else {
         final dt = DateTime.fromMillisecondsSinceEpoch(due);
-        final diff = DateTime(dt.year, dt.month, dt.day).difference(start).inDays;
+        final diff = AppDb.dayStartOf(dt).difference(start).inDays;
         final idx = diff.clamp(0, days - 1);
         counts[idx]++;
       }

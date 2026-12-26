@@ -814,6 +814,12 @@ class ExpDb {
     );
   }
 
+  Future<bool> getHideAgainHint() async =>
+      (await _getMeta('hide_again_hint')) == '1';
+
+  Future<void> setHideAgainHint(bool hide) =>
+      _setMeta('hide_again_hint', hide ? '1' : '0');
+
   /// 记录最近一次匿名上传成功回执。
   Future<void> markUploaded({
     required DateTime now,

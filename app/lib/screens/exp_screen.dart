@@ -83,6 +83,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
   bool _savingFile = false;
   bool _uploading = false;
   String? _lastSavedPath;
+  bool _hideAgainHint = false;
 
   // 刷卡态
   bool _studying = false;
@@ -148,6 +149,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     if (db == null) return;
     final now = _now();
     final meta = await db.getEnrollment();
+    final hideHint = await db.getHideAgainHint();
     ExpProgressSummary? summary;
     ExpTodayQueue? queue;
     Map<String, ExpCardState> states = const {};
@@ -159,6 +161,7 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() {
       _meta = meta;
+      _hideAgainHint = hideHint;
       _summary = summary;
       _todayQueue = queue;
       _states = states;
@@ -200,8 +203,14 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
 
   void _startTodaySession() {
     final queue = _todayQueue;
-    if (queue == null || queue.isEmpty) return;
-    final cards = queue.combinedCardIds;
+    final corpus = _corpus;
+    if (queue == null || queue.isEmpty || corpus == null) return;
+    // 防语料版本升级换词后旧 schedule 引用已替换 ID 导致空指针崩溃
+    final cards = [
+      for (final cid in queue.combinedCardIds)
+        if (corpus.cardsById.containsKey(cid)) cid,
+    ];
+    if (cards.isEmpty) return;
     setState(() {
       _studying = true;
       _activeQueue
@@ -832,7 +841,33 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     }
     final k = context.k;
     final cardId = _activeQueue.first;
-    final card = _corpus!.cardsById[cardId]!;
+    final card = _corpus!.cardsById[cardId];
+    if (card == null) {
+      return Scaffold(
+        backgroundColor: k.nBg,
+        appBar: AppBar(title: const Text('21 天词汇记忆实验')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '检测到词包已更新，当前词条无法读取（旧进度未被删除）。',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: k.text),
+                ),
+                const SizedBox(height: 12),
+                _PrimaryBlockButton(
+                  label: '返回实验面板',
+                  onTap: _exitStudy,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final st = _states[cardId];
     final isNew = st == null || st.phase == ExpCardPhase.newCard;
     final total =
@@ -866,40 +901,70 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          key: const Key('exp.againHint'),
-                          margin: const EdgeInsets.only(bottom: 7),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: kRatingForget.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: kRatingForget.withValues(alpha: 0.28),
-                              width: 0.7,
+                        if (!_hideAgainHint)
+                          Container(
+                            key: const Key('exp.againHint'),
+                            margin: const EdgeInsets.only(bottom: 7),
+                            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                            decoration: BoxDecoration(
+                              color: kRatingForget.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: kRatingForget.withValues(alpha: 0.28),
+                                width: 0.7,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    isNew
+                                        ? '没记住或只是眼熟，请必按「不认识」（本轮会再过一遍）'
+                                        : '忘了或没自己想起来，请必按「再记」',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: HSLColor.fromColor(kRatingForget)
+                                          .withLightness(
+                                            Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? 0.80
+                                                : 0.36,
+                                          )
+                                          .toColor(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                GestureDetector(
+                                  key: const Key('exp.againHintClose'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    setState(() => _hideAgainHint = true);
+                                    _expDb?.setHideAgainHint(true);
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 14,
+                                      color: HSLColor.fromColor(kRatingForget)
+                                          .withLightness(
+                                            Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? 0.80
+                                                : 0.36,
+                                          )
+                                          .toColor()
+                                          .withValues(alpha: 0.78),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Text(
-                            isNew
-                                ? '没记住或只是眼熟，请必按「不认识」（本轮会再过一遍）'
-                                : '忘了或没自己想起来，请必按「再记」',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: HSLColor.fromColor(kRatingForget)
-                                  .withLightness(
-                                    Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? 0.80
-                                        : 0.36,
-                                  )
-                                  .toColor(),
-                            ),
-                          ),
-                        ),
                         _buildRatingRow(context, isNew: isNew),
                       ],
                     ),

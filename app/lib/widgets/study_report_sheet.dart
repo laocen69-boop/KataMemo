@@ -54,8 +54,10 @@ List<bool> computeLast14DaysActive(
   Map<String, ({int easy, int know, int fuzzy, int forget})> daily, {
   DateTime? now,
 }) {
-  final base = now ?? DateTime.now();
-  final today = DateTime(base.year, base.month, base.day);
+  final shifted = (now ?? DateTime.now()).subtract(
+    const Duration(hours: AppDb.kRolloverHour),
+  );
+  final today = DateTime(shifted.year, shifted.month, shifted.day);
   return [
     for (var i = 13; i >= 0; i--)
       () {

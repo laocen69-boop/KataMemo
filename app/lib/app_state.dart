@@ -82,8 +82,11 @@ class AppState extends ChangeNotifier {
   String _studyMode = 'id2zh';
   String get studyMode => _studyMode;
 
-  bool _showIntervals = true;
+  bool _showIntervals = false; // 默认显示简洁语义提示小字，开启后显示下次复习天数
   bool get showIntervals => _showIntervals;
+
+  bool _showAgainHint = true; // 评分行上方「忘了必按再记/不认识」轻提示（点 × 或设置可关）
+  bool get showAgainHint => _showAgainHint;
 
   bool _simpleRating = false;
   bool get simpleRating => _simpleRating;
@@ -316,6 +319,7 @@ class AppState extends ChangeNotifier {
   static const _kThemeMode = 'theme_mode';
   static const _kStudyMode = 'study_mode';
   static const _kIntervals = 'show_intervals';
+  static const _kShowAgainHint = 'show_again_hint';
   static const _kSimpleRating = 'simple_rating';
   static const _kLibSort = 'library_sort';
   static const _kOnboard = 'onboard_seen';
@@ -384,6 +388,8 @@ class AppState extends ChangeNotifier {
     if (sm == 'id2zh' || sm == 'zh2id') _studyMode = sm!;
     final si = await db.metaGet(_kIntervals);
     if (si != null) _showIntervals = si == '1';
+    final ah = await db.metaGet(_kShowAgainHint);
+    if (ah != null) _showAgainHint = ah == '1';
     final sr = await db.metaGet(_kSimpleRating);
     if (sr != null) _simpleRating = sr == '1';
     final ls = await db.metaGet(_kLibSort);
@@ -837,6 +843,13 @@ class AppState extends ChangeNotifier {
   Future<void> setShowIntervals(bool v) async {
     _showIntervals = v;
     await db.metaSet(_kIntervals, v ? '1' : '0');
+    notifyListeners();
+  }
+
+  Future<void> setShowAgainHint(bool v) async {
+    if (v == _showAgainHint) return;
+    _showAgainHint = v;
+    await db.metaSet(_kShowAgainHint, v ? '1' : '0');
     notifyListeners();
   }
 

@@ -350,7 +350,7 @@ class _TrendChart extends StatelessWidget {
       '${d.day.toString().padLeft(2, '0')}';
 
   List<_Bucket> _series() {
-    final now = DateTime.now();
+    final now = DateTime.now().subtract(const Duration(hours: AppDb.kRolloverHour));
     final today = DateTime(now.year, now.month, now.day);
     _Bucket bucket(String label, List<DateTime> days, DateTime tapDay) {
       var e = 0, k = 0, f = 0, g = 0;
@@ -734,7 +734,7 @@ class _RecallRateChart extends StatelessWidget {
   const _RecallRateChart({required this.daily, required this.mode});
 
   List<({String label, double? rate})> _series() {
-    final now = DateTime.now();
+    final now = DateTime.now().subtract(const Duration(hours: AppDb.kRolloverHour));
     final today = DateTime(now.year, now.month, now.day);
     String key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}';

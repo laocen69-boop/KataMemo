@@ -144,6 +144,16 @@ class ExpCardState {
   bool isBuriedOn(int todayDay) =>
       buriedUntilDay != null && buriedUntilDay! >= todayDay;
 
+  /// 是否满足「跨天同根埋葬」成熟门槛（方案 A：保护 2d 短间隔不被早埋葬强制逾期）：
+  /// 仅对已完成至少 2 次作答且原始排定间隔 >= 3 天的成熟 `review` 卡执行跨天埋葬；
+  /// 首复与短间隔卡仅在当组队列内通过 `_separateSameRootInQueue` 拉开间距。
+  bool get isMatureForCrossDayBury =>
+      phase == ExpCardPhase.review &&
+      reps >= 2 &&
+      lastReviewDay != null &&
+      dueDay != null &&
+      (dueDay! - lastReviewDay!) >= 3;
+
   ExpCardState copyWith({
     ExpCardPhase? phase,
     double? stability,
@@ -269,8 +279,11 @@ class ExpFsrsMath {
 
   static double initStability(int g) => w[g.clamp(1, 4) - 1];
 
+  /// 原始难度 D0(G) = w4 − e^{w5·(G−1)} + 1（**不钳位**，严格对齐官方 `fsrs-rs`：
+  /// `nextDifficulty` 均值回归目标使用未钳位的 `initDifficulty(4) = -4.7716`；
+  /// 仅在新卡写入 `D0` 状态时钳位到 `[1.0, 10.0]`）。
   static double initDifficulty(int g) =>
-      _clamp(w[4] - math.exp(w[5] * (g - 1)) + 1.0, dMin, dMax);
+      w[4] - math.exp(w[5] * (g - 1)) + 1.0;
 
   static double nextDifficulty(double d, int g) {
     final safeD = d.isFinite ? _clamp(d, dMin, dMax) : 5.0;
@@ -667,8 +680,8 @@ class ExpScheduler {
     final deferredIds = <String>[];
 
     for (final st in dueReviews) {
-      if (!st.condition.dispersedReview) {
-        // CI / filler：独立调度，绝不干预同根
+      if (!st.condition.dispersedReview || !st.isMatureForCrossDayBury) {
+        // CI / filler 或短间隔/首复 DB 卡（<3d）：绝不跨天埋葬（消除 DE+DB 首复逾期偏差）
         selectedReviews.add(st);
         continue;
       }
@@ -757,7 +770,11 @@ class ExpScheduler {
 
     if (isBrandNew) {
       nextS = ExpFsrsMath.initStability(g);
-      nextD = ExpFsrsMath.initDifficulty(g);
+      nextD = ExpFsrsMath._clamp(
+        ExpFsrsMath.initDifficulty(g),
+        ExpFsrsMath.dMin,
+        ExpFsrsMath.dMax,
+      );
       if (g == 1) {
         // 标准 Anki 单学习步：新卡点 Again 进 learning 并在组内回队 1 次
         nextPhase = ExpCardPhase.learning;
@@ -767,19 +784,50 @@ class ExpScheduler {
         nextPhase = ExpCardPhase.review;
       }
     } else if (current.isIntradayStep) {
-      // 组内学习/重学步：FSRS-6 短时公式 w17-w19（若跨天回到则走长期公式）
+      // 组内学习/重学步：逐行对齐 `Fsrs._applyScheduling` 与 `FsrsPersonalize.replay`
       if (elapsed < 1.0) {
-        nextS = ExpFsrsMath.nextShortTermStability(current.stability, g);
+        if (current.phase == ExpCardPhase.learning && g == 4) {
+          nextS = ExpFsrsMath._clamp(
+            math.max(
+              ExpFsrsMath.nextShortTermStability(current.stability, g),
+              ExpFsrsMath.initStability(4),
+            ),
+            ExpFsrsMath.sMin,
+            ExpFsrsMath.sMax,
+          );
+        } else {
+          final st0 = current.stability.isFinite && current.stability > 0
+              ? ExpFsrsMath._clamp(
+                  current.stability, ExpFsrsMath.sMin, ExpFsrsMath.sMax)
+              : ExpFsrsMath.initStability(g);
+          final rawSinc = math.pow(st0, -ExpFsrsMath.w[19]) *
+              math.exp(ExpFsrsMath.w[17] * (g - 3 + ExpFsrsMath.w[18]));
+          final masked =
+              g >= 2 ? math.min(math.max(rawSinc, 1.0), 2.5) : rawSinc;
+          nextS = ExpFsrsMath._clamp(
+            st0 * masked,
+            ExpFsrsMath.sMin,
+            ExpFsrsMath.sMax,
+          );
+        }
+      } else if (g == 1) {
+        final raw = ExpFsrsMath.nextForgetStability(
+            current.stability, current.difficulty, rBefore);
+        nextS = ExpFsrsMath._clamp(
+          math.min(
+            raw,
+            current.stability / math.exp(ExpFsrsMath.w[17] * ExpFsrsMath.w[18]),
+          ),
+          ExpFsrsMath.sMin,
+          ExpFsrsMath.sMax,
+        );
       } else {
-        nextS = g == 1
-            ? ExpFsrsMath.nextForgetStability(
-                current.stability, current.difficulty, rBefore)
-            : ExpFsrsMath.nextSuccessStability(
-                current.stability, current.difficulty, rBefore, g);
+        nextS = ExpFsrsMath.nextSuccessStability(
+            current.stability, current.difficulty, rBefore, g);
       }
       nextD = ExpFsrsMath.nextDifficulty(current.difficulty, g);
       if (g == 1) {
-        nextPhase = current.phase;
+        nextPhase = elapsed >= 1.0 ? ExpCardPhase.relearning : current.phase;
         requeue = true;
       } else {
         // 只要本次答对（Hard/Good/Easy）即从单学习步毕业
@@ -790,8 +838,16 @@ class ExpScheduler {
       if (elapsed < 1.0) {
         nextS = ExpFsrsMath.nextShortTermStability(current.stability, g);
       } else if (g == 1) {
-        nextS = ExpFsrsMath.nextForgetStability(
+        final raw = ExpFsrsMath.nextForgetStability(
             current.stability, current.difficulty, rBefore);
+        nextS = ExpFsrsMath._clamp(
+          math.min(
+            raw,
+            current.stability / math.exp(ExpFsrsMath.w[17] * ExpFsrsMath.w[18]),
+          ),
+          ExpFsrsMath.sMin,
+          ExpFsrsMath.sMax,
+        );
       } else {
         nextS = ExpFsrsMath.nextSuccessStability(
             current.stability, current.difficulty, rBefore, g);
@@ -825,8 +881,8 @@ class ExpScheduler {
         if (other.cardId == current.cardId) continue;
         if (other.rootId != current.rootId) continue;
         if (!other.condition.dispersedReview) continue;
-        if (other.phase != ExpCardPhase.review) continue;
-        if (other.dueDay == null || other.dueDay! > todayDay) continue;
+        if (!other.isMatureForCrossDayBury) continue;
+        if (other.dueDay! > todayDay) continue;
         if (other.isBuriedOn(todayDay)) continue;
         if (other.buriedCount >= maxConsecutiveBuries) continue;
         final updated = other.copyWith(

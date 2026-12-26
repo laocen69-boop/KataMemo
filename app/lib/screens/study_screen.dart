@@ -5,8 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart'
-    show SchedulerBinding, SchedulerPhase, TickerCanceled;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart'
     show
         HapticFeedback,
@@ -260,10 +259,6 @@ class _StudyScreenState extends State<StudyScreen>
   bool _flipped = false;
   bool _busy = false;
 
-  late final AnimationController _flashCtrl;
-  bool _flashing = false;
-  int? _flashIndex;
-
   Future<void> _writeChain = Future<void>.value();
 
   DateTime _tapGuardUntil = DateTime.fromMillisecondsSinceEpoch(0);
@@ -390,10 +385,6 @@ class _StudyScreenState extends State<StudyScreen>
     _showAllEx = false;
     _showAllDv = true;
     _showAllGk = false;
-
-    _flashing = false;
-    _flashIndex = null;
-    _flashCtrl.value = 0;
     _typeHintLevel = 0;
     _typeHintMsg = null;
     _typeWrongContrast = null;
@@ -428,8 +419,6 @@ class _StudyScreenState extends State<StudyScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
-    _flashCtrl =
-        AnimationController(vsync: this, duration: kRateFlash);
     _app = context.read<AppState>();
     _scroll.addListener(_onBackScroll);
     if (_previewMode) {
@@ -473,7 +462,6 @@ class _StudyScreenState extends State<StudyScreen>
     _editMnCtl.dispose();
     _typeCtl.dispose();
     _typeFocus.dispose();
-    _flashCtrl.dispose();
     super.dispose();
   }
 
@@ -618,31 +606,6 @@ class _StudyScreenState extends State<StudyScreen>
     );
   }
 
-  Future<void> _rateWithFlash(int rating, int index) async {
-    if (_previewMode || _flashing || _busy || _index >= _queue.length) return;
-    _setState(() {
-      _flashing = true;
-      _flashIndex = index;
-    });
-    var completed = false;
-    try {
-      await _flashCtrl.forward(from: 0);
-      completed = true;
-    } on TickerCanceled {
-      completed = false;
-    } finally {
-      if (mounted) {
-        _setState(() {
-          _flashing = false;
-          _flashIndex = null;
-          _flashCtrl.value = 0;
-        });
-      }
-    }
-    if (!mounted || !completed) return;
-    await _rate(rating);
-  }
-
   Future<void> _rate(int rating) async {
     if (_previewMode) return;
     if (_busy || _index >= _queue.length) return;
@@ -656,9 +619,6 @@ class _StudyScreenState extends State<StudyScreen>
     setState(() {
       _index = idx + 1;
       _flipped = false;
-      _flashing = false;
-      _flashIndex = null;
-      _flashCtrl.value = 0;
       if (_scroll.hasClients) _scroll.jumpTo(0);
     });
     _writeChain = _writeChain
@@ -1376,8 +1336,6 @@ class _RateButton extends StatefulWidget {
   final String? hint;
   final bool enabled;
   final int flex;
-  final bool primary;
-  final bool subtle;
   final VoidCallback onTap;
 
   final Color? disabledBg;
@@ -1390,8 +1348,6 @@ class _RateButton extends StatefulWidget {
     this.hint,
     this.enabled = true,
     this.flex = 25,
-    this.primary = false,
-    this.subtle = false,
     required this.onTap,
     this.disabledBg,
     this.disabledFg,
@@ -1423,15 +1379,9 @@ class _RateButtonState extends State<_RateButton> {
     final hsl = HSLColor.fromColor(color);
     final ink = (!enabled && disabledFg != null)
         ? disabledFg
-        : (widget.subtle
-            ? hsl.withLightness(dark ? 0.78 : 0.36).toColor()
-            : hsl.withLightness(dark ? 0.84 : 0.28).toColor());
-    final baseAlpha = widget.primary
-        ? (dark ? 0.36 : 0.28)
-        : (widget.subtle ? (dark ? 0.14 : 0.10) : (dark ? 0.26 : 0.20));
-    final downAlpha = widget.primary
-        ? (dark ? 0.54 : 0.44)
-        : (widget.subtle ? (dark ? 0.26 : 0.20) : (dark ? 0.44 : 0.36));
+        : hsl.withLightness(dark ? 0.84 : 0.28).toColor();
+    final baseAlpha = dark ? 0.26 : 0.20;
+    final downAlpha = dark ? 0.44 : 0.36;
     return Expanded(
       flex: widget.flex,
       child: GestureDetector(
@@ -1459,13 +1409,8 @@ class _RateButtonState extends State<_RateButton> {
               border: Border.all(
                   color: disabledLook
                       ? disabledBg
-                      : color.withValues(
-                          alpha: !enabled
-                              ? 0.3
-                              : (widget.primary
-                                  ? 1.0
-                                  : (widget.subtle ? 0.45 : 0.85))),
-                  width: widget.primary ? 1.9 : (widget.subtle ? 1.0 : 1.4)),
+                      : color.withValues(alpha: !enabled ? 0.3 : 0.85),
+                  width: 1.4),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1476,23 +1421,13 @@ class _RateButtonState extends State<_RateButton> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (!widget.subtle) ...[
-                        Icon(icon,
-                            color: disabledLook ? ink : c,
-                            size: widget.primary ? 18 : 16),
-                        const SizedBox(width: 4),
-                      ],
+                      Icon(icon, color: disabledLook ? ink : c, size: 16),
+                      const SizedBox(width: 4),
                       Text(label,
                           style: TextStyle(
                               color: ink,
-                              fontSize: widget.primary
-                                  ? 15.5
-                                  : (widget.subtle ? 13 : 14.5),
-                              fontWeight: widget.primary
-                                  ? FontWeight.w800
-                                  : (widget.subtle
-                                      ? FontWeight.w600
-                                      : FontWeight.w700))),
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -1510,99 +1445,6 @@ class _RateButtonState extends State<_RateButton> {
     );
   }
 }
-class _RateBarButton extends StatefulWidget {
-  final String label;
-  final Color color;
-  final String? hint;
-  final bool enabled;
-  final bool dim;
-  final bool subtle;
-  final int flex;
-  final VoidCallback onTap;
-
-  const _RateBarButton({
-    required this.label,
-    required this.color,
-    this.hint,
-    this.enabled = true,
-    this.dim = false,
-    this.subtle = false,
-    this.flex = 25,
-    required this.onTap,
-  });
-
-  @override
-  State<_RateBarButton> createState() => _RateBarButtonState();
-}
-
-class _RateBarButtonState extends State<_RateBarButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final enabled = widget.enabled;
-    final color = widget.color;
-
-    final bg = !enabled
-        ? k.ring.withValues(alpha: 0.6)
-        : (_down ? color.withValues(alpha: 0.16) : Colors.transparent);
-
-    final ink = enabled
-        ? HSLColor.fromColor(color)
-            .withLightness(dark ? 0.82 : (widget.subtle ? 0.36 : 0.30))
-            .toColor()
-        : k.faint;
-    return Expanded(
-      flex: widget.flex,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? widget.onTap : null,
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapUp: (_) {
-          if (_down) setState(() => _down = false);
-        },
-        onTapCancel: () {
-          if (_down) setState(() => _down = false);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 70),
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          alignment: Alignment.center,
-          color: bg,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 80),
-            opacity: widget.dim ? 0.32 : (widget.subtle ? 0.82 : 1),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(widget.label,
-                      style: TextStyle(
-                          color: ink,
-                          fontSize: widget.subtle ? 13 : 14.5,
-                          fontWeight: FontWeight.w600)),
-                ),
-                if (widget.hint != null)
-                  Text(widget.hint!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: enabled ? ink.withValues(alpha: 0.72) : k.faint,
-                          fontSize: 10.5)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ClozeText extends StatelessWidget {
   final ClozeQuestion question;
   final bool showAnswer;

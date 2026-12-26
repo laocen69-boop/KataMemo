@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../fsrs.dart' show Fsrs;
 import '../theme/k_colors.dart';
 
 class HeatmapCell {
@@ -50,8 +51,10 @@ HeatmapGridData buildHeatmapGrid(
   int weeks = 12,
   DateTime? today,
 }) {
-  final now = today ?? DateTime.now();
-  final endDay = DateTime(now.year, now.month, now.day);
+  final shifted = (today ?? DateTime.now()).subtract(
+    const Duration(hours: Fsrs.kRolloverHour),
+  );
+  final endDay = DateTime(shifted.year, shifted.month, shifted.day);
   // 周一为每周第 1 行（weekday: 1=Mon..7=Sun）
   final thisMonday = endDay.subtract(Duration(days: endDay.weekday - 1));
   final startMonday = thisMonday.subtract(Duration(days: (weeks - 1) * 7));

@@ -688,8 +688,8 @@ class _StatsScreenState extends State<StatsScreen>
   }
 
   List<int> _last30Seconds() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final sNow = DateTime.now().subtract(const Duration(hours: AppDb.kRolloverHour));
+    final today = DateTime(sNow.year, sNow.month, sNow.day);
     String key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}';
     return [

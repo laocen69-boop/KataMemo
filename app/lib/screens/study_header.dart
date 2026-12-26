@@ -759,116 +759,7 @@ extension _StudyHeader on _StudyScreenState {
   /// 第三十六轮（拼写题）：正面底下那条空白换成**「核对拼写」+ 喇叭**（同类记忆 App第一张
   /// 截图的样子）——但**只在这一组卡是拼写题时**；翻面之后照样是三档评分。
   /// 出不了题的卡（没例句）保持原样，否则会出现一个点了没反应的按钮。
-  /// 开源版评分区：一条 52 高的横条，四档颜色直接在**渐变底**上分段铺开，
-  /// 四段挨在一起（外框与圆角在这一层）。点哪一档，那一档就在 180ms 内从自己的
-  /// 12.5% 宽度扩散到相邻档之间的中点（见 [_rateBarGradient]），其余三段同时压暗。
-  Widget _rateBar(AppState app,
-      {required bool isNew, required bool easyDisabled}) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: AnimatedBuilder(
-        animation: _flashCtrl,
-        builder: (context, child) => Container(
-          key: const Key('study.rateBar'),
-          height: 52,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: context.k.bandLine, width: 1),
-            gradient: _rateBarGradient(
-              _flashIndex == null
-                  ? 0
-                  : Curves.easeInOutCubic.transform(
-                      (_flashCtrl.value / 0.80).clamp(0.0, 1.0)),
-              _flashIndex,
-              dark ? 0.34 : 0.28,
-            ),
-          ),
-          child: child,
-        ),
-        child: Row(
-          children: [
-            _RateBarButton(
-              label: isNew ? '已掌握' : '轻松',
-              color: kRatingEasy,
-              flex: 16,
-              subtle: true,
-              enabled: !_busy && !easyDisabled,
-              dim: _flashing && _flashIndex != 0,
-              hint: easyDisabled
-                  ? '—'
-                  : (app.showIntervals
-                      ? Fsrs.nextLabel(_curSrs, Fsrs.ratingEasy,
-                          elapsedDays: _elapsedDays)
-                      : null),
-              onTap: () => _rateWithFlash(Fsrs.ratingEasy, 0),
-            ),
-            _RateBarButton(
-              label: isNew ? '认识' : '记得',
-              color: kRatingKnow,
-              flex: 28,
-              enabled: !_busy,
-              dim: _flashing && _flashIndex != 1,
-              hint: app.showIntervals
-                  ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
-                      elapsedDays: _elapsedDays)
-                  : null,
-              onTap: () => _rateWithFlash(Fsrs.ratingKnow, 1),
-            ),
-            _RateBarButton(
-              label: isNew ? '勉强' : '吃力',
-              color: kRatingFuzzy,
-              flex: 28,
-              enabled: !_busy,
-              dim: _flashing && _flashIndex != 2,
-              hint: app.showIntervals
-                  ? Fsrs.nextLabel(_curSrs, Fsrs.ratingFuzzy,
-                      elapsedDays: _elapsedDays)
-                  : null,
-              onTap: () => _rateWithFlash(Fsrs.ratingFuzzy, 2),
-            ),
-            _RateBarButton(
-              label: isNew ? '不认识' : '再记',
-              color: kRatingForget,
-              flex: 28,
-              enabled: !_busy,
-              dim: _flashing && _flashIndex != 3,
-              hint: app.showIntervals
-                  ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
-                      elapsedDays: _elapsedDays)
-                  : null,
-              onTap: () => _rateWithFlash(Fsrs.ratingForget, 3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 四色分段横条的底：蓝色（轻松）缩小弱化，其余三档严格等宽（`16 / 28 / 28 / 28`）。
-  LinearGradient _rateBarGradient(double t, int? idx, double baseAlpha) {
-    const colors = [kRatingEasy, kRatingKnow, kRatingFuzzy, kRatingForget];
-    const baseStops = [0.08, 0.30, 0.58, 0.86];
-    const peakStops = [0.0, 0.5, 1.0, 1.0];
-    final from = [
-      colors[0].withValues(alpha: baseAlpha * 0.50),
-      colors[1].withValues(alpha: baseAlpha * 0.90),
-      colors[2].withValues(alpha: baseAlpha * 0.90),
-      colors[3].withValues(alpha: baseAlpha * 0.90),
-    ];
-    if (idx == null) return LinearGradient(colors: from, stops: baseStops);
-
-    final to = [for (final _ in colors) colors[idx].withValues(alpha: 0.52)];
-    final cs = <Color>[];
-    final st = <double>[];
-    for (var i = 0; i < colors.length; i++) {
-      cs.add(Color.lerp(from[i], to[i], t)!);
-      st.add(baseStops[i] + (peakStops[i] - baseStops[i]) * t);
-    }
-    return LinearGradient(colors: cs, stops: st);
-  }
-
+  /// 四个等宽圆角方块按钮，默认显示简洁语义提示小字（设置可切回显示下次复习天数）。
   Widget _controls(AppState app, WordCard card,
       {required bool isNew, required bool spelling}) {
     // 「轻松/已掌握」的禁用条件：卡正在学习/重学阶段时不可点。
@@ -915,12 +806,12 @@ extension _StudyHeader on _StudyScreenState {
               ),
             ),
           )
-        else if (_flipped)
+        else if (_flipped && app.showAgainHint)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Container(
               key: const Key('study.againHint'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+              padding: const EdgeInsets.fromLTRB(10, 3.5, 4, 3.5),
               decoration: BoxDecoration(
                 color: kRatingForget.withValues(alpha: dark ? 0.14 : 0.09),
                 borderRadius: BorderRadius.circular(999),
@@ -929,16 +820,48 @@ extension _StudyHeader on _StudyScreenState {
                   width: 0.7,
                 ),
               ),
-              child: Text(
-                againHintText,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: HSLColor.fromColor(kRatingForget)
-                      .withLightness(dark ? 0.80 : 0.36)
-                      .toColor(),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      againHintText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: HSLColor.fromColor(kRatingForget)
+                            .withLightness(dark ? 0.80 : 0.36)
+                            .toColor(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  GestureDetector(
+                    key: const Key('study.againHintClose'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      unawaited(app.setShowAgainHint(false));
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(const SnackBar(
+                          content: Text('已关闭提示，可在「设置 → 界面与释义」重新开启'),
+                          duration: Duration(seconds: 2),
+                        ));
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: HSLColor.fromColor(kRatingForget)
+                            .withLightness(dark ? 0.80 : 0.36)
+                            .toColor()
+                            .withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -959,36 +882,33 @@ extension _StudyHeader on _StudyScreenState {
                             label: isNew ? '认识' : '记得',
                             color: kRatingKnow,
                             icon: Icons.check,
-                            flex: 58,
-                            primary: true,
+                            flex: 50,
                             enabled: !_busy,
                             hint: app.showIntervals
                                 ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
                                     elapsedDays: _elapsedDays)
-                                : null,
+                                : (isNew ? '正常排期' : '正常想起'),
                             onTap: () => _rate(Fsrs.ratingKnow),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 8),
                           _RateButton(
                             label: isNew ? '不认识' : '再记',
                             color: kRatingForget,
                             icon: Icons.refresh_rounded,
-                            flex: 42,
+                            flex: 50,
                             enabled: !_busy,
                             hint: app.showIntervals
                                 ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
                                     elapsedDays: _elapsedDays)
-                                : null,
+                                : (isNew ? '没记住·重学' : '没想起·重学'),
                             onTap: () => _rate(Fsrs.ratingForget),
                           ),
                         ],
                       ),
                     )
-                  : kOpenStudyLayout
-                  // 开源版：一条四色非等宽分段横条 + 扩散高亮
-                  ? _rateBar(app, isNew: isNew, easyDisabled: easyDisabled)
-                  // Pro：蓝色缩小弱化，其余三档等宽等重（16 : 28 : 28 : 28）
+                  // 统一使用等宽等重圆角方块（25 : 25 : 25 : 25），默认显示简洁提示小字
                   : Padding(
+                  key: const Key('study.rateRow'),
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   child: Row(
                     children: [
@@ -996,8 +916,7 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '已掌握' : '轻松',
                         color: kRatingEasy,
                         icon: Icons.bolt,
-                        flex: 16,
-                        subtle: true,
+                        flex: 25,
                         enabled: !_busy && !easyDisabled,
                         disabledBg: context.k.ring,
                         disabledFg: context.k.faint,
@@ -1006,7 +925,7 @@ extension _StudyHeader on _StudyScreenState {
                             : (app.showIntervals
                                 ? Fsrs.nextLabel(_curSrs, Fsrs.ratingEasy,
                                     elapsedDays: _elapsedDays)
-                                : null),
+                                : (isNew ? '完全熟识' : '秒想起')),
                         onTap: () => _rate(Fsrs.ratingEasy),
                       ),
                       const SizedBox(width: 7),
@@ -1014,12 +933,12 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '认识' : '记得',
                         color: kRatingKnow,
                         icon: Icons.check,
-                        flex: 28,
+                        flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
                                 elapsedDays: _elapsedDays)
-                            : null,
+                            : (isNew ? '正常排期' : '正常想起'),
                         onTap: () => _rate(Fsrs.ratingKnow),
                       ),
                       const SizedBox(width: 7),
@@ -1027,12 +946,12 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '勉强' : '吃力',
                         color: kRatingFuzzy,
                         icon: Icons.schedule_rounded,
-                        flex: 28,
+                        flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingFuzzy,
                                 elapsedDays: _elapsedDays)
-                            : null,
+                            : (isNew ? '靠推·偏慢' : '想起了但慢'),
                         onTap: () => _rate(Fsrs.ratingFuzzy),
                       ),
                       const SizedBox(width: 7),
@@ -1040,12 +959,12 @@ extension _StudyHeader on _StudyScreenState {
                         label: isNew ? '不认识' : '再记',
                         color: kRatingForget,
                         icon: Icons.refresh_rounded,
-                        flex: 28,
+                        flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
                             ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
                                 elapsedDays: _elapsedDays)
-                            : null,
+                            : (isNew ? '没记住·重学' : '没想起·重学'),
                         onTap: () => _rate(Fsrs.ratingForget),
                       ),
                     ],

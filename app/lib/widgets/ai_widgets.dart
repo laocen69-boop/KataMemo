@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../ai_chat.dart';
 import '../ai_logos.dart';
 import '../app_state.dart';
+import '../db.dart' show AppDb;
 import '../svg_path.dart';
 import '../screens/ai_history_screen.dart' show pickAiConversation;
 import '../screens/ai_settings_screen.dart' show openAiSettings;
@@ -291,8 +292,7 @@ class AiContextHub {
 Future<List<(String, String)>> aiTodayWords(AppState app) async {
   try {
     final raw = await app.db.db;
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+    final start = AppDb.dayStartMs();
     final rows = await raw.rawQuery(
         'SELECT w.word AS word, w.zh AS zh, MAX(l.ts) AS t FROM study_log l '
         'JOIN words w ON w.id = l.card_id WHERE l.ts >= ? '

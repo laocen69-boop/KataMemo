@@ -101,7 +101,10 @@ List<({String cardId, int newDueMs})> planPostpone(
     double retrOf(({String cardId, double stability, int dueMs}) c) {
       final lr = lastReviewByCard[c.cardId];
       if (lr == null || lr >= nowMs) return 1.0;
-      final elapsed = (nowMs - lr) / Duration.millisecondsPerDay;
+      final elapsed = Fsrs.elapsedDaysSince(
+        DateTime.fromMillisecondsSinceEpoch(lr),
+        DateTime.fromMillisecondsSinceEpoch(nowMs),
+      );
       return Fsrs.retrievability(elapsed, c.stability);
     }
 
@@ -113,13 +116,14 @@ List<({String cardId, int newDueMs})> planPostpone(
     sorted.sort((a, b) => b.stability.compareTo(a.stability));
   }
   final count = (sorted.length * ratio).round().clamp(1, sorted.length);
-  const eightHoursMs = 8 * Duration.millisecondsPerHour;
+  // tomorrowStartMs 是次日 04:00 逻辑切日线，+4h 才落在真实 08:00 AM。
+  const fourHoursMs = 4 * Duration.millisecondsPerHour;
   final out = <({String cardId, int newDueMs})>[];
   for (var i = 0; i < count; i++) {
     final dayOffset = i % postponeDays;
     final newDueMs = tomorrowStartMs +
         dayOffset * Duration.millisecondsPerDay +
-        eightHoursMs;
+        fourHoursMs;
     out.add((cardId: sorted[i].cardId, newDueMs: newDueMs));
   }
   return out;

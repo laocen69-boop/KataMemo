@@ -3,6 +3,7 @@ library;
 import 'ai_chat.dart';
 import 'ai_tools.dart' show indonesianStem;
 import 'app_state.dart';
+import 'db.dart' show AppDb;
 
 class AiRoleplayScenario {
   final String id;
@@ -324,8 +325,7 @@ Future<List<(String word, String zh)>> loadUserRoleplayTargets(
 
   try {
     final d = await app.db.db;
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+    final todayStart = AppDb.dayStartMs();
 
     final badRows = await d.rawQuery(
       'SELECT w.word AS word, w.zh AS zh, SUM(CASE WHEN l.rating <= 1 THEN 1 ELSE 0 END) AS bad '

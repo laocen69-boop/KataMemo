@@ -932,10 +932,8 @@ List<String> _idList(Object? v) => [
           if ('$e'.trim().isNotEmpty) '$e'.trim(),
     ];
 
-DateTime _dayStart(int daysBack) {
-  final n = DateTime.now();
-  return DateTime(n.year, n.month, n.day).subtract(Duration(days: daysBack - 1));
-}
+DateTime _dayStart(int daysBack) =>
+    AppDb.dayStartOf().subtract(Duration(days: daysBack - 1));
 
 class AiToolbox {
   final AppState app;

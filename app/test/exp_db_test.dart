@@ -112,15 +112,14 @@ void main() {
         for (final cid in q2.reviewCardIds)
           if (statesBefore[cid]!.condition.dispersedReview) statesBefore[cid]!.rootId,
       };
-      // Zero overlap between DB review roots and DB new-card roots on Day 2!
-      expect(newDbRoots.intersection(reviewDbRoots), isEmpty);
-      // Before answering any card on Day 2, NO DB card was falsely buried yet!
+      // Option A: short-interval first review (reps=1, ivl=1d) is NOT cross-day buried
+      // to avoid systematic DE+DB overdue bias; mature cards (reps>=2, ivl>=3d) ARE protected.
+      expect(newDbRoots.intersection(reviewDbRoots), isNotEmpty);
       final totalBuriedBeforeAnswer = statesBefore.values
           .fold<int>(0, (acc, s) => acc + s.totalBuriedCount);
       expect(totalBuriedBeforeAnswer, 0);
 
-      // Answering today's DE x DB new cards atomically buries yesterday's same-root review cards
-      // WITHOUT mutating their original dueDay!
+      // Answering today's DE x DB new cards does NOT cross-day bury reps=1, ivl=1d siblings
       for (final cid in newDbCards) {
         await db.recordReview(
           cardId: cid,
@@ -136,11 +135,8 @@ void main() {
       final buriedByNew = statesAfter.values
           .where((s) => s.buriedUntilDay == d2Idx)
           .toList();
-      expect(buriedByNew, isNotEmpty);
-      for (final b in buriedByNew) {
-        expect(b.dueDay, d2Idx, reason: 'Original dueDay must remain untouched');
-        expect(b.buriedCount, 1);
-      }
+      expect(buriedByNew, isEmpty,
+          reason: 'Option A must never cross-day bury short 1d/2d reps=1 cards');
       // While CI review roots from Day 1 still appear untouched on Day 2
       final reviewCiCount = q2.reviewCardIds
           .where((cid) => statesBefore[cid]!.condition == ExpCondition.deCi)
@@ -236,13 +232,13 @@ void main() {
         );
       }
 
-      // Day 2: complete Session 1 (contains the 4-card ce_db cluster) rated Hard -> due on Day 3
+      // Day 2: complete Session 1 (contains the 4-card ce_db cluster) rated Good (2d)
       final d2 = DateTime(2026, 12, 26, 10, 0);
       final q2 = await expDb.loadTodayQueue(d2);
       for (final cid in q2.newCardIds) {
         await expDb.recordReview(
           cardId: cid,
-          rating: 1, // Hard -> 1d due on Day 3
+          rating: 2,
           flipMs: 1500,
           backMs: 900,
           audioPlays: 0,
@@ -251,8 +247,35 @@ void main() {
         );
       }
 
-      final d3 = DateTime(2026, 12, 27, 10, 0);
-      final d3Idx = ExpFsrsMath.dayIndexLocal(d3);
+      // Day 4: review those 4 ce_db cards once more (reps -> 2, mature interval >= 3d)
+      // so they qualify for Option A cross-day bury-on-answer on their next due day!
+      final d4 = DateTime(2026, 12, 28, 10, 0);
+      final q4 = await expDb.loadTodayQueue(d4);
+      final st4 = await expDb.loadAllStates();
+      final ceDbIds = [
+        for (final id in q4.reviewCardIds)
+          if (st4[id]!.condition == ExpCondition.ceDb) id,
+      ];
+      int? targetDueDay;
+      for (final cid in ceDbIds) {
+        final o = await expDb.recordReview(
+          cardId: cid,
+          rating: 2,
+          flipMs: 1200,
+          backMs: 600,
+          audioPlays: 0,
+          now: d4,
+        );
+        targetDueDay = o.nextState.dueDay;
+      }
+      // Jump to the latest due day so ALL 4 mature ce_db cards are due together
+      final stAfter4 = await expDb.loadAllStates();
+      final maxDue = stAfter4.values
+          .where((s) => s.condition == ExpCondition.ceDb && s.phase == ExpCardPhase.review)
+          .map((s) => s.dueDay ?? targetDueDay ?? 0)
+          .reduce((a, b) => a > b ? a : b);
+      final d3Idx = maxDue;
+      final d3 = d4.add(Duration(days: maxDue - ExpFsrsMath.dayIndexLocal(d4)));
 
       // 1. Glance at dashboard 5 times WITHOUT answering -> ZERO bury writes, original dueDay untouched!
       final firstOpen = await expDb.loadTodayQueue(d3);
@@ -290,7 +313,8 @@ void main() {
         expect(b.buriedUntilDay, d3Idx);
         expect(b.buriedCount, 1);
         expect(b.totalBuriedCount, 1);
-        expect(b.dueDay, d3Idx);
+        expect(b.dueDay, statesGlance[b.cardId]!.dueDay,
+            reason: 'Original dueDay must remain untouched by burying');
       }
       final outRetry = await expDb.recordReview(
         cardId: firstDbCid,
@@ -317,13 +341,13 @@ void main() {
         final st = statesD5[b.cardId]!;
         expect(st.isBuriedOn(ExpFsrsMath.dayIndexLocal(d5)), isFalse);
         expect(st.buriedCount, 1);
-        expect(st.dueDay, d3Idx);
+        expect(st.dueDay, statesGlance[b.cardId]!.dueDay);
       }
-      // Exactly 1 of the 3 unburied CE x DB siblings is queued on Day 5
-      final d5CeDb = q5.reviewCardIds
-          .where((id) => statesD5[id]!.condition == ExpCondition.ceDb)
+      // Exactly 1 of the 3 unburied CE x DB siblings from that same root is queued on Day 5
+      final d5SameRootBuried = q5.reviewCardIds
+          .where((id) => outAgain.buriedSiblings.any((b) => b.cardId == id))
           .length;
-      expect(d5CeDb, 1);
+      expect(d5SameRootBuried, 1);
     });
 
     test('reproducible 4-participant x 21-day Latin-square end-to-end simulation', () async {
