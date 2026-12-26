@@ -62,8 +62,8 @@ extension type _JSCache._(JSObject _) implements JSObject {
   external JSPromise<JSArray<_JSCacheKey>> keys();
 }
 
-const String _kAudioCacheName = 'katamemo-audio-v3';
-const String _kAudioPackRev = '3';
+const String _kAudioCacheName = 'katamemo-audio-v4';
+const String _kAudioPackRev = '4';
 
 Future<_JSCache?> _openAudioCache() async {
   try {
