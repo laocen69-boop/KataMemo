@@ -1027,7 +1027,7 @@ void _showTelemetryPreview(BuildContext context) {
           ),
           const SizedBox(height: 10),
           Text(
-            '不记 IP、不采账号或手机号、不上传你背了什么词或笔记内容。',
+            '严格单向发送（无反向通道）；网关日志已脱敏不留 IP 与浏览器信息，不采账号或手机号，不上传你背了什么词或笔记内容，可随时关闭。',
             style: TextStyle(fontSize: 12, height: 1.45, color: k.nT2),
           ),
         ],
