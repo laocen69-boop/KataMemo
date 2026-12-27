@@ -11,6 +11,7 @@ import 'direction_atlas.dart';
 import 'family_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
+import 'indonesia_region_atlases.dart';
 import 'kitchen_atlas.dart';
 import 'produce_atlas.dart';
 import 'stationery_atlas.dart';
@@ -20,6 +21,25 @@ import 'transport_atlas.dart';
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
 /// 矢量方位/关系图用 `label`；编号解剖/场景图用默认的 `numbered`。
 enum AtlasPinKind { numbered, island, city, landmark, label }
+
+/// 行政区与地理要素层级（仅地图类图解使用；其余图解保持 [none]）。
+///
+/// 图面严格按层级区分视觉符号，避免把「省 / 首都 / 省会 / 一般市县 / 岛屿 / 水域」混画成同一种圆点：
+/// - [capital]：国家首都（红色双环圆点）
+/// - [province]：一级行政区 · 省/特区（靛蓝圆角方框徽章）
+/// - [provCapital]：二级行政区 · 省会（品牌绿双环圆点）
+/// - [city]：市 / 县（品牌绿小圆点）
+/// - [island]：岛屿 / 群岛（浅绿胶囊）
+/// - [landmark]：火山 / 地标（琥珀菱形）或海峡 / 海域 / 河湖（海蓝菱形）
+enum AtlasAdminLevel {
+  none,
+  capital,
+  province,
+  provCapital,
+  city,
+  island,
+  landmark,
+}
 
 /// 图解上的单个热区标点（归一化坐标 0..1，任意屏幕宽度自适应）。
 class AtlasPin {
@@ -35,6 +55,8 @@ class AtlasPin {
     this.isCapital = false,
     this.isMinor = false,
     this.badgeLabel,
+    this.adminLevel = AtlasAdminLevel.none,
+    this.drillDownBookId,
   })  : assert(x >= 0 && x <= 1, 'x 必须在 [0, 1] 内'),
         assert(y >= 0 && y <= 1, 'y 必须在 [0, 1] 内');
 
@@ -71,9 +93,31 @@ class AtlasPin {
   /// 可选自定义类别徽章文案（覆盖 `kindLabel` 默认值，用于方位/空间/家谱等通用图解）。
   final String? badgeLabel;
 
+  /// 行政区/地理层级（地图专用；`none` 时回退到 [kind] 与 [isCapital]）。
+  final AtlasAdminLevel adminLevel;
+
+  /// 可选下钻目标词书 `bookId`（例如总图选中 `Jawa` 后底部词卡显示「进入细图 ▸」）。
+  final String? drillDownBookId;
+
   /// 类别中文短名。
   String get kindLabel {
     if (badgeLabel != null && badgeLabel!.isNotEmpty) return badgeLabel!;
+    switch (adminLevel) {
+      case AtlasAdminLevel.capital:
+        return '国家首都';
+      case AtlasAdminLevel.province:
+        return '一级行政区 · 省/特区';
+      case AtlasAdminLevel.provCapital:
+        return '省会城市';
+      case AtlasAdminLevel.city:
+        return '市 / 县';
+      case AtlasAdminLevel.island:
+        return '岛屿 / 群岛';
+      case AtlasAdminLevel.landmark:
+        return '地标 / 自然';
+      case AtlasAdminLevel.none:
+        break;
+    }
     return switch (kind) {
       AtlasPinKind.island => '岛屿/群岛',
       AtlasPinKind.city => isCapital ? '首都' : '城市',
@@ -81,6 +125,29 @@ class AtlasPin {
       AtlasPinKind.label => '方位',
       AtlasPinKind.numbered => '',
     };
+  }
+
+  /// 是否属于水域类地标（海峡/海域/河流/湖泊/大洋）→ 渲染为海蓝菱形以与火山/古迹区分。
+  bool get isWaterLandmark {
+    if (kind != AtlasPinKind.landmark &&
+        adminLevel != AtlasAdminLevel.landmark) {
+      return false;
+    }
+    final bl = badgeLabel ?? '';
+    if (bl.contains('海峡') ||
+        bl.contains('海域') ||
+        bl.contains('河') ||
+        bl.contains('湖') ||
+        bl.contains('洋')) {
+      return true;
+    }
+    final dn = displayName ?? '';
+    return dn.startsWith('Selat ') ||
+        dn.startsWith('Laut ') ||
+        dn.startsWith('Sungai ') ||
+        dn.startsWith('Danau ') ||
+        dn.startsWith('Samudra ') ||
+        dn.startsWith('Bengawan ');
   }
 }
 
@@ -194,6 +261,13 @@ class SceneAtlasRegistry {
   /// 已上线、经真实图资核验的图解列表。
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
     kIndonesiaMapAtlas,
+    kJavaBaliMapAtlas,
+    kSumatraMapAtlas,
+    kKalimantanMapAtlas,
+    kSulawesiMapAtlas,
+    kNusaTenggaraMapAtlas,
+    kMalukuPapuaMapAtlas,
+    kIndonesiaNatureMapAtlas,
     kDirectionAtlas,
     kColorAtlas,
     kFamilyAtlas,
@@ -226,6 +300,18 @@ class SceneAtlasRegistry {
     final refH = refW / safeRatio;
 
     Rect markerRect(AtlasPin p) {
+      if (p.adminLevel == AtlasAdminLevel.province) {
+        final label = p.displayName ?? p.wordId;
+        var textW = 0.0;
+        for (final rune in label.runes) {
+          textW += rune < 128 ? 5.2 : 8.8;
+        }
+        return Rect.fromCenter(
+          center: Offset(p.x * refW + p.labelOffset.dx, p.y * refH + p.labelOffset.dy),
+          width: textW + 8.0,
+          height: 15.0,
+        );
+      }
       if ((p.kind == AtlasPinKind.island && !p.isMinor) ||
           p.kind == AtlasPinKind.label) {
         final isSemantic = p.kind == AtlasPinKind.label;
@@ -246,7 +332,11 @@ class SceneAtlasRegistry {
       }
       final s = p.kind == AtlasPinKind.landmark
           ? 11.4
-          : (p.isCapital ? 10.0 : (p.isMinor ? 6.0 : 7.5));
+          : (p.isCapital || p.adminLevel == AtlasAdminLevel.capital
+              ? 13.0
+              : (p.adminLevel == AtlasAdminLevel.provCapital
+                  ? 11.0
+                  : (p.isMinor ? 6.0 : 7.5)));
       return Rect.fromCenter(
         center: Offset(p.x * refW, p.y * refH),
         width: s,

@@ -21,7 +21,7 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
       id: 'archipelago',
       label: '群岛总图',
       aspectRatio: 1.85,
-      painterBuilder: (ctx) => _IndonesiaMapPainter(
+      painterBuilder: (ctx) => IndonesiaMapPainter(
         indonesia: _kArchipelagoIdn,
         neighbors: _kArchipelagoNbr,
         equatorY: 0.402,
@@ -29,23 +29,23 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: const [
-        AtlasPin(id: 'a_sumatra', x: 0.1566, y: 0.4265, wordId: 'sumatra', shortLabel: '苏门答腊岛', kind: AtlasPinKind.island, displayName: 'Sumatra'),
-        AtlasPin(id: 'a_kalimantan', x: 0.4217, y: 0.3848, wordId: 'kalimantan', shortLabel: '加里曼丹岛（婆罗洲）', kind: AtlasPinKind.island, displayName: 'Kalimantan', labelOffset: Offset(-6, -2)),
-        AtlasPin(id: 'a_sulawesi', x: 0.5462, y: 0.4755, wordId: 'sulawesi', shortLabel: '苏拉威西岛', kind: AtlasPinKind.island, displayName: 'Sulawesi', labelOffset: Offset(10, 4)),
-        AtlasPin(id: 'a_maluku', x: 0.7068, y: 0.5392, wordId: 'maluku', shortLabel: '马鲁古群岛', kind: AtlasPinKind.island, displayName: 'Maluku', labelOffset: Offset(4, 2)),
-        AtlasPin(id: 'a_papua', x: 0.8695, y: 0.6176, wordId: 'papua', shortLabel: '巴布亚岛', kind: AtlasPinKind.island, displayName: 'Papua'),
-        AtlasPin(id: 'a_jawa', x: 0.3534, y: 0.7672, wordId: 'jawa', shortLabel: '爪哇岛', kind: AtlasPinKind.island, displayName: 'Jawa', labelOffset: Offset(2, 14)),
-        AtlasPin(id: 'a_bali', x: 0.4416, y: 0.8142, wordId: 'bali', shortLabel: '巴厘岛', kind: AtlasPinKind.island, displayName: 'Bali', labelOffset: Offset(6, 15)),
-        AtlasPin(id: 'a_sabang', x: 0.0426, y: 0.1132, wordId: 'sabang', shortLabel: '印尼最西端（韦岛）', kind: AtlasPinKind.city, displayName: 'Sabang', labelOffset: Offset(24, 0)),
-        AtlasPin(id: 'a_jakarta', x: 0.2741, y: 0.7064, wordId: 'jakarta', shortLabel: '印度尼西亚首都', kind: AtlasPinKind.city, displayName: 'Jakarta', labelOffset: Offset(0, -11), isCapital: true),
-        AtlasPin(id: 'a_merauke', x: 0.9478, y: 0.8181, wordId: 'merauke', shortLabel: '印尼最东端', kind: AtlasPinKind.city, displayName: 'Merauke', labelOffset: Offset(-22, 11)),
+        AtlasPin(id: 'a_sumatra', x: 0.1566, y: 0.4265, wordId: 'sumatra', shortLabel: '苏门答腊岛', kind: AtlasPinKind.island, displayName: 'Sumatra', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_sumatra'),
+        AtlasPin(id: 'a_kalimantan', x: 0.4217, y: 0.3848, wordId: 'kalimantan', shortLabel: '加里曼丹岛（婆罗洲）', kind: AtlasPinKind.island, displayName: 'Kalimantan', labelOffset: Offset(-6, -2), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_kalimantan'),
+        AtlasPin(id: 'a_sulawesi', x: 0.5462, y: 0.4755, wordId: 'sulawesi', shortLabel: '苏拉威西岛', kind: AtlasPinKind.island, displayName: 'Sulawesi', labelOffset: Offset(10, 4), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_sulawesi'),
+        AtlasPin(id: 'a_maluku', x: 0.7068, y: 0.5392, wordId: 'maluku', shortLabel: '马鲁古群岛', kind: AtlasPinKind.island, displayName: 'Maluku', labelOffset: Offset(4, 2), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_maluku_papua'),
+        AtlasPin(id: 'a_papua', x: 0.8695, y: 0.6176, wordId: 'papua', shortLabel: '巴布亚岛', kind: AtlasPinKind.island, displayName: 'Papua', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_maluku_papua'),
+        AtlasPin(id: 'a_jawa', x: 0.3534, y: 0.7672, wordId: 'jawa', shortLabel: '爪哇岛', kind: AtlasPinKind.island, displayName: 'Jawa', labelOffset: Offset(2, 14), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'a_bali', x: 0.4416, y: 0.8142, wordId: 'bali', shortLabel: '巴厘岛', kind: AtlasPinKind.island, displayName: 'Bali', labelOffset: Offset(6, 15), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'a_sabang', x: 0.0426, y: 0.1132, wordId: 'sabang', shortLabel: '印尼最西端（韦岛）', kind: AtlasPinKind.city, displayName: 'Sabang', labelOffset: Offset(24, 0), adminLevel: AtlasAdminLevel.city),
+        AtlasPin(id: 'a_jakarta', x: 0.2741, y: 0.7064, wordId: 'jakarta', shortLabel: '印度尼西亚首都', kind: AtlasPinKind.city, displayName: 'Jakarta', labelOffset: Offset(0, -11), isCapital: true, adminLevel: AtlasAdminLevel.capital, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'a_merauke', x: 0.9478, y: 0.8181, wordId: 'merauke', shortLabel: '印尼最东端', kind: AtlasPinKind.city, displayName: 'Merauke', labelOffset: Offset(-22, 11), adminLevel: AtlasAdminLevel.city),
       ],
     ),
     AtlasViewSpec(
       id: 'west_id',
       label: '西印尼',
       aspectRatio: 1.78,
-      painterBuilder: (ctx) => _IndonesiaMapPainter(
+      painterBuilder: (ctx) => IndonesiaMapPainter(
         indonesia: _kWestIdIdn,
         neighbors: _kWestIdNbr,
         equatorY: 0.5172,
@@ -53,26 +53,26 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: const [
-        AtlasPin(id: 'w_sumatra', x: 0.3008, y: 0.5517, wordId: 'sumatra', shortLabel: '苏门答腊岛', kind: AtlasPinKind.island, displayName: 'Sumatra', labelOffset: Offset(-22, -20)),
-        AtlasPin(id: 'w_natuna', x: 0.5658, y: 0.2448, wordId: 'natuna', shortLabel: '纳土纳群岛', kind: AtlasPinKind.island, displayName: 'Natuna', labelOffset: Offset(0, -10), isMinor: true),
-        AtlasPin(id: 'w_kalimantan', x: 0.7594, y: 0.469, wordId: 'kalimantan', shortLabel: '加里曼丹岛（婆罗洲）', kind: AtlasPinKind.island, displayName: 'Kalimantan'),
-        AtlasPin(id: 'w_malaka', x: 0.282, y: 0.3448, wordId: 'malaka', shortLabel: '隔开苏门答腊与马来半岛', kind: AtlasPinKind.landmark, displayName: 'Selat Malaka', labelOffset: Offset(0, -11)),
-        AtlasPin(id: 'w_sabang', x: 0.0797, y: 0.111, wordId: 'sabang', shortLabel: '印尼最西端沙璜', kind: AtlasPinKind.city, displayName: 'Sabang', labelOffset: Offset(24, 2)),
-        AtlasPin(id: 'w_padang', x: 0.2688, y: 0.5828, wordId: 'padang', shortLabel: '西苏门答腊省会巴东', kind: AtlasPinKind.city, displayName: 'Padang', labelOffset: Offset(-22, 9)),
-        AtlasPin(id: 'w_batam', x: 0.4079, y: 0.4393, wordId: 'batam', shortLabel: '巴淡岛', kind: AtlasPinKind.city, displayName: 'Batam', labelOffset: Offset(20, -2)),
-        AtlasPin(id: 'w_palembang', x: 0.4346, y: 0.7234, wordId: 'palembang', shortLabel: '南苏门答腊省会巨港', kind: AtlasPinKind.city, displayName: 'Palembang', labelOffset: Offset(-28, 2)),
-        AtlasPin(id: 'w_lampung', x: 0.4534, y: 0.8917, wordId: 'lampung', shortLabel: '楠榜省', kind: AtlasPinKind.city, displayName: 'Lampung', labelOffset: Offset(-26, -1)),
-        AtlasPin(id: 'w_pontianak', x: 0.6068, y: 0.5186, wordId: 'pontianak', shortLabel: '西加里曼丹省会（赤道线）', kind: AtlasPinKind.city, displayName: 'Pontianak', labelOffset: Offset(-2, 11)),
-        AtlasPin(id: 'w_palangkaraya', x: 0.7789, y: 0.6697, wordId: 'palangkaraya', shortLabel: '中加里曼丹省会', kind: AtlasPinKind.city, displayName: 'Palangka Raya', labelOffset: Offset(-8, 12)),
-        AtlasPin(id: 'w_balikpapan', x: 0.8883, y: 0.6048, wordId: 'balikpapan', shortLabel: '东加里曼丹港城', kind: AtlasPinKind.city, displayName: 'Balikpapan', labelOffset: Offset(-12, -10)),
-        AtlasPin(id: 'w_tarakan', x: 0.9184, y: 0.2897, wordId: 'tarakan', shortLabel: '北加里曼丹港城', kind: AtlasPinKind.city, displayName: 'Tarakan', labelOffset: Offset(-24, -2)),
+        AtlasPin(id: 'w_sumatra', x: 0.3008, y: 0.5517, wordId: 'sumatra', shortLabel: '苏门答腊岛', kind: AtlasPinKind.island, displayName: 'Sumatra', labelOffset: Offset(-22, -20), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_sumatra'),
+        AtlasPin(id: 'w_natuna', x: 0.5658, y: 0.2448, wordId: 'natuna', shortLabel: '纳土纳群岛', kind: AtlasPinKind.island, displayName: 'Natuna', labelOffset: Offset(0, -10), isMinor: true, adminLevel: AtlasAdminLevel.island),
+        AtlasPin(id: 'w_kalimantan', x: 0.7594, y: 0.469, wordId: 'kalimantan', shortLabel: '加里曼丹岛（婆罗洲）', kind: AtlasPinKind.island, displayName: 'Kalimantan', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_kalimantan'),
+        AtlasPin(id: 'w_malaka', x: 0.282, y: 0.3448, wordId: 'malaka', shortLabel: '隔开苏门答腊与马来半岛', kind: AtlasPinKind.landmark, displayName: 'Selat Malaka', labelOffset: Offset(0, -11), adminLevel: AtlasAdminLevel.landmark, badgeLabel: '海峡'),
+        AtlasPin(id: 'w_sabang', x: 0.0797, y: 0.111, wordId: 'sabang', shortLabel: '印尼最西端沙璜', kind: AtlasPinKind.city, displayName: 'Sabang', labelOffset: Offset(24, 2), adminLevel: AtlasAdminLevel.city),
+        AtlasPin(id: 'w_padang', x: 0.2688, y: 0.5828, wordId: 'padang', shortLabel: '西苏门答腊省会巴东', kind: AtlasPinKind.city, displayName: 'Padang', labelOffset: Offset(-22, 9), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'w_batam', x: 0.4079, y: 0.4393, wordId: 'batam', shortLabel: '巴淡岛', kind: AtlasPinKind.city, displayName: 'Batam', labelOffset: Offset(20, -2), adminLevel: AtlasAdminLevel.city),
+        AtlasPin(id: 'w_palembang', x: 0.4346, y: 0.7234, wordId: 'palembang', shortLabel: '南苏门答腊省会巨港', kind: AtlasPinKind.city, displayName: 'Palembang', labelOffset: Offset(-28, 2), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'w_lampung', x: 0.4534, y: 0.8917, wordId: 'lampung', shortLabel: '楠榜省', kind: AtlasPinKind.city, displayName: 'Lampung', labelOffset: Offset(-26, -1), adminLevel: AtlasAdminLevel.province, badgeLabel: '一级行政区 · 省'),
+        AtlasPin(id: 'w_pontianak', x: 0.6068, y: 0.5186, wordId: 'pontianak', shortLabel: '西加里曼丹省会（赤道线）', kind: AtlasPinKind.city, displayName: 'Pontianak', labelOffset: Offset(-2, 11), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'w_palangkaraya', x: 0.7789, y: 0.6697, wordId: 'palangkaraya', shortLabel: '中加里曼丹省会', kind: AtlasPinKind.city, displayName: 'Palangka Raya', labelOffset: Offset(-8, 12), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'w_balikpapan', x: 0.8883, y: 0.6048, wordId: 'balikpapan', shortLabel: '东加里曼丹港城', kind: AtlasPinKind.city, displayName: 'Balikpapan', labelOffset: Offset(-12, -10), adminLevel: AtlasAdminLevel.city),
+        AtlasPin(id: 'w_tarakan', x: 0.9184, y: 0.2897, wordId: 'tarakan', shortLabel: '北加里曼丹港城', kind: AtlasPinKind.city, displayName: 'Tarakan', labelOffset: Offset(-24, -2), adminLevel: AtlasAdminLevel.city),
       ],
     ),
     AtlasViewSpec(
       id: 'java_bali',
       label: '爪哇巴厘',
       aspectRatio: 2.0,
-      painterBuilder: (ctx) => _IndonesiaMapPainter(
+      painterBuilder: (ctx) => IndonesiaMapPainter(
         indonesia: _kJavaBaliIdn,
         neighbors: _kJavaBaliNbr,
         equatorY: null,
@@ -80,21 +80,21 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: const [
-        AtlasPin(id: 'j_jawa', x: 0.3932, y: 0.4674, wordId: 'jawa', shortLabel: '爪哇岛', kind: AtlasPinKind.island, displayName: 'Jawa'),
-        AtlasPin(id: 'j_bali', x: 0.906, y: 0.7283, wordId: 'bali', shortLabel: '巴厘岛', kind: AtlasPinKind.island, displayName: 'Bali', labelOffset: Offset(-2, -13)),
-        AtlasPin(id: 'j_krakatau', x: 0.0786, y: 0.2391, wordId: 'krakatau', shortLabel: '巽他海峡活火山', kind: AtlasPinKind.landmark, displayName: 'Krakatau', labelOffset: Offset(10, 14)),
-        AtlasPin(id: 'j_jakarta', x: 0.2009, y: 0.263, wordId: 'jakarta', shortLabel: '印度尼西亚首都', kind: AtlasPinKind.city, displayName: 'Jakarta', labelOffset: Offset(0, -12), isCapital: true),
-        AtlasPin(id: 'j_bandung', x: 0.2658, y: 0.4152, wordId: 'bandung', shortLabel: '西爪哇省会万隆', kind: AtlasPinKind.city, displayName: 'Bandung', labelOffset: Offset(0, 12)),
-        AtlasPin(id: 'j_yogyakarta', x: 0.5009, y: 0.6087, wordId: 'yogyakarta', shortLabel: '日惹特区', kind: AtlasPinKind.city, displayName: 'Yogyakarta', labelOffset: Offset(0, 12)),
-        AtlasPin(id: 'j_surabaya', x: 0.7051, y: 0.4891, wordId: 'surabaya', shortLabel: '东爪哇省会泗水', kind: AtlasPinKind.city, displayName: 'Surabaya', labelOffset: Offset(0, -12)),
-        AtlasPin(id: 'j_denpasar', x: 0.9162, y: 0.7935, wordId: 'denpasar', shortLabel: '巴厘省会登巴萨', kind: AtlasPinKind.city, displayName: 'Denpasar', labelOffset: Offset(-12, 12)),
+        AtlasPin(id: 'j_jawa', x: 0.3932, y: 0.4674, wordId: 'jawa', shortLabel: '爪哇岛', kind: AtlasPinKind.island, displayName: 'Jawa', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'j_bali', x: 0.906, y: 0.7283, wordId: 'bali', shortLabel: '巴厘岛', kind: AtlasPinKind.island, displayName: 'Bali', labelOffset: Offset(-2, -13), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'j_krakatau', x: 0.0786, y: 0.2391, wordId: 'krakatau', shortLabel: '巽他海峡活火山', kind: AtlasPinKind.landmark, displayName: 'Krakatau', labelOffset: Offset(10, 14), adminLevel: AtlasAdminLevel.landmark, badgeLabel: '火山'),
+        AtlasPin(id: 'j_jakarta', x: 0.2009, y: 0.263, wordId: 'jakarta', shortLabel: '印度尼西亚首都', kind: AtlasPinKind.city, displayName: 'Jakarta', labelOffset: Offset(0, -12), isCapital: true, adminLevel: AtlasAdminLevel.capital, drillDownBookId: 'pkp_jawa_bali'),
+        AtlasPin(id: 'j_bandung', x: 0.2658, y: 0.4152, wordId: 'bandung', shortLabel: '西爪哇省会万隆', kind: AtlasPinKind.city, displayName: 'Bandung', labelOffset: Offset(0, 12), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'j_yogyakarta', x: 0.5009, y: 0.6087, wordId: 'yogyakarta', shortLabel: '日惹特区', kind: AtlasPinKind.city, displayName: 'Yogyakarta', labelOffset: Offset(0, 12), adminLevel: AtlasAdminLevel.provCapital, badgeLabel: '特区首府'),
+        AtlasPin(id: 'j_surabaya', x: 0.7051, y: 0.4891, wordId: 'surabaya', shortLabel: '东爪哇省会泗水', kind: AtlasPinKind.city, displayName: 'Surabaya', labelOffset: Offset(0, -12), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'j_denpasar', x: 0.9162, y: 0.7935, wordId: 'denpasar', shortLabel: '巴厘省会登巴萨', kind: AtlasPinKind.city, displayName: 'Denpasar', labelOffset: Offset(-12, 12), adminLevel: AtlasAdminLevel.provCapital),
       ],
     ),
     AtlasViewSpec(
       id: 'east_id',
       label: '东印尼',
       aspectRatio: 1.65,
-      painterBuilder: (ctx) => _IndonesiaMapPainter(
+      painterBuilder: (ctx) => IndonesiaMapPainter(
         indonesia: _kEastIdIdn,
         neighbors: _kEastIdNbr,
         equatorY: 0.2625,
@@ -102,22 +102,22 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: const [
-        AtlasPin(id: 'e_sulawesi', x: 0.1186, y: 0.375, wordId: 'sulawesi', shortLabel: '苏拉威西岛', kind: AtlasPinKind.island, displayName: 'Sulawesi', labelOffset: Offset(8, 0)),
-        AtlasPin(id: 'e_halmahera', x: 0.4091, y: 0.2156, wordId: 'halmahera', shortLabel: '马鲁古最大岛', kind: AtlasPinKind.island, displayName: 'Halmahera'),
-        AtlasPin(id: 'e_papua', x: 0.7391, y: 0.5375, wordId: 'papua', shortLabel: '巴布亚岛', kind: AtlasPinKind.island, displayName: 'Papua'),
-        AtlasPin(id: 'e_manado', x: 0.2901, y: 0.1694, wordId: 'manado', shortLabel: '北苏拉威西省会', kind: AtlasPinKind.city, displayName: 'Manado', labelOffset: Offset(-6, -11)),
-        AtlasPin(id: 'e_makassar', x: 0.0763, y: 0.5837, wordId: 'makassar', shortLabel: '南苏拉威西省会', kind: AtlasPinKind.city, displayName: 'Makassar', labelOffset: Offset(10, 12)),
-        AtlasPin(id: 'e_kupang', x: 0.2415, y: 0.8981, wordId: 'kupang', shortLabel: '东努沙登加拉省会', kind: AtlasPinKind.city, displayName: 'Kupang', labelOffset: Offset(0, 11)),
-        AtlasPin(id: 'e_ambon', x: 0.4217, y: 0.4938, wordId: 'ambon', shortLabel: '马鲁古省会安汶', kind: AtlasPinKind.city, displayName: 'Ambon', labelOffset: Offset(0, 11)),
-        AtlasPin(id: 'e_jayapura', x: 0.9178, y: 0.4206, wordId: 'jayapura', shortLabel: '巴布亚省会查亚普拉', kind: AtlasPinKind.city, displayName: 'Jayapura', labelOffset: Offset(-24, -10)),
-        AtlasPin(id: 'e_merauke', x: 0.9051, y: 0.7931, wordId: 'merauke', shortLabel: '印尼最东端马老奇', kind: AtlasPinKind.city, displayName: 'Merauke', labelOffset: Offset(-22, 10)),
+        AtlasPin(id: 'e_sulawesi', x: 0.1186, y: 0.375, wordId: 'sulawesi', shortLabel: '苏拉威西岛', kind: AtlasPinKind.island, displayName: 'Sulawesi', labelOffset: Offset(8, 0), adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_sulawesi'),
+        AtlasPin(id: 'e_halmahera', x: 0.4091, y: 0.2156, wordId: 'halmahera', shortLabel: '马鲁古最大岛', kind: AtlasPinKind.island, displayName: 'Halmahera', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_maluku_papua'),
+        AtlasPin(id: 'e_papua', x: 0.7391, y: 0.5375, wordId: 'papua', shortLabel: '巴布亚岛', kind: AtlasPinKind.island, displayName: 'Papua', adminLevel: AtlasAdminLevel.island, drillDownBookId: 'pkp_maluku_papua'),
+        AtlasPin(id: 'e_manado', x: 0.2901, y: 0.1694, wordId: 'manado', shortLabel: '北苏拉威西省会', kind: AtlasPinKind.city, displayName: 'Manado', labelOffset: Offset(-6, -11), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'e_makassar', x: 0.0763, y: 0.5837, wordId: 'makassar', shortLabel: '南苏拉威西省会', kind: AtlasPinKind.city, displayName: 'Makassar', labelOffset: Offset(10, 12), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'e_kupang', x: 0.2415, y: 0.8981, wordId: 'kupang', shortLabel: '东努沙登加拉省会', kind: AtlasPinKind.city, displayName: 'Kupang', labelOffset: Offset(0, 11), adminLevel: AtlasAdminLevel.provCapital, drillDownBookId: 'pkp_nusa_tenggara'),
+        AtlasPin(id: 'e_ambon', x: 0.4217, y: 0.4938, wordId: 'ambon', shortLabel: '马鲁古省会安汶', kind: AtlasPinKind.city, displayName: 'Ambon', labelOffset: Offset(0, 11), adminLevel: AtlasAdminLevel.provCapital, drillDownBookId: 'pkp_maluku_papua'),
+        AtlasPin(id: 'e_jayapura', x: 0.9178, y: 0.4206, wordId: 'jayapura', shortLabel: '巴布亚省会查亚普拉', kind: AtlasPinKind.city, displayName: 'Jayapura', labelOffset: Offset(-24, -10), adminLevel: AtlasAdminLevel.provCapital),
+        AtlasPin(id: 'e_merauke', x: 0.9051, y: 0.7931, wordId: 'merauke', shortLabel: '印尼最东端马老奇', kind: AtlasPinKind.city, displayName: 'Merauke', labelOffset: Offset(-22, 10), adminLevel: AtlasAdminLevel.city),
       ],
     ),
   ],
 );
 
-class _IndonesiaMapPainter extends CustomPainter {
-  const _IndonesiaMapPainter({
+class IndonesiaMapPainter extends CustomPainter {
+  const IndonesiaMapPainter({
     required this.indonesia,
     required this.neighbors,
     required this.equatorY,
@@ -179,7 +179,7 @@ class _IndonesiaMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _IndonesiaMapPainter oldDelegate) =>
+  bool shouldRepaint(covariant IndonesiaMapPainter oldDelegate) =>
       oldDelegate.indonesia != indonesia ||
       oldDelegate.neighbors != neighbors ||
       oldDelegate.equatorY != equatorY ||
