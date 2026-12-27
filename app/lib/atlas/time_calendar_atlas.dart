@@ -469,17 +469,17 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
             children: [
               Container(
                 color: bgColor,
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 child: Column(
                   children: [
                     // 顶部数字读数 + 拖动提示
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(
                             color: k.surface,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(9),
                             border: Border.all(color: k.line.withValues(alpha: 0.8), width: 0.8),
                           ),
                           child: Row(
@@ -489,17 +489,17 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                                 info.digital,
                                 key: const ValueKey('clock.digital'),
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: k.nInk,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               Text(
                                 info.period,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                   color: kSpeakGreen,
                                 ),
@@ -508,18 +508,18 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                           ),
                         ),
                         const Spacer(),
-                        Icon(Icons.touch_app_outlined, size: 13, color: k.nFaint2),
+                        Icon(Icons.touch_app_outlined, size: 12.5, color: k.nFaint2),
                         const SizedBox(width: 3),
                         Text(
                           '拖动分针调时',
-                          style: TextStyle(fontSize: 10.5, color: k.nFaint2),
+                          style: TextStyle(fontSize: 10, color: k.nFaint2),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    // 交互表盘 + 规则高亮微标
+                    const SizedBox(height: 5),
+                    // 交互表盘 + 规则高亮微标（紧凑高度保证一屏闭环）
                     SizedBox(
-                      height: 232,
+                      height: 186,
                       child: LayoutBuilder(
                         builder: (ctx, c) {
                           final dialBoxSize = Size(c.maxWidth, c.maxHeight);
@@ -574,7 +574,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     // 快捷步进按钮栏（窄屏整齐排成 3+3，宽屏自然一行 6 个）
                     LayoutBuilder(
                       builder: (ctx, c) {
@@ -593,20 +593,20 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   buttons[0],
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                   buttons[1],
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                   buttons[2],
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 5),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   buttons[3],
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                   buttons[4],
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                   buttons[5],
                                 ],
                               ),
@@ -615,72 +615,51 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                         }
                         return Wrap(
                           alignment: WrapAlignment.center,
-                          spacing: 6,
-                          runSpacing: 6,
+                          spacing: 5,
+                          runSpacing: 5,
                           children: buttons,
                         );
                       },
                     ),
-                    const SizedBox(height: 10),
-                    // 一日六时段快捷跳转条
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
-                      decoration: BoxDecoration(
-                        color: k.surface,
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(color: k.line.withValues(alpha: 0.7), width: 0.75),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 7),
+                    // 一日七时段单行横向滑动条（大幅压缩竖屏高度，手机一屏同时看见表盘+读法）
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
                         children: [
-                          Text(
-                            'WAKTU SEHARI',
-                            style: TextStyle(
-                              fontSize: 7.8,
-                              fontWeight: FontWeight.w700,
-                              color: k.nFaint2,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final p in _periods)
-                                GestureDetector(
-                                  key: ValueKey('clock.period-${p.label}'),
-                                  onTap: () => _jumpTo(p.hour, p.minute),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 140),
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: info.period.toLowerCase() == p.label.toLowerCase()
-                                          ? kSpeakGreen
-                                          : k.nFaint2.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: info.period.toLowerCase() == p.label.toLowerCase()
-                                            ? kSpeakGreen
-                                            : k.line.withValues(alpha: 0.7),
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${p.label} ${p.range}',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: info.period.toLowerCase() == p.label.toLowerCase()
-                                            ? Colors.white
-                                            : k.nT1,
-                                      ),
-                                    ),
+                          for (var i = 0; i < _periods.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 5),
+                            GestureDetector(
+                              key: ValueKey('clock.period-${_periods[i].label}'),
+                              onTap: () => _jumpTo(_periods[i].hour, _periods[i].minute),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 140),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: info.period.toLowerCase() == _periods[i].label.toLowerCase()
+                                      ? kSpeakGreen
+                                      : k.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: info.period.toLowerCase() == _periods[i].label.toLowerCase()
+                                        ? kSpeakGreen
+                                        : k.line.withValues(alpha: 0.75),
+                                    width: 0.8,
                                   ),
                                 ),
-                            ],
-                          ),
+                                child: Text(
+                                  '${_periods[i].label} ${_periods[i].range}',
+                                  style: TextStyle(
+                                    fontSize: 9.8,
+                                    fontWeight: FontWeight.w600,
+                                    color: info.period.toLowerCase() == _periods[i].label.toLowerCase()
+                                        ? Colors.white
+                                        : k.nT1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -728,12 +707,12 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        // ── 实时印尼语报时读法卡 ──
+        const SizedBox(height: 8),
+        // ── 实时印尼语报时读法卡（紧凑一屏版） ──
         Container(
           key: const ValueKey('clock.readoutCard'),
           width: double.infinity,
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           decoration: BoxDecoration(
             color: k.surface,
             borderRadius: BorderRadius.circular(16),
@@ -799,13 +778,13 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               if (_quizHidden)
                 GestureDetector(
                   onTap: () => setState(() => _quizHidden = false),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                     decoration: BoxDecoration(
                       color: k.nFaint2.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
@@ -814,7 +793,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                     child: Text(
                       '先试着用印尼语读出 ${info.digital}（${info.periodZh}），点此揭晓答案',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: k.nT2),
+                      style: TextStyle(fontSize: 12.5, color: k.nT2),
                     ),
                   ),
                 )
@@ -825,7 +804,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                       TextSpan(
                         text: info.phrase,
                         style: TextStyle(
-                          fontSize: 17.5,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: k.nT1,
                         ),
@@ -833,7 +812,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                       TextSpan(
                         text: '  ${info.period}',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: kSpeakGreen,
                         ),
@@ -842,76 +821,66 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                   ),
                   key: const ValueKey('clock.phrase'),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 3),
                 Text(
                   info.explanation,
-                  style: TextStyle(fontSize: 12.2, height: 1.42, color: k.nT1),
+                  style: TextStyle(fontSize: 11.4, height: 1.35, color: k.nT1),
                 ),
-                const SizedBox(height: 9),
+                const SizedBox(height: 6),
                 Container(
                   key: const ValueKey('clock.alternatives'),
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+                  padding: const EdgeInsets.fromLTRB(9, 6, 9, 5),
                   decoration: BoxDecoration(
                     color: k.nFaint2.withValues(alpha: 0.055),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: k.line.withValues(alpha: 0.65), width: 0.7),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '其他常见读法',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: k.nT2,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
                       for (final alt in info.alternatives)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 3.5),
+                          padding: const EdgeInsets.only(bottom: 2.5),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                width: 42,
-                                padding: const EdgeInsets.symmetric(vertical: 1),
+                                width: 40,
+                                padding: const EdgeInsets.symmetric(vertical: 0.5),
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   color: k.surface,
-                                  borderRadius: BorderRadius.circular(5),
+                                  borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: k.line.withValues(alpha: 0.8), width: 0.65),
                                 ),
                                 child: Text(
                                   alt.tag,
                                   style: TextStyle(
-                                    fontSize: 9.2,
+                                    fontSize: 8.8,
                                     fontWeight: FontWeight.w700,
                                     color: k.nT2,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 7),
+                              const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   alt.text,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11.3,
                                     fontWeight: FontWeight.w600,
                                     color: k.nT1,
-                                    height: 1.3,
+                                    height: 1.25,
                                   ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      const SizedBox(height: 2),
                       Text(
                         '提示：时刻用 pukul、时长用 jam；lewat 与 lebih 通用。',
-                        style: TextStyle(fontSize: 10.2, color: k.nFaint2, height: 1.35),
+                        style: TextStyle(fontSize: 9.8, color: k.nFaint2, height: 1.25),
                       ),
                     ],
                   ),
@@ -955,7 +924,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
         decoration: BoxDecoration(
           color: k.surface,
           borderRadius: BorderRadius.circular(8),
@@ -1010,8 +979,8 @@ class _InteractiveDialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    // 兼顾 320px 窄屏：保证左右 Seperempat / Kurang 胶囊与拖动圆柄互不压挡
-    final r = math.min(size.width < 305 ? size.width * 0.21 : size.width * 0.228, size.height * 0.345);
+    // 兼顾 320px 窄屏与紧凑一屏高度：保证左右 Seperempat / Kurang 胶囊与拖动圆柄互不压挡
+    final r = math.min(size.width < 305 ? size.width * 0.205 : size.width * 0.228, size.height * 0.365);
     final clockRect = Rect.fromCircle(center: center, radius: r);
 
     // 钟面底盘

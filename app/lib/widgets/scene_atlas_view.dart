@@ -128,7 +128,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             activeIndex: _viewIndex,
             labels: [for (final v in widget.atlas.views) v.label],
             compact: true,
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 10),
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 7),
             onChanged: (i) {
               setState(() {
                 _viewIndex = i;
@@ -148,12 +148,14 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             _selectedWordCard(context, selectedPin, pinNo, selectedCard),
         ],
         if (widget.atlas.sourceNote.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               '图资来源：${widget.atlas.sourceNote}',
-              style: TextStyle(fontSize: 11, color: context.k.nFaint2),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: context.k.nFaint2),
             ),
           ),
         ],

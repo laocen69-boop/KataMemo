@@ -283,16 +283,16 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
             children: [
               Container(
                 color: bgColor,
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
                 child: Column(
                   children: [
-                    // ── 星期 7 天（随真实日期自动高亮，周末珊瑚色区分） ──
+                    // ── 星期 7 天（单行横向自适应，节省竖屏高度） ──
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+                      padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
                       decoration: BoxDecoration(
                         color: k.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(color: k.line.withValues(alpha: 0.72), width: 0.8),
                       ),
                       child: Column(
@@ -303,10 +303,10 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                               Text(
                                 'NAMA HARI (7 HARI)',
                                 style: TextStyle(
-                                  fontSize: 7.8,
+                                  fontSize: 7.6,
                                   fontWeight: FontWeight.w700,
                                   color: k.nFaint2,
-                                  letterSpacing: 0.8,
+                                  letterSpacing: 0.7,
                                 ),
                               ),
                               const Spacer(),
@@ -314,7 +314,7 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                                 info.numericDmy,
                                 key: const ValueKey('date.dmy'),
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 10.2,
                                   fontWeight: FontWeight.w700,
                                   color: kSpeakGreen,
                                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -322,70 +322,62 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 7),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (var i = 0; i < kIndonesianWeekdays.length; i++)
-                                _dayNameChip(
-                                  kIndonesianWeekdays[i],
-                                  active: info.weekdayName == kIndonesianWeekdays[i],
-                                  weekend: i >= 5,
-                                  coral: coral,
-                                  k: k,
-                                ),
-                            ],
+                          const SizedBox(height: 5),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < kIndonesianWeekdays.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 4),
+                                  _dayNameChip(
+                                    kIndonesianWeekdays[i],
+                                    active: info.weekdayName == kIndonesianWeekdays[i],
+                                    weekend: i >= 5,
+                                    coral: coral,
+                                    k: k,
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     // ── 日期与年份选择器（TANGGAL & TAHUN） ──
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+                      padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
                       decoration: BoxDecoration(
                         color: k.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(color: k.line.withValues(alpha: 0.72), width: 0.8),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'TANGGAL & TAHUN',
-                            style: TextStyle(
-                              fontSize: 7.8,
-                              fontWeight: FontWeight.w700,
-                              color: k.nFaint2,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          // 日期控制行
                           Row(
                             children: [
                               _miniStep('−', () => _setDay(_day - 1), k, key: const ValueKey('date.dPrev')),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: kSpeakGreen.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(7),
                                 ),
                                 child: Text(
                                   '$_day 日',
                                   key: const ValueKey('date.dayLabel'),
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: kSpeakGreen,
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                               _miniStep('+', () => _setDay(_day + 1), k, key: const ValueKey('date.dNext')),
                               const Spacer(),
                               _quickChip('1', _day == 1, () => _setDay(1), k, key: const ValueKey('date.d1')),
@@ -401,8 +393,7 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 7),
-                          // 年份控制行
+                          const SizedBox(height: 5),
                           Row(
                             children: [
                               _miniStep('−', () => _setYear(_year - 1), k, key: const ValueKey('date.yPrev')),
@@ -411,7 +402,7 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                                 '$_year',
                                 key: const ValueKey('date.yearLabel'),
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
                                   color: k.nInk,
                                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -438,14 +429,14 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    // ── 12 个月份桌面月历选择网格（NAMA BULAN） ──
+                    const SizedBox(height: 6),
+                    // ── 12 个月份紧凑 4×3 月历选择网格（直省 ~130px 竖屏高度） ──
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 7),
                       decoration: BoxDecoration(
                         color: k.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(color: k.line.withValues(alpha: 0.72), width: 0.8),
                       ),
                       child: Column(
@@ -454,21 +445,21 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                           Text(
                             'NAMA BULAN (12 BULAN)',
                             style: TextStyle(
-                              fontSize: 7.8,
+                              fontSize: 7.6,
                               fontWeight: FontWeight.w700,
                               color: k.nFaint2,
-                              letterSpacing: 0.8,
+                              letterSpacing: 0.7,
                             ),
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 5),
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 6,
-                              crossAxisSpacing: 6,
-                              childAspectRatio: 2.05,
+                              crossAxisCount: 4,
+                              mainAxisSpacing: 5,
+                              crossAxisSpacing: 5,
+                              childAspectRatio: 1.72,
                             ),
                             itemCount: 12,
                             itemBuilder: (ctx, i) {
@@ -482,54 +473,53 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                                 onTap: () => _setMonth(mNum),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 140),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: selected
                                         ? accent
                                         : (isLight ? const Color(0xFFF8FAFB) : const Color(0xFF1A282D)),
-                                    borderRadius: BorderRadius.circular(9),
+                                    borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: selected ? accent : k.line.withValues(alpha: 0.75),
                                       width: 0.8,
                                     ),
                                   ),
-                                  clipBehavior: Clip.antiAlias,
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                                        child: Row(
-                                          children: [
-                                            Text(
-                                              mNum.toString().padLeft(2, '0'),
-                                              style: TextStyle(
-                                                fontSize: 8.4,
-                                                fontWeight: FontWeight.w800,
-                                                color: selected ? Colors.white.withValues(alpha: 0.9) : accent,
-                                                fontFeatures: const [FontFeature.tabularFigures()],
-                                              ),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            mNum.toString().padLeft(2, '0'),
+                                            style: TextStyle(
+                                              fontSize: 7.6,
+                                              fontWeight: FontWeight.w800,
+                                              color: selected ? Colors.white.withValues(alpha: 0.9) : accent,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
                                             ),
-                                            const Spacer(),
-                                            Text(
-                                              '$maxD hr',
-                                              style: TextStyle(
-                                                fontSize: 7.4,
-                                                fontWeight: FontWeight.w600,
-                                                color: selected ? Colors.white.withValues(alpha: 0.85) : k.nFaint2,
-                                              ),
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            '$maxD hr',
+                                            style: TextStyle(
+                                              fontSize: 6.8,
+                                              fontWeight: FontWeight.w600,
+                                              color: selected ? Colors.white.withValues(alpha: 0.85) : k.nFaint2,
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        kIndonesianMonths[i],
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: selected ? Colors.white : k.nT1,
+                                      const SizedBox(height: 1),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          kIndonesianMonths[i],
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 9.8,
+                                            fontWeight: FontWeight.w700,
+                                            color: selected ? Colors.white : k.nT1,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -593,12 +583,12 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        // ── 实时印尼语日期读写法卡 ──
+        const SizedBox(height: 8),
+        // ── 实时印尼语日期读写法卡（紧凑一屏版） ──
         Container(
           key: const ValueKey('date.readoutCard'),
           width: double.infinity,
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           decoration: BoxDecoration(
             color: k.surface,
             borderRadius: BorderRadius.circular(16),
@@ -662,13 +652,13 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               if (_quizHidden)
                 GestureDetector(
                   onTap: () => setState(() => _quizHidden = false),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                     decoration: BoxDecoration(
                       color: k.nFaint2.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
@@ -677,7 +667,7 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                     child: Text(
                       '先试着用印尼语写出并读出 $_year年$_month月$_day日，点此揭晓',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: k.nT2),
+                      style: TextStyle(fontSize: 12.5, color: k.nT2),
                     ),
                   ),
                 )
@@ -686,41 +676,41 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
                   info.writtenFormal,
                   key: const ValueKey('date.written'),
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: k.nT1,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+                  padding: const EdgeInsets.fromLTRB(9, 6, 9, 5),
                   decoration: BoxDecoration(
                     color: k.nFaint2.withValues(alpha: 0.055),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: k.line.withValues(alpha: 0.65), width: 0.7),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _altRow('完整', info.spokenFull, k),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2.5),
                       _altRow('简洁', info.spokenCompact, k),
                       if (info.specialNote != null) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           info.specialNote!,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.4,
                             fontWeight: FontWeight.w600,
                             color: info.month == 8 && info.day == 17 ? coral : kSpeakGreen,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2.5),
                       Text(
-                        '顺序：星期, 日 月 年；日期用基数词（非序数词），类名小写。',
-                        style: TextStyle(fontSize: 10.2, color: k.nFaint2, height: 1.3),
+                        '顺序：星期, 日 月 年；日期用基数词，类名小写。',
+                        style: TextStyle(fontSize: 9.8, color: k.nFaint2, height: 1.25),
                       ),
                     ],
                   ),
