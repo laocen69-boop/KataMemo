@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import 'body_atlas.dart';
+import 'clothes_atlas.dart';
 import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'family_atlas.dart';
@@ -197,6 +198,7 @@ class SceneAtlasRegistry {
     kBodyAtlas,
     kHomeAtlas,
     kKitchenAtlas,
+    kClothesAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -497,6 +499,22 @@ class SceneAtlasRegistry {
     'botol': 'gelas',
     'meja makan': 'piring',
     'teko teh': 'teko',
+    // 日常穿搭与服饰（clothes_atlas）
+    'baju': 'kaus',
+    'celana': 'celana panjang',
+    'mantel': 'jaket',
+    'rompi': 'jaket',
+    'jas': 'kemeja',
+    'seragam': 'kemeja',
+    'jas hujan': 'jaket',
+    'daster': 'gaun',
+    'piama': 'kemeja',
+    'kerah': 'kemeja',
+    'lengan baju': 'kemeja',
+    'saku': 'celana panjang',
+    'kancing': 'kemeja',
+    'ritsleting': 'jaket',
+    'baju kurung': 'gaun',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
