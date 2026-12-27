@@ -86,6 +86,12 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('kemeja'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('celana panjang'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('baju'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('batik'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('kebaya'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('sarung'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('peci'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('songkok'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('hijab'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('cobek'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('ulekan'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('sumpit'), isNotEmpty);
