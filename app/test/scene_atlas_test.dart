@@ -81,6 +81,11 @@ void main() {
       expect(SceneAtlasRegistry.hasAtlasForBook('top_时间日历'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('topc_房间家具'), isTrue);
+      expect(SceneAtlasRegistry.hasAtlasForBook('topc_厨房用具'), isTrue);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('cobek'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('ulekan'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('sumpit'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('nampan'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('guling'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('bak mandi'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('gayung'), isNotEmpty);

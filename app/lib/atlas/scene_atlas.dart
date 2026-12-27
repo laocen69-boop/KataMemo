@@ -10,6 +10,7 @@ import 'direction_atlas.dart';
 import 'family_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
+import 'kitchen_atlas.dart';
 import 'time_calendar_atlas.dart';
 
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
@@ -195,6 +196,7 @@ class SceneAtlasRegistry {
     kTimeCalendarAtlas,
     kBodyAtlas,
     kHomeAtlas,
+    kKitchenAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -464,6 +466,19 @@ class SceneAtlasRegistry {
     'kamar mandi': 'bak mandi',
     'pasta gigi': 'sikat gigi',
     'ember': 'gayung',
+    // 厨房与餐桌（kitchen_atlas，联动 topc_餐具）
+    'dapur': 'kompor',
+    'kuali': 'wajan',
+    'periuk': 'panci',
+    'kukusan': 'dandang',
+    'lesung': 'cobek',
+    'sangkalan': 'talenan',
+    'tudung saji': 'piring',
+    'dispenser': 'termos',
+    'nampan': 'teko',
+    'mangkok': 'mangkuk',
+    'botol': 'gelas',
+    'meja makan': 'piring',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
