@@ -22,7 +22,7 @@ final SceneAtlas kFamilyAtlas = SceneAtlas(
     AtlasViewSpec(
       id: 'blood',
       label: '血亲家谱',
-      aspectRatio: 0.88,
+      aspectRatio: 0.84,
       primaryLegendLabel: 'Inti',
       minorLegendLabel: 'Kerabat',
       painterBuilder: (ctx) => _BloodTreePainter(
@@ -31,23 +31,27 @@ final SceneAtlas kFamilyAtlas = SceneAtlas(
         fontFamily: DefaultTextStyle.of(ctx).style.fontFamily,
       ),
       pins: const [
-        // G0：曾祖辈（父系与母系上方总称）
-        AtlasPin(id: 'f_buyut', x: 0.50, y: 0.075, wordId: 'buyut', shortLabel: '曾祖父 / 曾祖母（亦指曾孙，不区分父系母系）', kind: AtlasPinKind.label, displayName: 'Buyut', badgeLabel: '曾祖辈', isMinor: true),
-        // G1：父系祖辈（左）与母系外祖辈（右）——特意对称绘制，直观展示词形完全相同
-        AtlasPin(id: 'f_kakek_p', x: 0.14, y: 0.23, wordId: 'kakek', shortLabel: '祖父（父系，与外祖父同词）', kind: AtlasPinKind.label, displayName: 'Kakek', badgeLabel: '祖辈'),
+        // G0：父系与母系各自独立的曾祖辈（不共用连线，避免误读为近亲）
+        AtlasPin(id: 'f_buyut_p', x: 0.24, y: 0.075, wordId: 'buyut', shortLabel: '父系曾祖父 / 曾祖母（亦指曾孙，不区分父系母系）', kind: AtlasPinKind.label, displayName: 'Buyut', badgeLabel: '曾祖辈', isMinor: true),
+        AtlasPin(id: 'f_buyut_m', x: 0.76, y: 0.075, wordId: 'buyut', shortLabel: '母系外曾祖父 / 外曾祖母（与父系同词 buyut）', kind: AtlasPinKind.label, displayName: 'Buyut', badgeLabel: '外曾祖辈', isMinor: true),
+        // G1：父系祖辈（左）与母系外祖辈（右）——对称绘制，直观展示词形完全相同
+        AtlasPin(id: 'f_kakek_p', x: 0.13, y: 0.23, wordId: 'kakek', shortLabel: '祖父（父系，与外祖父同词）', kind: AtlasPinKind.label, displayName: 'Kakek', badgeLabel: '祖辈'),
         AtlasPin(id: 'f_nenek_p', x: 0.35, y: 0.23, wordId: 'nenek', shortLabel: '祖母（父系，与外祖母同词）', kind: AtlasPinKind.label, displayName: 'Nenek', badgeLabel: '祖辈'),
         AtlasPin(id: 'f_kakek_m', x: 0.65, y: 0.23, wordId: 'kakek', shortLabel: '外祖父（母系，与祖父同词）', kind: AtlasPinKind.label, displayName: 'Kakek', badgeLabel: '外祖辈'),
-        AtlasPin(id: 'f_nenek_m', x: 0.86, y: 0.23, wordId: 'nenek', shortLabel: '外祖母（母系，与祖母同词）', kind: AtlasPinKind.label, displayName: 'Nenek', badgeLabel: '外祖辈'),
-        // G2：父系（Paman / Ayah）═ 母系（Ibu / Bibi）
-        AtlasPin(id: 'f_paman', x: 0.13, y: 0.415, wordId: 'paman', shortLabel: '伯父 / 叔叔（母系舅舅亦同词 paman）', kind: AtlasPinKind.label, displayName: 'Paman', badgeLabel: '旁系长辈', isMinor: true),
-        AtlasPin(id: 'f_ayah', x: 0.35, y: 0.415, wordId: 'ayah', shortLabel: '父亲（较正式，口语 bapak）', kind: AtlasPinKind.label, displayName: 'Ayah', badgeLabel: '直系父母'),
-        AtlasPin(id: 'f_ibu', x: 0.65, y: 0.415, wordId: 'ibu', shortLabel: '母亲（亦作女士尊称）', kind: AtlasPinKind.label, displayName: 'Ibu', badgeLabel: '直系父母'),
-        AtlasPin(id: 'f_bibi', x: 0.87, y: 0.415, wordId: 'bibi', shortLabel: '姨妈 / 舅妈（父系姑姑/伯母亦同词 bibi）', kind: AtlasPinKind.label, displayName: 'Bibi', badgeLabel: '旁系长辈', isMinor: true),
+        AtlasPin(id: 'f_nenek_m', x: 0.87, y: 0.23, wordId: 'nenek', shortLabel: '外祖母（母系，与祖母同词）', kind: AtlasPinKind.label, displayName: 'Nenek', badgeLabel: '外祖辈'),
+        // G2：父系（Paman + Bibi / Ayah）═ 母系（Ibu / Paman + Bibi）
+        // 两侧均上下叠排 Paman 与 Bibi，可分别点击且避免误解为单侧只有叔或姨
+        AtlasPin(id: 'f_paman_p', x: 0.13, y: 0.378, wordId: 'paman', shortLabel: '伯父 / 叔叔（母系舅舅亦同词 paman）', kind: AtlasPinKind.label, displayName: 'Paman', badgeLabel: '旁系长辈', isMinor: true),
+        AtlasPin(id: 'f_bibi_p', x: 0.13, y: 0.452, wordId: 'bibi', shortLabel: '姑姑 / 伯母 / 婶婶（母系姨妈亦同词 bibi）', kind: AtlasPinKind.label, displayName: 'Bibi', badgeLabel: '旁系长辈', isMinor: true),
+        AtlasPin(id: 'f_ayah', x: 0.36, y: 0.415, wordId: 'ayah', shortLabel: '父亲（较正式，口语 bapak）', kind: AtlasPinKind.label, displayName: 'Ayah', badgeLabel: '直系父母'),
+        AtlasPin(id: 'f_ibu', x: 0.64, y: 0.415, wordId: 'ibu', shortLabel: '母亲（亦作女士尊称）', kind: AtlasPinKind.label, displayName: 'Ibu', badgeLabel: '直系父母'),
+        AtlasPin(id: 'f_paman_m', x: 0.87, y: 0.378, wordId: 'paman', shortLabel: '舅舅（父系伯父/叔叔亦同词 paman）', kind: AtlasPinKind.label, displayName: 'Paman', badgeLabel: '旁系长辈', isMinor: true),
+        AtlasPin(id: 'f_bibi_m', x: 0.87, y: 0.452, wordId: 'bibi', shortLabel: '姨妈 / 舅妈（父系姑姑/伯母亦同词 bibi）', kind: AtlasPinKind.label, displayName: 'Bibi', badgeLabel: '旁系长辈', isMinor: true),
         // G3：堂表亲 + 兄弟姐妹（中心珊瑚红圆徽为 Saya）
-        AtlasPin(id: 'f_sepupu_p', x: 0.13, y: 0.59, wordId: 'sepupu', shortLabel: '堂兄弟姐妹（父系，与表亲同词）', kind: AtlasPinKind.label, displayName: 'Sepupu', badgeLabel: '旁系同辈', isMinor: true),
-        AtlasPin(id: 'f_kakak', x: 0.32, y: 0.59, wordId: 'kakak', shortLabel: '哥哥 / 姐姐（不区分性别）', kind: AtlasPinKind.label, displayName: 'Kakak', badgeLabel: '兄弟姐妹'),
-        AtlasPin(id: 'f_adik', x: 0.68, y: 0.59, wordId: 'adik', shortLabel: '弟弟 / 妹妹（不区分性别）', kind: AtlasPinKind.label, displayName: 'Adik', badgeLabel: '兄弟姐妹'),
-        AtlasPin(id: 'f_sepupu_m', x: 0.87, y: 0.59, wordId: 'sepupu', shortLabel: '表兄弟姐妹（母系，与堂亲同词）', kind: AtlasPinKind.label, displayName: 'Sepupu', badgeLabel: '旁系同辈', isMinor: true),
+        AtlasPin(id: 'f_sepupu_p', x: 0.13, y: 0.595, wordId: 'sepupu', shortLabel: '堂兄弟姐妹（父系，与表亲同词）', kind: AtlasPinKind.label, displayName: 'Sepupu', badgeLabel: '旁系同辈', isMinor: true),
+        AtlasPin(id: 'f_kakak', x: 0.32, y: 0.595, wordId: 'kakak', shortLabel: '哥哥 / 姐姐（不区分性别）', kind: AtlasPinKind.label, displayName: 'Kakak', badgeLabel: '兄弟姐妹'),
+        AtlasPin(id: 'f_adik', x: 0.68, y: 0.595, wordId: 'adik', shortLabel: '弟弟 / 妹妹（不区分性别）', kind: AtlasPinKind.label, displayName: 'Adik', badgeLabel: '兄弟姐妹'),
+        AtlasPin(id: 'f_sepupu_m', x: 0.87, y: 0.595, wordId: 'sepupu', shortLabel: '表兄弟姐妹（母系，与堂亲同词）', kind: AtlasPinKind.label, displayName: 'Sepupu', badgeLabel: '旁系同辈', isMinor: true),
         // G4：子辈（侄甥与子女）
         AtlasPin(id: 'f_keponakan', x: 0.32, y: 0.77, wordId: 'keponakan', shortLabel: '侄子 / 侄女 / 外甥 / 外甥女', kind: AtlasPinKind.label, displayName: 'Keponakan', badgeLabel: '旁系晚辈', isMinor: true),
         AtlasPin(id: 'f_anak', x: 0.50, y: 0.77, wordId: 'anak', shortLabel: '儿子 / 女儿 / 孩子', kind: AtlasPinKind.label, displayName: 'Anak', badgeLabel: '直系子辈'),
@@ -188,23 +192,21 @@ class _BloodTreePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     // 淡化世代横线分隔
-    _drawGenBand(canvas, size, 0.145, 'G0', k, isLight, fontFamily);
-    _drawGenBand(canvas, size, 0.325, 'G1', k, isLight, fontFamily);
-    _drawGenBand(canvas, size, 0.505, 'G2', k, isLight, fontFamily);
-    _drawGenBand(canvas, size, 0.68, 'G3', k, isLight, fontFamily);
+    _drawGenBand(canvas, size, 0.125, 'G0', k, isLight, fontFamily);
+    _drawGenBand(canvas, size, 0.31, 'G1', k, isLight, fontFamily);
+    _drawGenBand(canvas, size, 0.515, 'G2', k, isLight, fontFamily);
+    _drawGenBand(canvas, size, 0.685, 'G3', k, isLight, fontFamily);
     _drawGenBand(canvas, size, 0.85, 'G4', k, isLight, fontFamily);
 
-    // G0 Buyut → 两侧 G1 祖辈/外祖辈（先画连线，再画带底色遮罩的微标，避免穿过文字）
-    canvas.drawLine(Offset(w * 0.50, h * 0.075), Offset(w * 0.50, h * 0.125), secPaint);
-    canvas.drawLine(Offset(w * 0.245, h * 0.125), Offset(w * 0.755, h * 0.125), secPaint);
-    canvas.drawLine(Offset(w * 0.245, h * 0.125), Offset(w * 0.245, h * 0.23), secPaint);
-    canvas.drawLine(Offset(w * 0.755, h * 0.125), Offset(w * 0.755, h * 0.23), secPaint);
+    // G0 左右独立 Buyut → 各自 G1 祖辈/外祖辈（互不相连，避免误读为近亲）
+    canvas.drawLine(Offset(w * 0.24, h * 0.075), Offset(w * 0.24, h * 0.23), secPaint);
+    canvas.drawLine(Offset(w * 0.76, h * 0.075), Offset(w * 0.76, h * 0.23), secPaint);
 
     // 两侧微标：Pihak Ayah（父系） / Pihak Ibu（母系）
     _drawTinyText(
       canvas,
       'PIHAK AYAH',
-      Offset(w * 0.245, h * 0.168),
+      Offset(w * 0.24, h * 0.155),
       color: k.nFaint2.withValues(alpha: 0.92),
       fontFamily: fontFamily,
       fontSize: 7.4,
@@ -215,7 +217,7 @@ class _BloodTreePainter extends CustomPainter {
     _drawTinyText(
       canvas,
       'PIHAK IBU',
-      Offset(w * 0.755, h * 0.168),
+      Offset(w * 0.76, h * 0.155),
       color: k.nFaint2.withValues(alpha: 0.92),
       fontFamily: fontFamily,
       fontSize: 7.4,
@@ -224,42 +226,77 @@ class _BloodTreePainter extends CustomPainter {
       haloColor: bgColor,
     );
 
-    // G1 父系：Kakek ═ Nenek → Paman + Ayah
-    _drawDoubleMarriage(canvas, Offset(w * 0.14, h * 0.23), Offset(w * 0.35, h * 0.23), linePaint);
-    canvas.drawLine(Offset(w * 0.245, h * 0.23), Offset(w * 0.245, h * 0.325), linePaint);
-    canvas.drawLine(Offset(w * 0.13, h * 0.325), Offset(w * 0.35, h * 0.325), linePaint);
-    canvas.drawLine(Offset(w * 0.13, h * 0.325), Offset(w * 0.13, h * 0.415), secPaint);
-    canvas.drawLine(Offset(w * 0.35, h * 0.325), Offset(w * 0.35, h * 0.415), linePaint);
+    // G1 父系：Kakek ═ Nenek → (Paman + Bibi) & Ayah
+    _drawDoubleMarriage(canvas, Offset(w * 0.13, h * 0.23), Offset(w * 0.35, h * 0.23), linePaint);
+    canvas.drawLine(Offset(w * 0.24, h * 0.23), Offset(w * 0.24, h * 0.31), linePaint);
+    canvas.drawLine(Offset(w * 0.13, h * 0.31), Offset(w * 0.36, h * 0.31), linePaint);
+    canvas.drawLine(Offset(w * 0.13, h * 0.31), Offset(w * 0.13, h * 0.34), secPaint);
+    canvas.drawLine(Offset(w * 0.36, h * 0.31), Offset(w * 0.36, h * 0.415), linePaint);
 
-    // G1 母系：Kakek ═ Nenek → Ibu + Bibi
-    _drawDoubleMarriage(canvas, Offset(w * 0.65, h * 0.23), Offset(w * 0.86, h * 0.23), linePaint);
-    canvas.drawLine(Offset(w * 0.755, h * 0.23), Offset(w * 0.755, h * 0.325), linePaint);
-    canvas.drawLine(Offset(w * 0.65, h * 0.325), Offset(w * 0.87, h * 0.325), linePaint);
-    canvas.drawLine(Offset(w * 0.65, h * 0.325), Offset(w * 0.65, h * 0.415), linePaint);
-    canvas.drawLine(Offset(w * 0.87, h * 0.325), Offset(w * 0.87, h * 0.415), secPaint);
+    // G1 母系：Kakek ═ Nenek → Ibu & (Paman + Bibi)
+    _drawDoubleMarriage(canvas, Offset(w * 0.65, h * 0.23), Offset(w * 0.87, h * 0.23), linePaint);
+    canvas.drawLine(Offset(w * 0.76, h * 0.23), Offset(w * 0.76, h * 0.31), linePaint);
+    canvas.drawLine(Offset(w * 0.64, h * 0.31), Offset(w * 0.87, h * 0.31), linePaint);
+    canvas.drawLine(Offset(w * 0.64, h * 0.31), Offset(w * 0.64, h * 0.415), linePaint);
+    canvas.drawLine(Offset(w * 0.87, h * 0.31), Offset(w * 0.87, h * 0.34), secPaint);
+
+    // 两侧 Paman / Bibi 浅底分组框（表达同一旁系位置兼指叔伯舅与姑伯母姨）
+    void drawUncleAuntGroup(double cxNorm) {
+      final rect = Rect.fromCenter(
+        center: Offset(w * cxNorm, h * 0.415),
+        width: w * 0.215,
+        height: h * 0.148,
+      );
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(10));
+      canvas.drawRRect(
+        rrect,
+        Paint()..color = k.surface.withValues(alpha: isLight ? 0.58 : 0.42),
+      );
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = k.nFaint2.withValues(alpha: isLight ? 0.36 : 0.45),
+      );
+      // 中间轻量 "/" 分隔提示，视觉上读作 Paman / Bibi
+      _drawTinyText(
+        canvas,
+        '/',
+        Offset(w * cxNorm, h * 0.415),
+        color: k.nFaint2.withValues(alpha: 0.75),
+        fontFamily: fontFamily,
+        fontSize: 8.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.0,
+      );
+    }
+
+    drawUncleAuntGroup(0.13);
+    drawUncleAuntGroup(0.87);
 
     // G2 父母联姻：Ayah ═ Ibu
-    _drawDoubleMarriage(canvas, Offset(w * 0.35, h * 0.415), Offset(w * 0.65, h * 0.415), linePaint);
+    _drawDoubleMarriage(canvas, Offset(w * 0.36, h * 0.415), Offset(w * 0.64, h * 0.415), linePaint);
 
-    // 两侧叔姑姨 → 堂/表亲（Sepupu）
-    canvas.drawLine(Offset(w * 0.13, h * 0.415), Offset(w * 0.13, h * 0.59), secPaint);
-    canvas.drawLine(Offset(w * 0.87, h * 0.415), Offset(w * 0.87, h * 0.59), secPaint);
+    // 两侧 (Paman / Bibi) 组框底 → 堂/表亲（Sepupu）
+    canvas.drawLine(Offset(w * 0.13, h * 0.489), Offset(w * 0.13, h * 0.595), secPaint);
+    canvas.drawLine(Offset(w * 0.87, h * 0.489), Offset(w * 0.87, h * 0.595), secPaint);
 
     // Ayah ═ Ibu → Kakak / Saya / Adik
-    canvas.drawLine(Offset(w * 0.50, h * 0.415), Offset(w * 0.50, h * 0.505), linePaint);
-    canvas.drawLine(Offset(w * 0.32, h * 0.505), Offset(w * 0.68, h * 0.505), linePaint);
-    canvas.drawLine(Offset(w * 0.32, h * 0.505), Offset(w * 0.32, h * 0.59), linePaint);
-    canvas.drawLine(Offset(w * 0.50, h * 0.505), Offset(w * 0.50, h * 0.59), linePaint);
-    canvas.drawLine(Offset(w * 0.68, h * 0.505), Offset(w * 0.68, h * 0.59), linePaint);
+    canvas.drawLine(Offset(w * 0.50, h * 0.415), Offset(w * 0.50, h * 0.515), linePaint);
+    canvas.drawLine(Offset(w * 0.32, h * 0.515), Offset(w * 0.68, h * 0.515), linePaint);
+    canvas.drawLine(Offset(w * 0.32, h * 0.515), Offset(w * 0.32, h * 0.595), linePaint);
+    canvas.drawLine(Offset(w * 0.50, h * 0.515), Offset(w * 0.50, h * 0.595), linePaint);
+    canvas.drawLine(Offset(w * 0.68, h * 0.515), Offset(w * 0.68, h * 0.595), linePaint);
 
     // Kakak → Keponakan
-    canvas.drawLine(Offset(w * 0.32, h * 0.59), Offset(w * 0.32, h * 0.77), secPaint);
+    canvas.drawLine(Offset(w * 0.32, h * 0.595), Offset(w * 0.32, h * 0.77), secPaint);
 
     // Saya → Anak → Cucu
-    canvas.drawLine(Offset(w * 0.50, h * 0.59), Offset(w * 0.50, h * 0.925), linePaint);
+    canvas.drawLine(Offset(w * 0.50, h * 0.595), Offset(w * 0.50, h * 0.925), linePaint);
 
     // 中心参照锚点：Saya（加大珊瑚红圆徽，文字四周留足呼吸）
-    final selfCenter = Offset(w * 0.50, h * 0.59);
+    final selfCenter = Offset(w * 0.50, h * 0.595);
     final selfBg = isLight ? const Color(0xFFE05D4F) : const Color(0xFFEB7B70);
     canvas.drawCircle(selfCenter, 17.5, Paint()..color = selfBg);
     canvas.drawCircle(
