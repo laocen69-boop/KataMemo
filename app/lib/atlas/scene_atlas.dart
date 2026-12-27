@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'color_atlas.dart';
 import 'direction_atlas.dart';
+import 'family_atlas.dart';
 import 'indonesia_map_atlas.dart';
 
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
@@ -182,6 +183,7 @@ class SceneAtlasRegistry {
     kIndonesiaMapAtlas,
     kDirectionAtlas,
     kColorAtlas,
+    kFamilyAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
