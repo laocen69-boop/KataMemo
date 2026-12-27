@@ -105,8 +105,8 @@ class AtlasViewSpec {
   final String? assetPath;
   final CustomPainter Function(BuildContext context)? painterBuilder;
 
-  /// 可选自定义交互视角组件（提供时替代 `InteractiveViewer` 与静态底部词卡）。
-  final WidgetBuilder? customBuilder;
+  /// 可选自定义交互视角组件（提供时替代 `InteractiveViewer` 与静态底部词卡；接收 `initialWordId` 以便按词自动拨到对应状态）。
+  final Widget Function(BuildContext context, String? initialWordId)? customBuilder;
 
   /// 可选底栏图例文案（覆盖 `AtlasPinKind.label` 默认的 `Arah Utama` / `Arah Lain`）。
   final String? primaryLegendLabel;
@@ -297,16 +297,120 @@ class SceneAtlasRegistry {
     );
   }
 
-  /// 反查某个词条出现在哪些图解标点中（助记区零复制联动）。
+  /// 同主题高频衍生/复合词 → 图解锚点词回退映射（不污染图面标点数，查词仍能跳到对应图解位置）。
+  /// ⚠️ 增删键后必须通过 `scene_atlas_test.dart` 的「全部别名均命中真实图解标点」断言。
+  static const Map<String, String> kAtlasWordAliases = <String, String>{
+    // 亲属称谓（family_atlas）
+    'ayah mertua': 'mertua',
+    'ibu mertua': 'mertua',
+    'camer': 'mertua',
+    'kakak ipar': 'ipar',
+    'adik ipar': 'ipar',
+    'ipar laki-laki': 'ipar',
+    'ipar perempuan': 'ipar',
+    'menantu laki-laki': 'menantu',
+    'menantu perempuan': 'menantu',
+    'mantu': 'menantu',
+    'kakek buyut': 'buyut',
+    'nenek buyut': 'buyut',
+    'piut': 'cucu',
+    'cicit': 'cucu',
+    'ponakan': 'keponakan',
+    'saudara kandung': 'saudara',
+    'saudara tiri': 'saudara',
+    'saudara angkat': 'saudara',
+    'saudara sepupu': 'sepupu',
+    'anak kandung': 'anak',
+    'anak tiri': 'anak',
+    'anak angkat': 'anak',
+    'anak sulung': 'anak',
+    'anak tengah': 'anak',
+    'anak bungsu': 'anak',
+    'anak tunggal': 'anak',
+    'semata wayang': 'anak',
+    'ayah tiri': 'ayah',
+    'ibu tiri': 'ibu',
+    'orang tua kandung': 'orang tua',
+    'orang tua tiri': 'orang tua',
+    'orang tua angkat': 'orang tua',
+    'kakak kandung': 'kakak',
+    'adik kandung': 'adik',
+    'suami istri': 'suami',
+    'pakcik': 'paman',
+    'makcik': 'bibi',
+    'opa': 'kakek',
+    'oma': 'nenek',
+    'mbah': 'kakek',
+    'bapak': 'ayah',
+    'mama': 'ibu',
+    'papa': 'ayah',
+    'ayahanda': 'ayah',
+    'ibunda': 'ibu',
+    'adinda': 'adik',
+    'kakanda': 'kakak',
+    'ayunda': 'kakak',
+    // 时间与日历（time_calendar_atlas）
+    'dini hari': 'subuh',
+    'fajar': 'subuh',
+    'senja': 'sore',
+    'petang': 'sore',
+    'tengah hari': 'siang',
+    'esok': 'besok',
+    'besok lusa': 'lusa',
+    'semalam': 'malam',
+    'tadi': 'sekarang',
+    'nanti': 'sekarang',
+    'kini': 'sekarang',
+    'terkadang': 'kadang-kadang',
+    'kerap': 'sering',
+    'senantiasa': 'selalu',
+    'sesekali': 'kadang-kadang',
+    'biasanya': 'sering',
+    'pernah': 'tidak pernah',
+    'sepekan': 'pekan',
+    'sebulan': 'bulan',
+    'setahun': 'tahun',
+    'dekade': 'tahun',
+    'tanggal': 'bulan',
+    'pukul': 'jam',
+    'lebih': 'lewat',
+    'pas': 'tepat',
+    // 方向与空间介词（direction_atlas）
+    'sebelah': 'samping',
+    'di atas': 'atas',
+    'di bawah': 'bawah',
+    'di dalam': 'dalam',
+    'di luar': 'luar',
+    'di depan': 'depan',
+    // 颜色色阶（color_atlas）
+    'kuning gading': 'krem',
+    'kuning langsat': 'kuning',
+    'hijau lumut': 'hijau tua',
+    'biru laut': 'biru',
+    'biru dongker': 'biru tua',
+    'merah darah': 'merah tua',
+    'merah delima': 'merah',
+    'merah cabai': 'merah',
+    'cokelat muda': 'cokelat',
+    'hitam pekat': 'hitam',
+    'putih bersih': 'putih',
+  };
+
+  /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
   static List<AtlasRef> lookupAtlasRefs(
     String wordId, {
     List<SceneAtlas>? atlases,
   }) {
-    if (atlases != null) {
-      return _buildRefMap(atlases)[wordId] ?? const [];
+    final map = atlases != null
+        ? _buildRefMap(atlases)
+        : (_defaultRefCache ??= _buildRefMap(kSceneAtlases));
+    final direct = map[wordId];
+    if (direct != null && direct.isNotEmpty) return direct;
+    final aliasTarget = kAtlasWordAliases[wordId];
+    if (aliasTarget != null) {
+      return map[aliasTarget] ?? const [];
     }
-    _defaultRefCache ??= _buildRefMap(kSceneAtlases);
-    return _defaultRefCache![wordId] ?? const [];
+    return const [];
   }
 
   static Map<String, List<AtlasRef>> _buildRefMap(List<SceneAtlas> list) {

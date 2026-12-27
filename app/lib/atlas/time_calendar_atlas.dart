@@ -257,7 +257,7 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
       aspectRatio: 0.78,
       primaryLegendLabel: 'Utama',
       minorLegendLabel: 'Waktu',
-      customBuilder: (_) => const InteractiveTimeClock(),
+      customBuilder: (_, initId) => InteractiveTimeClock(initialWordId: initId),
       // 保留静态 pins 供助记卡反向定位（AtlasMnemonicBanner）与零重叠测试校验
       pins: const [
         AtlasPin(id: 'tc_tepat', x: 0.50, y: 0.068, wordId: 'tepat', shortLabel: '整点；准时（pukul 08.00 tepat）', kind: AtlasPinKind.label, displayName: 'Tepat', badgeLabel: '报时'),
@@ -314,7 +314,7 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
       aspectRatio: 0.80,
       primaryLegendLabel: 'Bulan / Hari',
       minorLegendLabel: 'Akhir Pekan',
-      customBuilder: (_) => const InteractiveDateBuilder(),
+      customBuilder: (_, initId) => InteractiveDateBuilder(initialWordId: initId),
       // 保留静态 pins 供助记卡反向定位（AtlasMnemonicBanner）与零重叠测试校验
       pins: const [
         // 星期 7 天
@@ -343,14 +343,55 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
   ],
 );
 
+/// 按图解定位跳入的词条 ID 给出最具教学代表性的初始时刻（分钟数）。
+int? timeMinutesForWord(String? wordId) {
+  switch (wordId) {
+    case 'tepat':
+    case 'pas':
+      return 8 * 60;
+    case 'lewat':
+    case 'lebih':
+      return 7 * 60 + 10;
+    case 'seperempat':
+      return 7 * 60 + 15;
+    case 'setengah':
+      return 7 * 60 + 30;
+    case 'kurang':
+      return 7 * 60 + 45;
+    case 'dini hari':
+      return 2 * 60 + 30;
+    case 'subuh':
+    case 'fajar':
+      return 4 * 60 + 30;
+    case 'pagi':
+      return 7 * 60 + 30;
+    case 'siang':
+    case 'tengah hari':
+      return 12 * 60 + 15;
+    case 'sore':
+    case 'petang':
+    case 'senja':
+      return 16 * 60 + 45;
+    case 'malam':
+    case 'semalam':
+      return 20 * 60;
+    case 'tengah malam':
+      return 0;
+    default:
+      return null;
+  }
+}
+
 /// 可手动拖动调时的印尼语报时钟表组件（默认 `07.30` = `setengah delapan`）。
 class InteractiveTimeClock extends StatefulWidget {
   const InteractiveTimeClock({
     super.key,
     this.initialTotalMinutes = 7 * 60 + 30,
+    this.initialWordId,
   });
 
   final int initialTotalMinutes;
+  final String? initialWordId;
 
   @override
   State<InteractiveTimeClock> createState() => _InteractiveTimeClockState();
@@ -376,8 +417,22 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
   @override
   void initState() {
     super.initState();
-    _totalMinutes = ((widget.initialTotalMinutes % _dayMins) + _dayMins) % _dayMins;
+    final mapped = timeMinutesForWord(widget.initialWordId) ?? widget.initialTotalMinutes;
+    _totalMinutes = ((mapped % _dayMins) + _dayMins) % _dayMins;
     _lastMinuteInHour = _totalMinutes % 60;
+  }
+
+  @override
+  void didUpdateWidget(covariant InteractiveTimeClock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialWordId != widget.initialWordId) {
+      final mapped = timeMinutesForWord(widget.initialWordId);
+      if (mapped != null) {
+        _totalMinutes = ((mapped % _dayMins) + _dayMins) % _dayMins;
+        _lastMinuteInHour = _totalMinutes % 60;
+        _quizHidden = false;
+      }
+    }
   }
 
   void _stepMinutes(int delta) {

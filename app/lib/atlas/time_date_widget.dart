@@ -180,6 +180,42 @@ IndonesianDateReading formatIndonesianDate(int year, int month, int day) {
   );
 }
 
+/// 按图解定位跳入的星期/月份词条 ID 给出最具教学代表性的初始日期。
+({int year, int month, int day})? dateForWord(String? wordId) {
+  if (wordId == null || wordId.isEmpty) return null;
+  final w = wordId.toLowerCase();
+  if (w == 'agustus') return (year: 1945, month: 8, day: 17);
+  if (w == 'februari') return (year: 2024, month: 2, day: 29);
+  const monthIdx = <String, int>{
+    'januari': 1,
+    'maret': 3,
+    'april': 4,
+    'mei': 5,
+    'juni': 6,
+    'juli': 7,
+    'september': 9,
+    'oktober': 10,
+    'november': 11,
+    'desember': 12,
+  };
+  final m = monthIdx[w];
+  if (m != null) return (year: 2026, month: m, day: 1);
+
+  // 2026-08-17 为星期一（Senin），顺推一周真实星期
+  const dayOffset = <String, int>{
+    'senin': 17,
+    'selasa': 18,
+    'rabu': 19,
+    'kamis': 20,
+    'jumat': 21,
+    'sabtu': 22,
+    'minggu': 23,
+  };
+  final d = dayOffset[w];
+  if (d != null) return (year: 2026, month: 8, day: d);
+  return null;
+}
+
 /// 可交互印尼语具体日期与星期/月份学习组件（默认展示当前常见学习日期 `2026-08-17` 独立日示例）。
 class InteractiveDateBuilder extends StatefulWidget {
   const InteractiveDateBuilder({
@@ -187,11 +223,13 @@ class InteractiveDateBuilder extends StatefulWidget {
     this.initialYear = 2026,
     this.initialMonth = 8,
     this.initialDay = 17,
+    this.initialWordId,
   });
 
   final int initialYear;
   final int initialMonth;
   final int initialDay;
+  final String? initialWordId;
 
   @override
   State<InteractiveDateBuilder> createState() => _InteractiveDateBuilderState();
@@ -207,9 +245,24 @@ class _InteractiveDateBuilderState extends State<InteractiveDateBuilder> {
   @override
   void initState() {
     super.initState();
-    _year = widget.initialYear.clamp(1900, 2100);
-    _month = widget.initialMonth.clamp(1, 12);
-    _day = widget.initialDay.clamp(1, daysInGregorianMonth(_year, _month));
+    final mapped = dateForWord(widget.initialWordId);
+    _year = (mapped?.year ?? widget.initialYear).clamp(1900, 2100);
+    _month = (mapped?.month ?? widget.initialMonth).clamp(1, 12);
+    _day = (mapped?.day ?? widget.initialDay).clamp(1, daysInGregorianMonth(_year, _month));
+  }
+
+  @override
+  void didUpdateWidget(covariant InteractiveDateBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialWordId != widget.initialWordId) {
+      final mapped = dateForWord(widget.initialWordId);
+      if (mapped != null) {
+        _year = mapped.year;
+        _month = mapped.month;
+        _day = mapped.day;
+        _quizHidden = false;
+      }
+    }
   }
 
   void _setYear(int nextY) {

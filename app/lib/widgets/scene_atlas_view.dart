@@ -140,7 +140,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
           ),
         ],
         if (view.customBuilder != null)
-          view.customBuilder!(context)
+          view.customBuilder!(context, widget.initialWordId)
         else ...[
           _canvasCard(context, view, selectedPin),
           const SizedBox(height: 12),

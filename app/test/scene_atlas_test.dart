@@ -415,4 +415,64 @@ void main() {
       expect(find.byKey(const ValueKey('date.written')), findsOneWidget);
     });
   });
+
+  group('词条别名映射与 initialWordId 智能定位', () {
+    test('kAtlasWordAliases 全部别名均命中真实图解标点（零死链）', () {
+      expect(SceneAtlasRegistry.kAtlasWordAliases, isNotEmpty);
+      for (final entry in SceneAtlasRegistry.kAtlasWordAliases.entries) {
+        final refs = SceneAtlasRegistry.lookupAtlasRefs(entry.key);
+        expect(
+          refs,
+          isNotEmpty,
+          reason: '别名 ${entry.key} -> ${entry.value} 未命中任何已注册图解标点',
+        );
+        expect(refs.first.pin.wordId, entry.value);
+      }
+      expect(SceneAtlasRegistry.lookupAtlasRefs('ibu mertua').first.view.id, 'inlaws');
+      expect(SceneAtlasRegistry.lookupAtlasRefs('dini hari').first.view.id, 'clock');
+      expect(SceneAtlasRegistry.lookupAtlasRefs('merah darah').first.view.id, 'shades');
+      expect(SceneAtlasRegistry.lookupAtlasRefs('di atas').first.view.id, 'spatial');
+    });
+
+    testWidgets('AtlasMnemonicBanner 别名词显示「对应」并传递锚点词 ID', (tester) async {
+      AtlasRef? tapped;
+      await tester.pumpWidget(
+        wrap(
+          AtlasMnemonicBanner(
+            wordId: 'ibu mertua',
+            onTapRef: (r) => tapped = r,
+          ),
+        ),
+      );
+      expect(find.textContaining('对应 Mertua'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('atlas.mnemonic-ibu mertua')));
+      expect(tapped?.pin.wordId, 'mertua');
+    });
+
+    testWidgets('时钟与日期拼装器按 initialWordId 自动拨到对应状态', (tester) async {
+      expect(timeMinutesForWord('kurang'), 7 * 60 + 45);
+      expect(timeMinutesForWord('seperempat'), 7 * 60 + 15);
+      expect(timeMinutesForWord('tepat'), 8 * 60);
+      expect(timeMinutesForWord('malam'), 20 * 60);
+      expect(timeMinutesForWord('tengah malam'), 0);
+
+      await tester.pumpWidget(
+        wrap(const InteractiveTimeClock(key: ValueKey('ic_kurang'), initialWordId: 'kurang')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('07.45'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrap(const InteractiveDateBuilder(key: ValueKey('id_feb'), initialWordId: 'februari')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Kamis, 29 Februari 2024'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrap(const InteractiveDateBuilder(key: ValueKey('id_jum'), initialWordId: 'jumat')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jumat, 21 Agustus 2026'), findsOneWidget);
+    });
+  });
 }

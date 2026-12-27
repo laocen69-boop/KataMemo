@@ -46,7 +46,7 @@ class AtlasMnemonicBanner extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => SceneAtlasScreen(
                 atlas: ref.atlas,
-                initialWordId: wordId,
+                initialWordId: ref.pin.wordId,
               ),
             ),
           );
@@ -67,9 +67,11 @@ class AtlasMnemonicBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  ref.pin.kind == AtlasPinKind.numbered
-                      ? '图解定位 · ${ref.atlas.title}（${ref.view.label} #${ref.pinNumber}）'
-                      : '图解定位 · ${ref.atlas.title}（${ref.view.label} · ${ref.pin.kindLabel}）',
+                  ref.pin.wordId != wordId
+                      ? '图解定位 · ${ref.atlas.title}（${ref.view.label} · 对应 ${ref.pin.displayName ?? ref.pin.wordId}）'
+                      : ref.pin.kind == AtlasPinKind.numbered
+                          ? '图解定位 · ${ref.atlas.title}（${ref.view.label} #${ref.pinNumber}）'
+                          : '图解定位 · ${ref.atlas.title}（${ref.view.label} · ${ref.pin.kindLabel}）',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
