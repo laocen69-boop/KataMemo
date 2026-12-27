@@ -8,7 +8,7 @@ import '../theme/k_colors.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import 'scene_atlas.dart';
 
-/// 印尼语报时解析结果（EYD V 规范：点号分隔 `07.30`，12 小时制口语报时）。
+/// 印尼语报时解析结果（EYD V 规范：点号分隔 `07.30`，覆盖主读法 + 多种等价/口语/24小时制读法）。
 class IndonesianTimeReading {
   const IndonesianTimeReading({
     required this.hour24,
@@ -19,7 +19,7 @@ class IndonesianTimeReading {
     required this.periodZh,
     required this.ruleKey,
     required this.ruleLabel,
-    required this.formalPhrase,
+    required this.alternatives,
     required this.explanation,
   });
 
@@ -33,7 +33,9 @@ class IndonesianTimeReading {
   /// `'tepat' | 'lewat' | 'seperempat' | 'setengah' | 'kurang'`
   final String ruleKey;
   final String ruleLabel;
-  final String formalPhrase;
+
+  /// 其他常见合法读法（如 `lebih`、`jam` 口语简称、直读、正式 24 小时制）。
+  final List<({String tag, String text})> alternatives;
   final String explanation;
 }
 
@@ -101,11 +103,28 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
   final nextH12 = (h + 1) % 12 == 0 ? 12 : (h + 1) % 12;
   final hWord = indonesianNumberWord(h12);
   final nextHWord = indonesianNumberWord(nextH12);
-  final formalPhrase = m == 0
-      ? 'pukul $hWord tepat'
-      : 'pukul $hWord lewat ${indonesianNumberWord(m)}';
+  final h24Word = indonesianNumberWord(h);
+  final mWord = indonesianNumberWord(m);
+  final mDigitWord = m == 0 ? 'nol nol' : (m < 10 ? 'nol $mWord' : mWord);
+  final mColloqWord = m == 0 ? 'pas' : (m < 10 ? 'kosong $mWord' : mWord);
+
+  final alts = <({String tag, String text})>[];
+  void add24h() {
+    if (h >= 13) {
+      alts.add((tag: '24时制', text: 'pukul $h24Word $mDigitWord'));
+    } else if (h == 0) {
+      alts.add((tag: '24时制', text: 'pukul nol $mDigitWord'));
+    }
+  }
 
   if (m == 0) {
+    alts.add((tag: '口语', text: 'jam $hWord / jam $hWord pas'));
+    if (h == 12) {
+      alts.add((tag: '常用', text: 'tengah hari（正午）'));
+    } else if (h > 0) {
+      alts.add((tag: '直说', text: 'pukul $hWord $period'));
+    }
+    add24h();
     return IndonesianTimeReading(
       hour24: h,
       minute: m,
@@ -115,13 +134,17 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
       periodZh: periodZh,
       ruleKey: 'tepat',
       ruleLabel: 'Tepat',
-      formalPhrase: '正式 24 小时制：pukul $digital',
+      alternatives: alts,
       explanation: h == 0
           ? '零点整（午夜），口语常说 pukul dua belas tengah malam。'
-          : '整点表达：pukul + 小时数 + tepat（准点/整）。',
+          : '整点：正式用 pukul … tepat，日常常省 tepat 直接说 jam $hWord。',
     );
   }
   if (m == 15) {
+    alts.add((tag: 'lebih', text: 'pukul $hWord lebih seperempat'));
+    alts.add((tag: '直读', text: 'pukul $hWord lewat lima belas'));
+    alts.add((tag: '口语', text: 'jam $hWord lima belas'));
+    add24h();
     return IndonesianTimeReading(
       hour24: h,
       minute: m,
@@ -131,11 +154,15 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
       periodZh: periodZh,
       ruleKey: 'seperempat',
       ruleLabel: 'Seperempat',
-      formalPhrase: '等价写法：$formalPhrase',
-      explanation: '过一刻钟（15 分）：seperempat = 四分之一，用 lewat 表示“过”。',
+      alternatives: alts,
+      explanation: '过一刻（15 分）：seperempat = 四分之一；lewat 与 lebih 均表“过”。',
     );
   }
   if (m == 30) {
+    alts.add((tag: '直读', text: 'pukul $hWord lewat tiga puluh'));
+    alts.add((tag: 'lebih', text: 'pukul $hWord lebih tiga puluh'));
+    alts.add((tag: '口语', text: 'jam $hWord tiga puluh'));
+    add24h();
     return IndonesianTimeReading(
       hour24: h,
       minute: m,
@@ -145,11 +172,15 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
       periodZh: periodZh,
       ruleKey: 'setengah',
       ruleLabel: 'Setengah',
-      formalPhrase: '等价写法：$formalPhrase',
-      explanation: '最易错！半点要说“到下一个整点 $nextHWord 的一半”，不是 $hWord。',
+      alternatives: alts,
+      explanation: '最易错！半点要说“到下一个整点 $nextHWord 的一半”，怕绕口也可用直读。',
     );
   }
   if (m == 45) {
+    alts.add((tag: '直读', text: 'pukul $hWord lewat empat puluh lima'));
+    alts.add((tag: 'lebih', text: 'pukul $hWord lebih empat puluh lima'));
+    alts.add((tag: '口语', text: 'jam $hWord empat puluh lima'));
+    add24h();
     return IndonesianTimeReading(
       hour24: h,
       minute: m,
@@ -159,36 +190,44 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
       periodZh: periodZh,
       ruleKey: 'kurang',
       ruleLabel: 'Kurang',
-      formalPhrase: '等价写法：$formalPhrase',
-      explanation: '差一刻到下一个整点 $nextHWord：用 kurang（少/差）+ seperempat（一刻）。',
+      alternatives: alts,
+      explanation: '差一刻到下一个整点 $nextHWord：用 kurang + seperempat，也可用直读。',
     );
   }
   if (m < 30) {
+    alts.add((tag: 'lebih', text: 'pukul $hWord lebih $mWord'));
+    alts.add((tag: '口语', text: 'jam $hWord $mColloqWord'));
+    add24h();
     return IndonesianTimeReading(
       hour24: h,
       minute: m,
       digital: digital,
-      phrase: 'pukul $hWord lewat ${indonesianNumberWord(m)}',
+      phrase: 'pukul $hWord lewat $mWord',
       period: period,
       periodZh: periodZh,
       ruleKey: 'lewat',
       ruleLabel: 'Lewat',
-      formalPhrase: '正式 24 小时制：pukul $digital',
-      explanation: '01–29 分：当前小时 $hWord + lewat（过）+ 分钟数 ${indonesianNumberWord(m)}。',
+      alternatives: alts,
+      explanation: '01–29 分：当前小时 $hWord + lewat/lebih（过）+ $mWord。',
     );
   }
   final rem = 60 - m;
+  final remWord = indonesianNumberWord(rem);
+  alts.add((tag: '直读', text: 'pukul $hWord lewat $mWord'));
+  alts.add((tag: 'lebih', text: 'pukul $hWord lebih $mWord'));
+  alts.add((tag: '口语', text: 'jam $hWord $mWord'));
+  add24h();
   return IndonesianTimeReading(
     hour24: h,
     minute: m,
     digital: digital,
-    phrase: 'pukul $nextHWord kurang ${indonesianNumberWord(rem)}',
+    phrase: 'pukul $nextHWord kurang $remWord',
     period: period,
     periodZh: periodZh,
     ruleKey: 'kurang',
     ruleLabel: 'Kurang',
-    formalPhrase: '等价写法：$formalPhrase',
-    explanation: '31–59 分：下一小时 $nextHWord + kurang（差）+ 剩余分钟 ${indonesianNumberWord(rem)}。',
+    alternatives: alts,
+    explanation: '31–59 分：下一小时 $nextHWord + kurang（差）+ $remWord；也常直接念数字。',
   );
 }
 
@@ -768,12 +807,76 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                 const SizedBox(height: 5),
                 Text(
                   info.explanation,
-                  style: TextStyle(fontSize: 12.5, height: 1.45, color: k.nT1),
+                  style: TextStyle(fontSize: 12.2, height: 1.42, color: k.nT1),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  info.formalPhrase,
-                  style: TextStyle(fontSize: 11.5, color: k.nT2),
+                const SizedBox(height: 9),
+                Container(
+                  key: const ValueKey('clock.alternatives'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+                  decoration: BoxDecoration(
+                    color: k.nFaint2.withValues(alpha: 0.055),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: k.line.withValues(alpha: 0.65), width: 0.7),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '其他常见读法',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: k.nT2,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      for (final alt in info.alternatives)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3.5),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 42,
+                                padding: const EdgeInsets.symmetric(vertical: 1),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: k.surface,
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: k.line.withValues(alpha: 0.8), width: 0.65),
+                                ),
+                                child: Text(
+                                  alt.tag,
+                                  style: TextStyle(
+                                    fontSize: 9.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: k.nT2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  alt.text,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: k.nT1,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '提示：pukul 偏正式，jam 偏口语；lewat 与 lebih 在报时中可互换。',
+                        style: TextStyle(fontSize: 10.2, color: k.nFaint2, height: 1.3),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ],

@@ -297,6 +297,21 @@ void main() {
       expect(formatIndonesianTime(20, 30).phrase, 'pukul setengah sembilan');
       expect(formatIndonesianTime(20, 30).period, 'malam');
       expect(indonesianNumberWord(29), 'dua puluh sembilan');
+
+      final r0730 = formatIndonesianTime(7, 30).alternatives.map((e) => e.text).toList();
+      expect(r0730, contains('pukul tujuh lewat tiga puluh'));
+      expect(r0730, contains('pukul tujuh lebih tiga puluh'));
+      expect(r0730, contains('jam tujuh tiga puluh'));
+
+      final r1620 = formatIndonesianTime(16, 20).alternatives.map((e) => e.text).toList();
+      expect(r1620, contains('pukul empat lebih dua puluh'));
+      expect(r1620, contains('pukul enam belas dua puluh'));
+
+      final r0705 = formatIndonesianTime(7, 5).alternatives.map((e) => e.text).toList();
+      expect(r0705, contains('jam tujuh kosong lima'));
+
+      final r1200 = formatIndonesianTime(12, 0).alternatives.map((e) => e.text).toList();
+      expect(r1200.any((s) => s.contains('tengah hari')), isTrue);
     });
 
     testWidgets('按钮步进 / 时段跳转 / 随机自测揭晓均正常联动', (tester) async {
