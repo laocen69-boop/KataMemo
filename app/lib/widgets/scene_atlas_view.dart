@@ -231,16 +231,35 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             ),
             child: Row(
               children: [
-                Icon(Icons.touch_app_outlined, size: 14, color: k.nFaint2),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    '点击编号查看词卡，双指可缩放查看细节',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: k.nT2),
+                if (view.pins.any((p) => p.kind != AtlasPinKind.numbered)) ...[
+                  Expanded(
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.island))
+                          _legendItem(context, AtlasPinKind.island, '岛屿'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.city))
+                          _legendItem(context, AtlasPinKind.city, '城市'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.landmark))
+                          _legendItem(context, AtlasPinKind.landmark, '火山/海峡'),
+                      ],
+                    ),
                   ),
-                ),
+                ] else ...[
+                  Icon(Icons.touch_app_outlined, size: 14, color: k.nFaint2),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      '点击编号查看词卡，双指可缩放查看细节',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: k.nT2),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () => _zoomCtl.value = Matrix4.identity(),
                   child: Text(
@@ -279,6 +298,48 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     return ColoredBox(color: context.k.nFaint2.withValues(alpha: 0.06));
   }
 
+  static const Color _landmarkAmber = Color(0xFFD97706);
+
+  Widget _legendItem(BuildContext context, AtlasPinKind kind, String text) {
+    final k = context.k;
+    final Widget dot = switch (kind) {
+      AtlasPinKind.island => Container(
+          width: 11,
+          height: 6,
+          decoration: BoxDecoration(
+            color: k.tint,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: kSpeakGreen.withValues(alpha: 0.7), width: 0.8),
+          ),
+        ),
+      AtlasPinKind.city => Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: kSpeakGreen,
+            shape: BoxShape.circle,
+          ),
+        ),
+      AtlasPinKind.landmark => Transform.rotate(
+          angle: 0.785398,
+          child: Container(
+            width: 6.5,
+            height: 6.5,
+            color: _landmarkAmber,
+          ),
+        ),
+      AtlasPinKind.numbered => const SizedBox.shrink(),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        dot,
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(fontSize: 10.5, color: k.nT2)),
+      ],
+    );
+  }
+
   Widget _buildPin(
     BuildContext context, {
     required AtlasPin pin,
@@ -287,6 +348,174 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     required double canvasHeight,
     required bool selected,
   }) {
+    if (pin.kind == AtlasPinKind.island) {
+      final label = pin.displayName ?? pin.wordId;
+      final estW = label.length * 10.5 + 12.0;
+      const pillH = 18.0;
+      final left = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
+          .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
+      final top = (pin.y * canvasHeight + pin.labelOffset.dy - pillH / 2)
+          .clamp(2.0, (canvasHeight - pillH - 2.0).clamp(2.0, double.infinity));
+      return Positioned(
+        left: left,
+        top: top,
+        child: GestureDetector(
+          key: ValueKey('atlas.pin-${pin.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _selectedPinId = pin.id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            height: pillH,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected
+                  ? kSpeakGreen
+                  : context.k.surface.withValues(alpha: 0.86),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: selected
+                    ? Colors.white
+                    : kSpeakGreen.withValues(alpha: 0.55),
+                width: selected ? 1.2 : 0.7,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: selected ? 0.18 : 0.08),
+                  blurRadius: selected ? 4 : 2,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? Colors.white : context.k.deep,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (pin.kind == AtlasPinKind.city || pin.kind == AtlasPinKind.landmark) {
+      final isLandmark = pin.kind == AtlasPinKind.landmark;
+      final dotColor = isLandmark ? _landmarkAmber : kSpeakGreen;
+      final hitSize = selected ? 20.0 : 18.0;
+      final visualSize = isLandmark
+          ? (selected ? 10.0 : 8.0)
+          : (pin.isCapital ? (selected ? 12.0 : 10.0) : (selected ? 9.5 : 7.5));
+      final label = pin.displayName ?? '';
+      final left = (pin.x * canvasWidth - hitSize / 2)
+          .clamp(0.0, (canvasWidth - hitSize).clamp(0.0, double.infinity));
+      final top = (pin.y * canvasHeight - hitSize / 2)
+          .clamp(0.0, (canvasHeight - hitSize).clamp(0.0, double.infinity));
+
+      final Widget marker = isLandmark
+          ? Transform.rotate(
+              angle: 0.785398,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: visualSize,
+                height: visualSize,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  border: Border.all(
+                    color: Colors.white,
+                    width: selected ? 1.8 : 1.1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: dotColor.withValues(alpha: selected ? 0.45 : 0.2),
+                      blurRadius: selected ? 5 : 2,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: visualSize,
+              height: visualSize,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: (selected || pin.isCapital) ? 1.8 : 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: dotColor.withValues(alpha: (selected || pin.isCapital) ? 0.42 : 0.18),
+                    blurRadius: selected ? 6 : 2,
+                  ),
+                ],
+              ),
+            );
+
+      final children = <Widget>[
+        Positioned(
+          left: left,
+          top: top,
+          child: GestureDetector(
+            key: ValueKey('atlas.pin-${pin.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _selectedPinId = pin.id),
+            child: SizedBox(
+              width: hitSize,
+              height: hitSize,
+              child: Center(child: marker),
+            ),
+          ),
+        ),
+      ];
+
+      if (label.isNotEmpty) {
+        final estW = label.length * 9.5 + 6.0;
+        final lx = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
+            .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
+        final ly = (pin.y * canvasHeight + pin.labelOffset.dy - 7.0)
+            .clamp(2.0, (canvasHeight - 14.0).clamp(2.0, double.infinity));
+        children.add(
+          Positioned(
+            left: lx,
+            top: ly,
+            child: IgnorePointer(
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 9.0,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected
+                      ? dotColor
+                      : context.k.nT1.withValues(alpha: 0.90),
+                  shadows: [
+                    Shadow(
+                      color: context.k.surface.withValues(alpha: 0.95),
+                      blurRadius: 3,
+                    ),
+                    Shadow(
+                      color: context.k.surface.withValues(alpha: 0.95),
+                      blurRadius: 3,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return Positioned.fill(child: Stack(children: children));
+    }
+
     const baseSize = 24.0;
     const activeSize = 28.0;
     final size = selected ? activeSize : baseSize;
@@ -378,24 +607,47 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
         children: [
           Row(
             children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: kSpeakGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '$number',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFeatures: [FontFeature.tabularFigures()],
+              if (pin.kind == AtlasPinKind.numbered)
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: kSpeakGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '$number',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: pin.kind == AtlasPinKind.landmark
+                        ? _landmarkAmber.withValues(alpha: 0.14)
+                        : (pin.kind == AtlasPinKind.island
+                            ? k.tint
+                            : kSpeakGreen.withValues(alpha: 0.14)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    pin.kindLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: pin.kind == AtlasPinKind.landmark
+                          ? _landmarkAmber
+                          : (pin.kind == AtlasPinKind.island ? k.deep : kSpeakGreen),
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(

@@ -242,6 +242,13 @@ void main() {
       expect(find.textContaining('图解定位 · 测试图解（背面 #1）'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('atlas.mnemonic-punggung')));
       expect(tapped?.pin.wordId, 'punggung');
+
+      // 分层地图标点展示语义徽章（首都），而非 #N 编号
+      await tester.pumpWidget(
+        wrap(const AtlasMnemonicBanner(wordId: 'jakarta')),
+      );
+      expect(find.textContaining('首都'), findsOneWidget);
+      expect(find.textContaining('#'), findsNothing);
     });
   });
 }

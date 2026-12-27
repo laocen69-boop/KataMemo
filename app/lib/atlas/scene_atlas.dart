@@ -6,6 +6,10 @@ import 'package:flutter/widgets.dart';
 
 import 'indonesia_map_atlas.dart';
 
+/// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
+/// 编号解剖/场景图用默认的 `numbered`。
+enum AtlasPinKind { numbered, island, city, landmark }
+
 /// 图解上的单个热区标点（归一化坐标 0..1，任意屏幕宽度自适应）。
 class AtlasPin {
   const AtlasPin({
@@ -14,6 +18,10 @@ class AtlasPin {
     required this.y,
     required this.wordId,
     this.shortLabel,
+    this.kind = AtlasPinKind.numbered,
+    this.displayName,
+    this.labelOffset = Offset.zero,
+    this.isCapital = false,
   })  : assert(x >= 0 && x <= 1, 'x 必须在 [0, 1] 内'),
         assert(y >= 0 && y <= 1, 'y 必须在 [0, 1] 内');
 
@@ -29,8 +37,28 @@ class AtlasPin {
   /// 绑定的真实词条 `words.id`（小写无声调）。
   final String wordId;
 
-  /// 可选短备注（仅用于底部词卡辅助说明，不在图面上堆砌文字）。
+  /// 可选短备注（仅用于底部词卡辅助说明）。
   final String? shortLabel;
+
+  /// 标点样式分类（默认编号圆点；地图区分岛屿/城市/火山海峡）。
+  final AtlasPinKind kind;
+
+  /// 图面上显示的精简中文名（仅 `island`/`city`/`landmark` 使用）。
+  final String? displayName;
+
+  /// 标签相对标点中心的微调偏移（像素，用于避让相邻海岸线或点位）。
+  final Offset labelOffset;
+
+  /// 是否为首都/核心枢纽（`city` 渲染双环重点点）。
+  final bool isCapital;
+
+  /// 类别中文短名。
+  String get kindLabel => switch (kind) {
+        AtlasPinKind.island => '岛屿/群岛',
+        AtlasPinKind.city => isCapital ? '首都' : '城市',
+        AtlasPinKind.landmark => '地标/海峡',
+        AtlasPinKind.numbered => '',
+      };
 }
 
 /// 单个图解视角（例如人体图的「正面」「背面」「五官」「内脏」）。
@@ -138,25 +166,66 @@ class SceneAtlasRegistry {
 
   /// 检查同一视角内是否存在间距过近/可能重叠的标点。
   ///
-  /// [minDistance] 以画布宽度为 1.0 计算（默认 `0.095`，在 320px 宽屏下约 ≥ 30px，
-  /// 大于 `24px` 标点圆直径并留有安全呼吸缝隙）。
+  /// - `AtlasPinKind.numbered` 标点：以画布宽度为 1.0 计算中心距，要求 `>= minDistance`
+  ///   （默认 `0.095`，在 320px 宽屏下约 ≥ 30px，大于 `24px` 标点圆直径并留有缝隙）。
+  /// - 分层地图标点（`island`/`city`/`landmark`）：按 [referenceWidth] 换算真实渲染
+  ///   热区矩形（岛屿胶囊叠加 `labelOffset`），检查任意两热区不发生重叠碰撞。
   static List<AtlasPinOverlap> findOverlappingPins(
     List<AtlasPin> pins, {
     double minDistance = 0.095,
     double aspectRatio = 1.0,
+    double referenceWidth = 362.0,
   }) {
     final safeRatio = aspectRatio > 0 ? aspectRatio : 1.0;
+    final refW = referenceWidth > 0 ? referenceWidth : 362.0;
+    final refH = refW / safeRatio;
+
+    Rect markerRect(AtlasPin p) {
+      if (p.kind == AtlasPinKind.island) {
+        final label = p.displayName ?? p.wordId;
+        final w = label.length * 9.5 + 10.0;
+        const h = 18.0;
+        return Rect.fromCenter(
+          center: Offset(p.x * refW + p.labelOffset.dx, p.y * refH + p.labelOffset.dy),
+          width: w,
+          height: h,
+        );
+      }
+      final s = p.kind == AtlasPinKind.landmark
+          ? 11.4
+          : (p.isCapital ? 10.0 : 7.5);
+      return Rect.fromCenter(
+        center: Offset(p.x * refW, p.y * refH),
+        width: s,
+        height: s,
+      );
+    }
+
     final overlaps = <AtlasPinOverlap>[];
     for (var i = 0; i < pins.length; i++) {
       for (var j = i + 1; j < pins.length; j++) {
         final a = pins[i];
         final b = pins[j];
-        final dx = a.x - b.x;
-        // 纵向按宽高比换算回与横向同一物理尺度，避免矮胖画布误判
-        final dy = (a.y - b.y) / safeRatio;
-        final dist = math.sqrt(dx * dx + dy * dy);
-        if (dist < minDistance) {
-          overlaps.add(AtlasPinOverlap(a: a, b: b, distance: dist));
+        if (a.kind == AtlasPinKind.numbered && b.kind == AtlasPinKind.numbered) {
+          final dx = a.x - b.x;
+          // 纵向按宽高比换算回与横向同一物理尺度，避免矮胖画布误判
+          final dy = (a.y - b.y) / safeRatio;
+          final dist = math.sqrt(dx * dx + dy * dy);
+          if (dist < minDistance) {
+            overlaps.add(AtlasPinOverlap(a: a, b: b, distance: dist));
+          }
+        } else {
+          final ra = markerRect(a);
+          final rb = markerRect(b);
+          if (ra.overlaps(rb)) {
+            final dx = (ra.center.dx - rb.center.dx) / refW;
+            final dy = (ra.center.dy - rb.center.dy) / refW;
+            overlaps.add(AtlasPinOverlap(
+              a: a,
+              b: b,
+              distance: math.sqrt(dx * dx + dy * dy),
+            ));
+          }
         }
       }
     }

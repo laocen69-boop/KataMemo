@@ -67,7 +67,9 @@ class AtlasMnemonicBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '图解定位 · ${ref.atlas.title}（${ref.view.label} #${ref.pinNumber}）',
+                  ref.pin.kind == AtlasPinKind.numbered
+                      ? '图解定位 · ${ref.atlas.title}（${ref.view.label} #${ref.pinNumber}）'
+                      : '图解定位 · ${ref.atlas.title}（${ref.view.label} · ${ref.pin.kindLabel}）',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
