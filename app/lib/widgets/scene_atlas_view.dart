@@ -244,10 +244,10 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                           _legendItem(context, AtlasPinKind.city, 'Kota'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.landmark))
                           _legendItem(context, AtlasPinKind.landmark, 'Selat / Gunung'),
-                        if (view.pins.any((p) => p.kind == AtlasPinKind.label))
-                          _legendItem(context, AtlasPinKind.label, 'Arah Utama'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.label && !p.isMinor))
+                          _legendItem(context, AtlasPinKind.label, view.primaryLegendLabel ?? 'Arah Utama'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.label && p.isMinor))
-                          _legendItem(context, AtlasPinKind.label, 'Arah Lain', muted: true),
+                          _legendItem(context, AtlasPinKind.label, view.minorLegendLabel ?? 'Arah Lain', muted: true),
                       ],
                     ),
                   ),
@@ -370,68 +370,62 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
         pin.kind == AtlasPinKind.label) {
       final isSemanticLabel = pin.kind == AtlasPinKind.label;
       final label = pin.displayName ?? pin.wordId;
-      var textW = 0.0;
-      for (final rune in label.runes) {
-        textW += rune < 128 ? (isSemanticLabel ? 6.4 : 6.0) : (isSemanticLabel ? 10.8 : 10.2);
-      }
-      final estW = textW + (isSemanticLabel ? 16.0 : 12.0);
       final pillH = isSemanticLabel ? (pin.isMinor ? 21.0 : 23.0) : 18.0;
-      final left = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
-          .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
-      final top = (pin.y * canvasHeight + pin.labelOffset.dy - pillH / 2)
-          .clamp(2.0, (canvasHeight - pillH - 2.0).clamp(2.0, double.infinity));
       return Positioned(
-        left: left,
-        top: top,
-        child: GestureDetector(
-          key: ValueKey('atlas.pin-${pin.id}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _selectedPinId = pin.id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            height: pillH,
-            padding: EdgeInsets.symmetric(horizontal: isSemanticLabel ? 8 : 5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected
-                  ? kSpeakGreen
-                  : (isSemanticLabel && pin.isMinor)
-                      ? context.k.surface.withValues(alpha: 0.90)
-                      : context.k.surface.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(pillH / 2),
-              border: Border.all(
+        left: pin.x * canvasWidth + pin.labelOffset.dx,
+        top: pin.y * canvasHeight + pin.labelOffset.dy,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -0.5),
+          child: GestureDetector(
+            key: ValueKey('atlas.pin-${pin.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _selectedPinId = pin.id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              height: pillH,
+              padding: EdgeInsets.symmetric(horizontal: isSemanticLabel ? 8 : 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
                 color: selected
-                    ? Colors.white
+                    ? kSpeakGreen
                     : (isSemanticLabel && pin.isMinor)
-                        ? context.k.line.withValues(alpha: 0.95)
-                        : kSpeakGreen.withValues(alpha: isSemanticLabel ? 0.65 : 0.55),
-                width: selected ? 1.3 : (isSemanticLabel ? 0.95 : 0.7),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: selected ? 0.18 : 0.08),
-                  blurRadius: selected ? 5 : 2.5,
-                  offset: const Offset(0, 1),
+                        ? context.k.surface.withValues(alpha: 0.90)
+                        : context.k.surface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(pillH / 2),
+                border: Border.all(
+                  color: selected
+                      ? Colors.white
+                      : (isSemanticLabel && pin.isMinor)
+                          ? context.k.line.withValues(alpha: 0.95)
+                          : kSpeakGreen.withValues(alpha: isSemanticLabel ? 0.65 : 0.55),
+                  width: selected ? 1.3 : (isSemanticLabel ? 0.95 : 0.7),
                 ),
-              ],
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: isSemanticLabel ? (pin.isMinor ? 9.5 : 10.5) : 9.5,
-                fontWeight: selected
-                    ? FontWeight.w700
-                    : (isSemanticLabel && pin.isMinor)
-                        ? FontWeight.w500
-                        : FontWeight.w600,
-                color: selected
-                    ? Colors.white
-                    : (isSemanticLabel && pin.isMinor)
-                        ? context.k.nT1
-                        : context.k.deep,
-                letterSpacing: 0.2,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: selected ? 0.18 : 0.08),
+                    blurRadius: selected ? 5 : 2.5,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: isSemanticLabel ? (pin.isMinor ? 9.5 : 10.5) : 9.5,
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : (isSemanticLabel && pin.isMinor)
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                  color: selected
+                      ? Colors.white
+                      : (isSemanticLabel && pin.isMinor)
+                          ? context.k.nT1
+                          : context.k.deep,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
           ),

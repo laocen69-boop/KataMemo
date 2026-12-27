@@ -74,6 +74,7 @@ void main() {
       // 方向方位纯矢量图解已上线，「主题词库」自动亮出「含图解」；身体部位尚未上线不虚标
       expect(SceneAtlasRegistry.hasAnyTopicAtlas(), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('topc_方向方位'), isTrue);
+      expect(SceneAtlasRegistry.hasAtlasForBook('topc_颜色'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isFalse);
       // 印尼地图已上线，v220 新转正地名自动获得助记反查索引
       expect(SceneAtlasRegistry.lookupAtlasRefs('sabang'), isNotEmpty);
@@ -81,11 +82,14 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('sulawesi'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('krakatau'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('halmahera'), isNotEmpty);
-      // 方向方位核心词自动获得助记反查索引
+      // 方向方位与颜色色卡核心词自动获得助记反查索引
       expect(SceneAtlasRegistry.lookupAtlasRefs('utara'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('tenggara'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('atas'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('dalam'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('merah'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('biru langit'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('toska'), isNotEmpty);
 
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'indonesia_map_atlas.dart';
 
@@ -87,6 +88,8 @@ class AtlasViewSpec {
     required this.pins,
     this.assetPath,
     this.painterBuilder,
+    this.primaryLegendLabel,
+    this.minorLegendLabel,
   }) : assert(aspectRatio > 0, 'aspectRatio 必须大于 0');
 
   final String id;
@@ -97,6 +100,10 @@ class AtlasViewSpec {
 
   final String? assetPath;
   final CustomPainter Function(BuildContext context)? painterBuilder;
+
+  /// 可选底栏图例文案（覆盖 `AtlasPinKind.label` 默认的 `Arah Utama` / `Arah Lain`）。
+  final String? primaryLegendLabel;
+  final String? minorLegendLabel;
 
   final List<AtlasPin> pins;
 }
@@ -174,6 +181,7 @@ class SceneAtlasRegistry {
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
     kIndonesiaMapAtlas,
     kDirectionAtlas,
+    kColorAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
