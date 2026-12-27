@@ -10,6 +10,7 @@ import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'emotion_atlas.dart';
 import 'family_atlas.dart';
+import 'food_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
 import 'indonesia_region_atlases.dart';
@@ -283,6 +284,7 @@ class SceneAtlasRegistry {
     kProduceAtlas,
     kEmotionAtlas,
     kNumberAtlas,
+    kFoodAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -867,6 +869,37 @@ class SceneAtlasRegistry {
     'beribu-ribu': 'ribu',
     'berjuta-juta': 'juta',
     'kodi': 'lusin',
+    // 餐饮饮食（food_atlas）
+    'nasi': 'nasi goreng',
+    'nasi putih': 'nasi goreng',
+    'nasi kuning': 'nasi goreng',
+    'nasi uduk': 'nasi goreng',
+    'nasi padang': 'nasi goreng',
+    'tumpeng': 'nasi goreng',
+    'ketupat': 'nasi goreng',
+    'lontong': 'nasi goreng',
+    'rawon': 'soto',
+    'gudeg': 'rendang',
+    'mi goreng': 'mie goreng',
+    'mi ayam': 'mie goreng',
+    'mi': 'mie goreng',
+    'bubur': 'bubur ayam',
+    'sop': 'sup',
+    'tahu': 'tempe',
+    'ayam goreng': 'ikan bakar',
+    'daging': 'rendang',
+    'ikan': 'ikan bakar',
+    'udang': 'ikan bakar',
+    'kepiting': 'ikan bakar',
+    'cumi-cumi': 'ikan bakar',
+    'kebab': 'sate',
+    'gorengan': 'pisang goreng',
+    'kue': 'martabak',
+    'biskuit': 'roti',
+    'keju': 'roti',
+    'burger': 'roti',
+    'pempek': 'bakso',
+    'dimsum': 'bakso',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
