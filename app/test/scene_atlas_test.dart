@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katamemo/atlas/scene_atlas.dart';
+import 'package:katamemo/atlas/time_calendar_atlas.dart';
 import 'package:katamemo/models.dart';
 import 'package:katamemo/theme/k_colors.dart';
 import 'package:katamemo/widgets/atlas_mnemonic_card.dart';
@@ -277,6 +278,51 @@ void main() {
       );
       expect(find.textContaining('主方位'), findsOneWidget);
       expect(find.textContaining('#'), findsNothing);
+    });
+  });
+
+  group('InteractiveTimeClock 与印尼语报时换算', () {
+    test('formatIndonesianTime 覆盖整点/一刻/半点/差一刻/过/差/午夜', () {
+      expect(formatIndonesianTime(7, 0).phrase, 'pukul tujuh tepat');
+      expect(formatIndonesianTime(7, 10).phrase, 'pukul tujuh lewat sepuluh');
+      expect(formatIndonesianTime(7, 15).phrase, 'pukul tujuh lewat seperempat');
+      expect(formatIndonesianTime(7, 30).phrase, 'pukul setengah delapan');
+      expect(formatIndonesianTime(7, 45).phrase, 'pukul delapan kurang seperempat');
+      expect(formatIndonesianTime(7, 50).phrase, 'pukul delapan kurang sepuluh');
+      expect(formatIndonesianTime(0, 0).phrase, 'pukul dua belas tepat');
+      expect(formatIndonesianTime(0, 0).period, 'tengah malam');
+      expect(formatIndonesianTime(0, 30).phrase, 'pukul setengah satu');
+      expect(formatIndonesianTime(12, 0).period, 'siang');
+      expect(formatIndonesianTime(16, 20).phrase, 'pukul empat lewat dua puluh');
+      expect(formatIndonesianTime(20, 30).phrase, 'pukul setengah sembilan');
+      expect(formatIndonesianTime(20, 30).period, 'malam');
+      expect(indonesianNumberWord(29), 'dua puluh sembilan');
+    });
+
+    testWidgets('按钮步进 / 时段跳转 / 随机自测揭晓均正常联动', (tester) async {
+      await tester.pumpWidget(wrap(const InteractiveTimeClock()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('07.30'), findsOneWidget);
+      expect(find.textContaining('pukul setengah delapan'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('clock.p15')));
+      await tester.pumpAndSettle();
+      expect(find.text('07.45'), findsOneWidget);
+      expect(find.textContaining('pukul delapan kurang seperempat'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('clock.period-Malam')));
+      await tester.pumpAndSettle();
+      expect(find.text('20.00'), findsOneWidget);
+      expect(find.textContaining('pukul delapan tepat'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('clock.quiz')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('clock.reveal')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('clock.reveal')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('clock.phrase')), findsOneWidget);
     });
   });
 }

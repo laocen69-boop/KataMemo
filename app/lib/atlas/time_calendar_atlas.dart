@@ -5,20 +5,205 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/k_colors.dart';
+import '../widgets/speak_button.dart' show kSpeakGreen;
 import 'scene_atlas.dart';
+
+/// 印尼语报时解析结果（EYD V 规范：点号分隔 `07.30`，12 小时制口语报时）。
+class IndonesianTimeReading {
+  const IndonesianTimeReading({
+    required this.hour24,
+    required this.minute,
+    required this.digital,
+    required this.phrase,
+    required this.period,
+    required this.periodZh,
+    required this.ruleKey,
+    required this.ruleLabel,
+    required this.formalPhrase,
+    required this.explanation,
+  });
+
+  final int hour24;
+  final int minute;
+  final String digital;
+  final String phrase;
+  final String period;
+  final String periodZh;
+
+  /// `'tepat' | 'lewat' | 'seperempat' | 'setengah' | 'kurang'`
+  final String ruleKey;
+  final String ruleLabel;
+  final String formalPhrase;
+  final String explanation;
+}
+
+const List<String> _kNumWords = [
+  'nol',
+  'satu',
+  'dua',
+  'tiga',
+  'empat',
+  'lima',
+  'enam',
+  'tujuh',
+  'delapan',
+  'sembilan',
+  'sepuluh',
+  'sebelas',
+];
+
+/// 把 `0..59` 转换为规范印尼语数词（EYD V 分写规则）。
+String indonesianNumberWord(int n) {
+  final v = n.clamp(0, 59);
+  if (v < 12) return _kNumWords[v];
+  if (v < 20) return '${_kNumWords[v - 10]} belas';
+  final tens = v ~/ 10;
+  final rem = v % 10;
+  final head = '${_kNumWords[tens]} puluh';
+  return rem == 0 ? head : '$head ${_kNumWords[rem]}';
+}
+
+/// 根据 24 小时制 `(hour24, minute)` 计算地道印尼语报时表达与语法说明。
+IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
+  final h = ((hour24 % 24) + 24) % 24;
+  final m = ((minute % 60) + 60) % 60;
+  final hh = h.toString().padLeft(2, '0');
+  final mm = m.toString().padLeft(2, '0');
+  final digital = '$hh.$mm';
+
+  // 时段归属（参考印尼语日常约定）
+  final String period;
+  final String periodZh;
+  if (h == 0 && m == 0) {
+    period = 'tengah malam';
+    periodZh = '午夜';
+  } else if (h < 4) {
+    period = 'dini hari';
+    periodZh = '凌晨';
+  } else if (h < 5) {
+    period = 'subuh';
+    periodZh = '拂晓';
+  } else if (h < 11) {
+    period = 'pagi';
+    periodZh = '早上';
+  } else if (h < 15) {
+    period = 'siang';
+    periodZh = '中午';
+  } else if (h < 18) {
+    period = 'sore';
+    periodZh = '下午';
+  } else {
+    period = 'malam';
+    periodZh = '晚上';
+  }
+
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  final nextH12 = (h + 1) % 12 == 0 ? 12 : (h + 1) % 12;
+  final hWord = indonesianNumberWord(h12);
+  final nextHWord = indonesianNumberWord(nextH12);
+  final formalPhrase = m == 0
+      ? 'pukul $hWord tepat'
+      : 'pukul $hWord lewat ${indonesianNumberWord(m)}';
+
+  if (m == 0) {
+    return IndonesianTimeReading(
+      hour24: h,
+      minute: m,
+      digital: digital,
+      phrase: 'pukul $hWord tepat',
+      period: period,
+      periodZh: periodZh,
+      ruleKey: 'tepat',
+      ruleLabel: 'Tepat',
+      formalPhrase: '正式 24 小时制：pukul $digital',
+      explanation: h == 0
+          ? '零点整（午夜），口语常说 pukul dua belas tengah malam。'
+          : '整点表达：pukul + 小时数 + tepat（准点/整）。',
+    );
+  }
+  if (m == 15) {
+    return IndonesianTimeReading(
+      hour24: h,
+      minute: m,
+      digital: digital,
+      phrase: 'pukul $hWord lewat seperempat',
+      period: period,
+      periodZh: periodZh,
+      ruleKey: 'seperempat',
+      ruleLabel: 'Seperempat',
+      formalPhrase: '等价写法：$formalPhrase',
+      explanation: '过一刻钟（15 分）：seperempat = 四分之一，用 lewat 表示“过”。',
+    );
+  }
+  if (m == 30) {
+    return IndonesianTimeReading(
+      hour24: h,
+      minute: m,
+      digital: digital,
+      phrase: 'pukul setengah $nextHWord',
+      period: period,
+      periodZh: periodZh,
+      ruleKey: 'setengah',
+      ruleLabel: 'Setengah',
+      formalPhrase: '等价写法：$formalPhrase',
+      explanation: '最易错！半点要说“到下一个整点 $nextHWord 的一半”，不是 $hWord。',
+    );
+  }
+  if (m == 45) {
+    return IndonesianTimeReading(
+      hour24: h,
+      minute: m,
+      digital: digital,
+      phrase: 'pukul $nextHWord kurang seperempat',
+      period: period,
+      periodZh: periodZh,
+      ruleKey: 'kurang',
+      ruleLabel: 'Kurang',
+      formalPhrase: '等价写法：$formalPhrase',
+      explanation: '差一刻到下一个整点 $nextHWord：用 kurang（少/差）+ seperempat（一刻）。',
+    );
+  }
+  if (m < 30) {
+    return IndonesianTimeReading(
+      hour24: h,
+      minute: m,
+      digital: digital,
+      phrase: 'pukul $hWord lewat ${indonesianNumberWord(m)}',
+      period: period,
+      periodZh: periodZh,
+      ruleKey: 'lewat',
+      ruleLabel: 'Lewat',
+      formalPhrase: '正式 24 小时制：pukul $digital',
+      explanation: '01–29 分：当前小时 $hWord + lewat（过）+ 分钟数 ${indonesianNumberWord(m)}。',
+    );
+  }
+  final rem = 60 - m;
+  return IndonesianTimeReading(
+    hour24: h,
+    minute: m,
+    digital: digital,
+    phrase: 'pukul $nextHWord kurang ${indonesianNumberWord(rem)}',
+    period: period,
+    periodZh: periodZh,
+    ruleKey: 'kurang',
+    ruleLabel: 'Kurang',
+    formalPhrase: '等价写法：$formalPhrase',
+    explanation: '31–59 分：下一小时 $nextHWord + kurang（差）+ 剩余分钟 ${indonesianNumberWord(rem)}。',
+  );
+}
 
 /// 时间与日历图解（绑定 `top_时间日历`）。
 ///
 /// 纯矢量绘制（零图片体积、亮暗双模式自适应、全图面纯印尼语标签与图例）：
-/// - 视角 1「报时与时段」：标准钟表 `Lewat / Kurang / Setengah / Seperempat / Tepat`（高亮 `07.30 = setengah delapan` 难点）+ 一日六时段卡片；
+/// - 视角 1「报时与时段」：**可拖动手动调时**的印尼语报时钟表（实时算 `Tepat / Lewat / Seperempat / Setengah / Kurang` + 自测出题模式 + 一日六时段快捷跳转）；
 /// - 视角 2「时间线与频率」：相对日期轴（`-2` 到 `+2`，中心珊瑚红 `Sekarang`）+ 时间单位阶梯 + `0% → 100%` 频率副词梯度条；
 /// - 视角 3「星期与月份」：一周 7 天（周末微红区分）+ 12 个月份桌面日历网格。
 final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
   id: 'id_time_calendar',
   bookId: 'top_时间日历',
   title: '时间与日历',
-  subtitle: '报时与时段 · 时间线与频率 · 星期与月份（纯印尼语图面）',
-  sourceNote: '纯矢量教学示意图（按印尼语标准报时法与 KBBI 规范词形绘制）',
+  subtitle: '可拖动报时钟 · 时间线与频率 · 星期与月份',
+  sourceNote: '纯矢量交互教学组件（按印尼语标准报时法 EYD V 与 KBBI 规范词形绘制）',
   views: [
     AtlasViewSpec(
       id: 'clock',
@@ -26,19 +211,14 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
       aspectRatio: 0.78,
       primaryLegendLabel: 'Utama',
       minorLegendLabel: 'Waktu',
-      painterBuilder: (ctx) => _ClockAndDayPainter(
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-        fontFamily: DefaultTextStyle.of(ctx).style.fontFamily,
-      ),
+      customBuilder: (_) => const InteractiveTimeClock(),
+      // 保留静态 pins 供助记卡反向定位（AtlasMnemonicBanner）与零重叠测试校验
       pins: const [
-        // 上半区：钟表报时核心词（右侧绿色 = lewat 过，左侧珊瑚 = kurang 差，6 点 = setengah 半）
         AtlasPin(id: 'tc_tepat', x: 0.50, y: 0.068, wordId: 'tepat', shortLabel: '整点；准时（pukul 08.00 tepat）', kind: AtlasPinKind.label, displayName: 'Tepat', badgeLabel: '报时'),
         AtlasPin(id: 'tc_kurang', x: 0.145, y: 0.30, wordId: 'kurang', shortLabel: '差……分（用于 31–59 分，如 07.50 = delapan kurang sepuluh）', kind: AtlasPinKind.label, displayName: 'Kurang', badgeLabel: '报时'),
         AtlasPin(id: 'tc_lewat', x: 0.855, y: 0.24, wordId: 'lewat', shortLabel: '过……分（用于 01–29 分，如 07.10 = tujuh lewat sepuluh）', kind: AtlasPinKind.label, displayName: 'Lewat', badgeLabel: '报时'),
         AtlasPin(id: 'tc_seperempat', x: 0.828, y: 0.385, wordId: 'seperempat', shortLabel: '一刻钟；15 分钟（07.15 = tujuh lewat seperempat）', kind: AtlasPinKind.label, displayName: 'Seperempat', badgeLabel: '报时', isMinor: true),
-        AtlasPin(id: 'tc_setengah', x: 0.50, y: 0.545, wordId: 'setengah', shortLabel: '半点（⚠️ 易错：07.30 读作 setengah delapan，指“到八点的一半”）', kind: AtlasPinKind.label, displayName: 'Setengah', badgeLabel: '报时难点'),
-        // 下半区：一日六时段（WAKTU SEHARI）
+        AtlasPin(id: 'tc_setengah', x: 0.50, y: 0.545, wordId: 'setengah', shortLabel: '半点（易错：07.30 读作 setengah delapan，指“到八点的一半”）', kind: AtlasPinKind.label, displayName: 'Setengah', badgeLabel: '报时难点'),
         AtlasPin(id: 'td_subuh', x: 0.18, y: 0.775, wordId: 'subuh', shortLabel: '拂晓；黎明（约 04.00–05.00）', kind: AtlasPinKind.label, displayName: 'Subuh', badgeLabel: '时段', isMinor: true),
         AtlasPin(id: 'td_pagi', x: 0.50, y: 0.775, wordId: 'pagi', shortLabel: '早上；上午（约 05.00–10.00）', kind: AtlasPinKind.label, displayName: 'Pagi', badgeLabel: '时段'),
         AtlasPin(id: 'td_siang', x: 0.82, y: 0.775, wordId: 'siang', shortLabel: '中午；白天（约 10.00–15.00）', kind: AtlasPinKind.label, displayName: 'Siang', badgeLabel: '时段'),
@@ -120,6 +300,707 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
   ],
 );
 
+/// 可手动拖动调时的印尼语报时钟表组件（默认 `07.30` = `setengah delapan`）。
+class InteractiveTimeClock extends StatefulWidget {
+  const InteractiveTimeClock({
+    super.key,
+    this.initialTotalMinutes = 7 * 60 + 30,
+  });
+
+  final int initialTotalMinutes;
+
+  @override
+  State<InteractiveTimeClock> createState() => _InteractiveTimeClockState();
+}
+
+class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
+  static const int _dayMins = 24 * 60;
+  late int _totalMinutes;
+  bool _quizHidden = false;
+  int _lastMinuteInHour = 30;
+  final math.Random _rng = math.Random();
+
+  static const List<({String label, String range, int hour, int minute})> _periods = [
+    (label: 'Subuh', range: '04–05', hour: 4, minute: 30),
+    (label: 'Pagi', range: '05–10', hour: 7, minute: 30),
+    (label: 'Siang', range: '10–15', hour: 12, minute: 15),
+    (label: 'Sore', range: '15–18', hour: 16, minute: 45),
+    (label: 'Malam', range: '18–24', hour: 20, minute: 0),
+    (label: 'Tengah Malam', range: '24.00', hour: 0, minute: 0),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _totalMinutes = ((widget.initialTotalMinutes % _dayMins) + _dayMins) % _dayMins;
+    _lastMinuteInHour = _totalMinutes % 60;
+  }
+
+  void _stepMinutes(int delta) {
+    setState(() {
+      _totalMinutes = ((_totalMinutes + delta) % _dayMins + _dayMins) % _dayMins;
+      _lastMinuteInHour = _totalMinutes % 60;
+    });
+  }
+
+  void _jumpTo(int hour24, int minute) {
+    setState(() {
+      _totalMinutes = (hour24 % 24) * 60 + (minute % 60);
+      _lastMinuteInHour = _totalMinutes % 60;
+      _quizHidden = false;
+    });
+  }
+
+  void _randomQuiz() {
+    // 偏向高频教学刻度（整点/15/30/45/5分倍数）
+    const picks = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    final nextH = _rng.nextInt(24);
+    final nextM = picks[_rng.nextInt(picks.length)];
+    setState(() {
+      _totalMinutes = nextH * 60 + nextM;
+      _lastMinuteInHour = nextM;
+      _quizHidden = true;
+    });
+  }
+
+  void _handleDialDrag(Offset localPos, Size dialSize) {
+    final center = Offset(dialSize.width / 2, dialSize.height / 2);
+    final dx = localPos.dx - center.dx;
+    final dy = localPos.dy - center.dy;
+    if (dx * dx + dy * dy < 36) return;
+
+    var angle = math.atan2(dx, -dy);
+    if (angle < 0) angle += 2 * math.pi;
+    final rawMin = (angle / (2 * math.pi) * 60).round() % 60;
+    final snappedMin = ((rawMin / 5).round() * 5) % 60;
+
+    // 跨过 12 点线时自动进位 / 退位一小时（连续旋转自然切换 AM/PM 与时段）
+    var delta = snappedMin - _lastMinuteInHour;
+    if (delta > 30) {
+      delta -= 60;
+    } else if (delta < -30) {
+      delta += 60;
+    }
+    if (delta == 0) return;
+
+    setState(() {
+      _totalMinutes = ((_totalMinutes + delta) % _dayMins + _dayMins) % _dayMins;
+      _lastMinuteInHour = snappedMin;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final coral = isLight ? const Color(0xFFE05D4F) : const Color(0xFFEB7B70);
+    final h24 = _totalMinutes ~/ 60;
+    final m = _totalMinutes % 60;
+    final info = formatIndonesianTime(h24, m);
+    final bgColor = isLight ? const Color(0xFFF3F8F9) : const Color(0xFF131E22);
+    final fontFamily = DefaultTextStyle.of(context).style.fontFamily;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ── 互动表盘卡片 ──
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: k.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: k.line.withValues(alpha: 0.75), width: 0.8),
+            boxShadow: isLight
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Container(
+                color: bgColor,
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                child: Column(
+                  children: [
+                    // 顶部数字读数 + 拖动提示
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: k.surface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: k.line.withValues(alpha: 0.8), width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                info.digital,
+                                key: const ValueKey('clock.digital'),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: k.nInk,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                info.period,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: kSpeakGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(Icons.touch_app_outlined, size: 13, color: k.nFaint2),
+                        const SizedBox(width: 3),
+                        Text(
+                          '拖动分针调时',
+                          style: TextStyle(fontSize: 10.5, color: k.nFaint2),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // 交互表盘 + 规则高亮微标
+                    SizedBox(
+                      height: 232,
+                      child: LayoutBuilder(
+                        builder: (ctx, c) {
+                          final dialBoxSize = Size(c.maxWidth, c.maxHeight);
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              GestureDetector(
+                                key: const ValueKey('clock.dial'),
+                                behavior: HitTestBehavior.opaque,
+                                onTapDown: (d) => _handleDialDrag(d.localPosition, dialBoxSize),
+                                onPanStart: (d) => _handleDialDrag(d.localPosition, dialBoxSize),
+                                onPanUpdate: (d) => _handleDialDrag(d.localPosition, dialBoxSize),
+                                child: SizedBox(
+                                  width: c.maxWidth,
+                                  height: c.maxHeight,
+                                  child: CustomPaint(
+                                    painter: _InteractiveDialPainter(
+                                      hour24: h24,
+                                      minute: m,
+                                      k: k,
+                                      isLight: isLight,
+                                      coral: coral,
+                                      fontFamily: fontFamily,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 0,
+                                child: _ruleChip('Tepat', !_quizHidden && info.ruleKey == 'tepat', kSpeakGreen, k),
+                              ),
+                              Positioned(
+                                right: 2,
+                                child: _ruleChip(
+                                  !_quizHidden && m == 15 ? 'Seperempat' : 'Lewat',
+                                  !_quizHidden && (info.ruleKey == 'lewat' || info.ruleKey == 'seperempat'),
+                                  kSpeakGreen,
+                                  k,
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                child: _ruleChip('Setengah', !_quizHidden && info.ruleKey == 'setengah', kSpeakGreen, k),
+                              ),
+                              Positioned(
+                                left: 2,
+                                child: _ruleChip('Kurang', !_quizHidden && info.ruleKey == 'kurang', coral, k),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // 快捷步进按钮栏
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _stepBtn('−1时', () => _stepMinutes(-60), k, key: const ValueKey('clock.m1h')),
+                        _stepBtn('−15分', () => _stepMinutes(-15), k, key: const ValueKey('clock.m15')),
+                        _stepBtn('−5分', () => _stepMinutes(-5), k, key: const ValueKey('clock.m5')),
+                        _stepBtn('+5分', () => _stepMinutes(5), k, key: const ValueKey('clock.p5')),
+                        _stepBtn('+15分', () => _stepMinutes(15), k, key: const ValueKey('clock.p15')),
+                        _stepBtn('+1时', () => _stepMinutes(60), k, key: const ValueKey('clock.p1h')),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // 一日六时段快捷跳转条
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+                      decoration: BoxDecoration(
+                        color: k.surface,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: k.line.withValues(alpha: 0.7), width: 0.75),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'WAKTU SEHARI',
+                            style: TextStyle(
+                              fontSize: 7.8,
+                              fontWeight: FontWeight.w700,
+                              color: k.nFaint2,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final p in _periods)
+                                GestureDetector(
+                                  key: ValueKey('clock.period-${p.label}'),
+                                  onTap: () => _jumpTo(p.hour, p.minute),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: info.period.toLowerCase() == p.label.toLowerCase()
+                                          ? kSpeakGreen
+                                          : k.nFaint2.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: info.period.toLowerCase() == p.label.toLowerCase()
+                                            ? kSpeakGreen
+                                            : k.line.withValues(alpha: 0.7),
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '${p.label} ${p.range}',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: info.period.toLowerCase() == p.label.toLowerCase()
+                                            ? Colors.white
+                                            : k.nT1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // 底栏图例 + 随机自测按钮
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: k.nFaint2.withValues(alpha: 0.05),
+                  border: Border(
+                    top: BorderSide(color: k.line.withValues(alpha: 0.5), width: 0.6),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _miniDot(kSpeakGreen, 'Lewat (+)'),
+                    const SizedBox(width: 10),
+                    _miniDot(coral, 'Kurang (−)'),
+                    const Spacer(),
+                    GestureDetector(
+                      key: const ValueKey('clock.quiz'),
+                      onTap: _randomQuiz,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.shuffle_rounded, size: 13, color: kSpeakGreen),
+                          const SizedBox(width: 3),
+                          Text(
+                            '随机考考我',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: kSpeakGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // ── 实时印尼语报时读法卡 ──
+        Container(
+          key: const ValueKey('clock.readoutCard'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: k.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: (info.ruleKey == 'kurang' ? coral : kSpeakGreen).withValues(alpha: 0.4),
+              width: 0.9,
+            ),
+            boxShadow: isLight
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: (info.ruleKey == 'kurang' ? coral : kSpeakGreen).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _quizHidden ? '自测中' : info.ruleLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: _quizHidden
+                            ? kSpeakGreen
+                            : (info.ruleKey == 'kurang' ? coral : kSpeakGreen),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${info.digital} · ${info.periodZh}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: k.nT2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_quizHidden)
+                    TextButton.icon(
+                      key: const ValueKey('clock.reveal'),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: kSpeakGreen,
+                      ),
+                      onPressed: () => setState(() => _quizHidden = false),
+                      icon: const Icon(Icons.visibility_outlined, size: 14),
+                      label: const Text('看答案', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_quizHidden)
+                GestureDetector(
+                  onTap: () => setState(() => _quizHidden = false),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: k.nFaint2.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: k.line.withValues(alpha: 0.7)),
+                    ),
+                    child: Text(
+                      '先试着用印尼语读出 ${info.digital}（${info.periodZh}），点此揭晓答案',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: k.nT2),
+                    ),
+                  ),
+                )
+              else ...[
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: info.phrase,
+                        style: TextStyle(
+                          fontSize: 17.5,
+                          fontWeight: FontWeight.w800,
+                          color: k.nT1,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ${info.period}',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: kSpeakGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                  key: const ValueKey('clock.phrase'),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  info.explanation,
+                  style: TextStyle(fontSize: 12.5, height: 1.45, color: k.nT1),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  info.formalPhrase,
+                  style: TextStyle(fontSize: 11.5, color: k.nT2),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ruleChip(String text, bool active, Color accent, KColors k) {
+    return IgnorePointer(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: active ? accent : k.surface.withValues(alpha: 0.90),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: active ? Colors.white : k.line.withValues(alpha: 0.85),
+            width: active ? 1.2 : 0.8,
+          ),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+            color: active ? Colors.white : k.nT2,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _stepBtn(String label, VoidCallback onTap, KColors k, {Key? key}) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: k.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: k.line.withValues(alpha: 0.85), width: 0.8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: k.nT1,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _miniDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.85), shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 10.5, color: context.k.nT2)),
+      ],
+    );
+  }
+}
+
+class _InteractiveDialPainter extends CustomPainter {
+  const _InteractiveDialPainter({
+    required this.hour24,
+    required this.minute,
+    required this.k,
+    required this.isLight,
+    required this.coral,
+    required this.fontFamily,
+  });
+
+  final int hour24;
+  final int minute;
+  final KColors k;
+  final bool isLight;
+  final Color coral;
+  final String? fontFamily;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width * 0.28, size.height * 0.36);
+    final clockRect = Rect.fromCircle(center: center, radius: r);
+
+    // 钟面底盘
+    canvas.drawCircle(center, r + 5, Paint()..color = k.surface);
+    canvas.drawCircle(
+      center,
+      r + 5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = k.line.withValues(alpha: isLight ? 0.85 : 0.9),
+    );
+
+    // 右半绿晕（lewat 01–29）与左半珊瑚晕（kurang 31–59）
+    canvas.drawArc(
+      clockRect,
+      -math.pi / 2,
+      math.pi,
+      true,
+      Paint()..color = k.brand.withValues(alpha: isLight ? 0.13 : 0.21),
+    );
+    canvas.drawArc(
+      clockRect,
+      math.pi / 2,
+      math.pi,
+      true,
+      Paint()..color = coral.withValues(alpha: isLight ? 0.12 : 0.20),
+    );
+
+    // 动态扇形高亮：从 12 点到当前分针位置（直觉区分 lewat 弧 vs kurang 剩余弧）
+    if (minute > 0 && minute < 30) {
+      canvas.drawArc(
+        clockRect,
+        -math.pi / 2,
+        minute / 60 * 2 * math.pi,
+        true,
+        Paint()..color = k.brand.withValues(alpha: isLight ? 0.24 : 0.34),
+      );
+    } else if (minute > 30) {
+      final remSweep = (60 - minute) / 60 * 2 * math.pi;
+      canvas.drawArc(
+        clockRect,
+        -math.pi / 2 - remSweep,
+        remSweep,
+        true,
+        Paint()..color = coral.withValues(alpha: isLight ? 0.24 : 0.34),
+      );
+    }
+
+    canvas.drawCircle(center, r * 0.72, Paint()..color = k.surface);
+
+    // 12 小时刻度
+    for (var i = 0; i < 12; i++) {
+      final a = i * math.pi / 6;
+      final isMajor = i % 3 == 0;
+      final rIn = r * (isMajor ? 0.79 : 0.86);
+      final rOut = r * 0.95;
+      canvas.drawLine(
+        Offset(center.dx + math.sin(a) * rIn, center.dy - math.cos(a) * rIn),
+        Offset(center.dx + math.sin(a) * rOut, center.dy - math.cos(a) * rOut),
+        Paint()
+          ..color = isMajor ? (i == 6 ? k.brand : k.nFaint2) : k.nFaint2.withValues(alpha: 0.42)
+          ..strokeWidth = isMajor ? 1.8 : 0.9
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // 动态时针
+    final hourAngle = ((hour24 % 12) + minute / 60.0) * math.pi / 6;
+    canvas.drawLine(
+      center,
+      Offset(center.dx + math.sin(hourAngle) * r * 0.40, center.dy - math.cos(hourAngle) * r * 0.40),
+      Paint()
+        ..color = k.nInk
+        ..strokeWidth = 2.9
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // 动态分针 + 可拖动圆柄（画在数字底托之下，避免压住 12/3/6/9）
+    final minAngle = (minute / 60.0) * 2 * math.pi;
+    final minColor = minute > 30 ? coral : kSpeakGreen;
+    final knobPos = Offset(
+      center.dx + math.sin(minAngle) * r * 0.86,
+      center.dy - math.cos(minAngle) * r * 0.86,
+    );
+    canvas.drawLine(
+      center,
+      knobPos,
+      Paint()
+        ..color = minColor
+        ..strokeWidth = 2.1
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // 12 / 3 / 6 / 9 带表盘同色圆底遮罩，确保指针穿过时字迹依旧锐利无遮挡
+    final numeralSpecs = [
+      ('12', Offset(center.dx, center.dy - r * 0.59), k.nInk),
+      ('3', Offset(center.dx + r * 0.59, center.dy), k.brand),
+      ('6', Offset(center.dx, center.dy + r * 0.59), k.brand),
+      ('9', Offset(center.dx - r * 0.59, center.dy), coral),
+    ];
+    for (final (lbl, pos, clr) in numeralSpecs) {
+      canvas.drawCircle(pos, 9.2, Paint()..color = k.surface);
+      _drawText(canvas, lbl, pos, color: clr, fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700);
+    }
+
+    // 可拖动圆柄位于外环圆周上（最上层，清晰可抓取）
+    canvas.drawCircle(knobPos, 8.2, Paint()..color = minColor);
+    canvas.drawCircle(
+      knobPos,
+      8.2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = Colors.white,
+    );
+
+    // 中心轴心
+    canvas.drawCircle(center, 4.0, Paint()..color = k.nInk);
+    canvas.drawCircle(center, 1.7, Paint()..color = k.surface);
+  }
+
+  @override
+  bool shouldRepaint(covariant _InteractiveDialPainter oldDelegate) =>
+      oldDelegate.hour24 != hour24 ||
+      oldDelegate.minute != minute ||
+      oldDelegate.isLight != isLight ||
+      oldDelegate.k != k ||
+      oldDelegate.fontFamily != fontFamily;
+}
+
 void _drawText(
   Canvas canvas,
   String text,
@@ -181,199 +1062,6 @@ void _drawSectionCard(
   tp.paint(canvas, Offset(rect.left + 11, rect.top + 8));
 }
 
-class _ClockAndDayPainter extends CustomPainter {
-  const _ClockAndDayPainter({
-    required this.k,
-    required this.isLight,
-    required this.fontFamily,
-  });
-
-  final KColors k;
-  final bool isLight;
-  final String? fontFamily;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgColor = isLight ? const Color(0xFFF3F8F9) : const Color(0xFF131E22);
-    canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
-
-    final w = size.width;
-    final h = size.height;
-
-    // ── 上半区：报时钟表 ──
-    final center = Offset(w * 0.50, h * 0.305);
-    final r = math.min(w * 0.245, h * 0.185);
-    final clockRect = Rect.fromCircle(center: center, radius: r);
-
-    // 钟面底盘
-    canvas.drawCircle(center, r + 4, Paint()..color = k.surface);
-    canvas.drawCircle(
-      center,
-      r + 4,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = k.line.withValues(alpha: isLight ? 0.85 : 0.90),
-    );
-
-    // 右半扇区（01–29 分：LEWAT 品牌绿浅晕）
-    canvas.drawArc(
-      clockRect,
-      -math.pi / 2,
-      math.pi,
-      true,
-      Paint()..color = k.brand.withValues(alpha: isLight ? 0.12 : 0.20),
-    );
-    // 左半扇区（31–59 分：KURANG 珊瑚浅晕）
-    final coral = isLight ? const Color(0xFFE05D4F) : const Color(0xFFEB7B70);
-    canvas.drawArc(
-      clockRect,
-      math.pi / 2,
-      math.pi,
-      true,
-      Paint()..color = coral.withValues(alpha: isLight ? 0.11 : 0.18),
-    );
-
-    // 内圈白/暗遮罩，做出优雅双色圆环
-    canvas.drawCircle(center, r * 0.72, Paint()..color = k.surface);
-
-    // 12 小时刻度
-    for (var i = 0; i < 12; i++) {
-      final a = i * math.pi / 6;
-      final isMajor = i % 3 == 0;
-      final rIn = r * (isMajor ? 0.80 : 0.86);
-      final rOut = r * 0.95;
-      canvas.drawLine(
-        Offset(center.dx + math.sin(a) * rIn, center.dy - math.cos(a) * rIn),
-        Offset(center.dx + math.sin(a) * rOut, center.dy - math.cos(a) * rOut),
-        Paint()
-          ..color = isMajor
-              ? (i == 6 ? k.brand : k.nFaint2)
-              : k.nFaint2.withValues(alpha: 0.45)
-          ..strokeWidth = isMajor ? 1.8 : 0.9
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // 钟面 12 / 3 / 6 / 9
-    _drawText(canvas, '12', Offset(center.dx, center.dy - r * 0.62), color: k.nInk, fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700);
-    _drawText(canvas, '3', Offset(center.dx + r * 0.62, center.dy), color: k.brand, fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700);
-    _drawText(canvas, '6', Offset(center.dx, center.dy + r * 0.62), color: k.brand, fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700);
-    _drawText(canvas, '9', Offset(center.dx - r * 0.62, center.dy), color: coral, fontFamily: fontFamily, fontSize: 10.5, fontWeight: FontWeight.w700);
-
-    // 弧内微标 LEWAT / KURANG
-    _drawText(canvas, '+ menit', Offset(center.dx + r * 0.36, center.dy - r * 0.25), color: k.brand.withValues(alpha: 0.85), fontFamily: fontFamily, fontSize: 7.0, fontWeight: FontWeight.w700);
-    _drawText(canvas, '− menit', Offset(center.dx - r * 0.36, center.dy - r * 0.25), color: coral.withValues(alpha: 0.90), fontFamily: fontFamily, fontSize: 7.0, fontWeight: FontWeight.w700);
-
-    // 示范指针：07:30（setengah delapan）
-    // 时针指向 7.5 点（225°）
-    const hourAngle = 7.5 * math.pi / 6;
-    canvas.drawLine(
-      center,
-      Offset(center.dx + math.sin(hourAngle) * r * 0.42, center.dy - math.cos(hourAngle) * r * 0.42),
-      Paint()
-        ..color = k.nInk
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round,
-    );
-    // 分针指向 6 点（180°），止于数字 6 上方避免压字
-    canvas.drawLine(
-      center,
-      Offset(center.dx, center.dy + r * 0.47),
-      Paint()
-        ..color = k.brand
-        ..strokeWidth = 1.9
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(center, 3.6, Paint()..color = k.nInk);
-    canvas.drawCircle(center, 1.5, Paint()..color = k.surface);
-
-    // 示范条：07.30 = setengah delapan
-    final tipRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(w * 0.50, h * 0.618), width: w * 0.58, height: 20),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(tipRect, Paint()..color = k.brand.withValues(alpha: isLight ? 0.10 : 0.18));
-    _drawText(
-      canvas,
-      '07.30 = setengah delapan',
-      Offset(w * 0.50, h * 0.618),
-      color: isLight ? k.deep : k.brand,
-      fontFamily: fontFamily,
-      fontSize: 8.6,
-      fontWeight: FontWeight.w700,
-    );
-
-    // ── 下半区：一日六时段卡片（WAKTU SEHARI） ──
-    final dayBox = Rect.fromLTWH(10, h * 0.665, w - 20, h * 0.305);
-    _drawSectionCard(canvas, dayBox, 'WAKTU SEHARI', k, isLight, fontFamily);
-
-    const times = ['04–05', '05–10', '10–15', '15–18', '18–24', '24.00'];
-    const colX = [0.18, 0.50, 0.82];
-    const rowTopY = [0.73, 0.865];
-
-    for (var i = 0; i < 6; i++) {
-      final col = i % 3;
-      final row = i ~/ 3;
-      final cx = w * colX[col];
-      final cy = h * rowTopY[row];
-      _drawSkyIcon(canvas, i, Offset(cx - 17, cy), coral);
-      _drawText(
-        canvas,
-        times[i],
-        Offset(cx + 9, cy),
-        color: k.nFaint2,
-        fontFamily: fontFamily,
-        fontSize: 8.0,
-        fontWeight: FontWeight.w600,
-      );
-    }
-  }
-
-  void _drawSkyIcon(Canvas canvas, int idx, Offset c, Color coral) {
-    final amber = isLight ? const Color(0xFFD97706) : const Color(0xFFF59E0B);
-    final indigo = isLight ? const Color(0xFF4F46E5) : const Color(0xFF818CF8);
-    switch (idx) {
-      case 0: // Subuh: 地平线微曦
-        canvas.drawLine(Offset(c.dx - 7, c.dy + 2), Offset(c.dx + 7, c.dy + 2), Paint()..color = indigo.withValues(alpha: 0.7)..strokeWidth = 1.2);
-        canvas.drawArc(Rect.fromCircle(center: Offset(c.dx, c.dy + 2), radius: 4.5), math.pi, math.pi, true, Paint()..color = coral.withValues(alpha: 0.85));
-      case 1: // Pagi: 日出金阳
-        canvas.drawCircle(c, 4.5, Paint()..color = amber);
-        canvas.drawLine(Offset(c.dx - 7, c.dy + 4.5), Offset(c.dx + 7, c.dy + 4.5), Paint()..color = k.brand.withValues(alpha: 0.6)..strokeWidth = 1.1);
-      case 2: // Siang: 烈日光芒
-        canvas.drawCircle(c, 4.2, Paint()..color = amber);
-        for (var i = 0; i < 8; i++) {
-          final a = i * math.pi / 4;
-          canvas.drawLine(
-            Offset(c.dx + math.cos(a) * 5.6, c.dy + math.sin(a) * 5.6),
-            Offset(c.dx + math.cos(a) * 7.2, c.dy + math.sin(a) * 7.2),
-            Paint()..color = amber..strokeWidth = 1.1..strokeCap = StrokeCap.round,
-          );
-        }
-      case 3: // Sore: 橙红落日
-        canvas.drawArc(Rect.fromCircle(center: Offset(c.dx, c.dy + 2.5), radius: 4.8), math.pi, math.pi, true, Paint()..color = const Color(0xFFEA580C));
-        canvas.drawLine(Offset(c.dx - 7, c.dy + 2.5), Offset(c.dx + 7, c.dy + 2.5), Paint()..color = k.nFaint2..strokeWidth = 1.1);
-      case 4: // Malam: 弯月
-        final path = Path()..addOval(Rect.fromCircle(center: c, radius: 4.8));
-        final cut = Path()..addOval(Rect.fromCircle(center: Offset(c.dx + 2.6, c.dy - 1.5), radius: 4.2));
-        final moon = Path.combine(PathOperation.difference, path, cut);
-        canvas.drawPath(moon, Paint()..color = indigo);
-      case 5: // Tengah malam: 星月夜
-        final path = Path()..addOval(Rect.fromCircle(center: Offset(c.dx - 1.5, c.dy + 0.5), radius: 4.2));
-        final cut = Path()..addOval(Rect.fromCircle(center: Offset(c.dx + 1.0, c.dy - 1.0), radius: 3.7));
-        canvas.drawPath(Path.combine(PathOperation.difference, path, cut), Paint()..color = indigo);
-        canvas.drawCircle(Offset(c.dx + 4.5, c.dy - 3.5), 1.3, Paint()..color = amber);
-        canvas.drawCircle(Offset(c.dx + 5.5, c.dy + 1.5), 1.0, Paint()..color = amber.withValues(alpha: 0.8));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ClockAndDayPainter oldDelegate) =>
-      oldDelegate.isLight != isLight ||
-      oldDelegate.k != k ||
-      oldDelegate.fontFamily != fontFamily;
-}
-
 class _TimelineAndFreqPainter extends CustomPainter {
   const _TimelineAndFreqPainter({
     required this.k,
@@ -404,7 +1092,6 @@ class _TimelineAndFreqPainter extends CustomPainter {
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(w * 0.10, axisY), Offset(w * 0.90, axisY), axisPaint);
-    // 右箭头
     canvas.drawLine(Offset(w * 0.90, axisY), Offset(w * 0.875, axisY - 4.5), axisPaint);
     canvas.drawLine(Offset(w * 0.90, axisY), Offset(w * 0.875, axisY + 4.5), axisPaint);
 
@@ -452,7 +1139,6 @@ class _TimelineAndFreqPainter extends CustomPainter {
     final card2 = Rect.fromLTWH(10, h * 0.375, w - 20, h * 0.255);
     _drawSectionCard(canvas, card2, 'SATUAN WAKTU', k, isLight, fontFamily);
 
-    // 淡色递增箭头条，严格对齐每颗单位胶囊中心
     const row1X = [0.16, 0.385, 0.615, 0.84];
     const row2X = [0.17, 0.39, 0.61, 0.83];
     for (var i = 0; i < 4; i++) {
@@ -557,7 +1243,6 @@ class _CalendarGridPainter extends CustomPainter {
     final weekCard = Rect.fromLTWH(10, 8, w - 20, h * 0.29);
     _drawSectionCard(canvas, weekCard, 'NAMA HARI (7 HARI)', k, isLight, fontFamily);
 
-    // 周末微红底托提示（Sabtu / Minggu）
     final wkndRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.37, h * 0.205, w * 0.54, h * 0.08),
       const Radius.circular(10),
@@ -599,12 +1284,11 @@ class _CalendarGridPainter extends CustomPainter {
           ..color = k.line.withValues(alpha: isLight ? 0.70 : 0.80),
       );
 
-      // 月份顶部撕页色条（编号 01–12 + 天数）
       final headH = tileH * 0.34;
       final headRect = Rect.fromLTWH(rect.left, rect.top, rect.width, headH);
       canvas.save();
       canvas.clipRRect(rr);
-      final isAug = i == 7; // 8月17日印尼独立日，轻微珊瑚强调
+      final isAug = i == 7;
       canvas.drawRect(
         headRect,
         Paint()..color = (isAug ? coral : k.brand).withValues(alpha: isLight ? 0.14 : 0.24),

@@ -79,9 +79,10 @@ class AtlasPin {
 
 /// 单个图解视角（例如人体图的「正面」「背面」「五官」「内脏」）。
 ///
-/// 支持两种底图来源：
+/// 支持三种内容来源：
 /// - `assetPath`：经核验的真实参考图资源（PNG/WebP）；
-/// - `painterBuilder`：纯几何矢量绘制（如罗盘、空间方位示意箱、色卡墙），零图片体积。
+/// - `painterBuilder`：纯几何矢量绘制（如罗盘、空间方位示意箱、色卡墙），零图片体积；
+/// - `customBuilder`：可交互学习组件（如可拖动调时的印尼语报时钟表）。
 class AtlasViewSpec {
   const AtlasViewSpec({
     required this.id,
@@ -90,6 +91,7 @@ class AtlasViewSpec {
     required this.pins,
     this.assetPath,
     this.painterBuilder,
+    this.customBuilder,
     this.primaryLegendLabel,
     this.minorLegendLabel,
   }) : assert(aspectRatio > 0, 'aspectRatio 必须大于 0');
@@ -102,6 +104,9 @@ class AtlasViewSpec {
 
   final String? assetPath;
   final CustomPainter Function(BuildContext context)? painterBuilder;
+
+  /// 可选自定义交互视角组件（提供时替代 `InteractiveViewer` 与静态底部词卡）。
+  final WidgetBuilder? customBuilder;
 
   /// 可选底栏图例文案（覆盖 `AtlasPinKind.label` 默认的 `Arah Utama` / `Arah Lain`）。
   final String? primaryLegendLabel;
