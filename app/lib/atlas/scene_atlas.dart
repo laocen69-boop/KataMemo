@@ -547,16 +547,22 @@ class SceneAtlasRegistry {
     'anting': 'topi',
     'celemek': 'kemeja',
     'jubah': 'gaun',
-    // 书桌文具（stationery_atlas，topc_学习用品 19/19 全覆盖）
+    // 书桌文具（stationery_atlas，topc_学习用品）
     'pulpen': 'pena',
     'bolpoin': 'pena',
     'tinta': 'pena',
     'buku tulis': 'buku',
+    'agenda': 'buku',
+    'notes': 'buku',
     'selotip': 'lakban',
     'amplop': 'kertas',
     'pensil warna': 'pensil',
     'krayon': 'pensil',
     'kuas': 'pensil',
+    'cat air': 'pensil',
+    'kapur': 'spidol',
+    'jangka': 'penggaris',
+    'lemari buku': 'lemari',
     // 海陆空交通（transport_atlas，topc_交通工具）
     'taksi': 'mobil',
     'taksi online': 'mobil',
