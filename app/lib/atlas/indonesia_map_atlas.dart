@@ -36,7 +36,6 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
         AtlasPin(id: 'a_papua', x: 0.8695, y: 0.6176, wordId: 'papua', shortLabel: '巴布亚岛', kind: AtlasPinKind.island, displayName: '巴布亚'),
         AtlasPin(id: 'a_jawa', x: 0.3534, y: 0.7672, wordId: 'jawa', shortLabel: '爪哇岛', kind: AtlasPinKind.island, displayName: '爪哇', labelOffset: Offset(2, 14)),
         AtlasPin(id: 'a_bali', x: 0.4416, y: 0.8142, wordId: 'bali', shortLabel: '巴厘岛', kind: AtlasPinKind.island, displayName: '巴厘', labelOffset: Offset(4, 15)),
-        AtlasPin(id: 'a_natuna', x: 0.3022, y: 0.2083, wordId: 'natuna', shortLabel: '纳土纳群岛', kind: AtlasPinKind.island, displayName: '纳土纳'),
         AtlasPin(id: 'a_sabang', x: 0.0426, y: 0.1132, wordId: 'sabang', shortLabel: '印尼最西端（韦岛）', kind: AtlasPinKind.city, displayName: '沙璜', labelOffset: Offset(18, 0)),
         AtlasPin(id: 'a_jakarta', x: 0.2741, y: 0.7064, wordId: 'jakarta', shortLabel: '印度尼西亚首都', kind: AtlasPinKind.city, displayName: '雅加达', labelOffset: Offset(0, -11), isCapital: true),
         AtlasPin(id: 'a_merauke', x: 0.9478, y: 0.8181, wordId: 'merauke', shortLabel: '印尼最东端', kind: AtlasPinKind.city, displayName: '马老奇', labelOffset: Offset(-18, 10)),
@@ -55,7 +54,7 @@ final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
       ),
       pins: const [
         AtlasPin(id: 'w_sumatra', x: 0.3008, y: 0.5517, wordId: 'sumatra', shortLabel: '苏门答腊岛', kind: AtlasPinKind.island, displayName: '苏门答腊', labelOffset: Offset(-22, -20)),
-        AtlasPin(id: 'w_natuna', x: 0.5658, y: 0.2448, wordId: 'natuna', shortLabel: '纳土纳群岛', kind: AtlasPinKind.island, displayName: '纳土纳'),
+        AtlasPin(id: 'w_natuna', x: 0.5658, y: 0.2448, wordId: 'natuna', shortLabel: '纳土纳群岛', kind: AtlasPinKind.island, displayName: '纳土纳', labelOffset: Offset(0, -10), isMinor: true),
         AtlasPin(id: 'w_kalimantan', x: 0.7594, y: 0.469, wordId: 'kalimantan', shortLabel: '加里曼丹岛（婆罗洲）', kind: AtlasPinKind.island, displayName: '加里曼丹'),
         AtlasPin(id: 'w_malaka', x: 0.282, y: 0.3448, wordId: 'malaka', shortLabel: '隔开苏门答腊与马来半岛', kind: AtlasPinKind.landmark, displayName: '马六甲海峡', labelOffset: Offset(0, -11)),
         AtlasPin(id: 'w_sabang', x: 0.0797, y: 0.111, wordId: 'sabang', shortLabel: '印尼最西端沙璜', kind: AtlasPinKind.city, displayName: '沙璜', labelOffset: Offset(18, 2)),

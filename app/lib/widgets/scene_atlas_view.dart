@@ -348,7 +348,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     required double canvasHeight,
     required bool selected,
   }) {
-    if (pin.kind == AtlasPinKind.island) {
+    if (pin.kind == AtlasPinKind.island && !pin.isMinor) {
       final label = pin.displayName ?? pin.wordId;
       final estW = label.length * 10.5 + 12.0;
       const pillH = 18.0;
@@ -403,13 +403,20 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       );
     }
 
-    if (pin.kind == AtlasPinKind.city || pin.kind == AtlasPinKind.landmark) {
+    if (pin.kind == AtlasPinKind.city ||
+        pin.kind == AtlasPinKind.landmark ||
+        (pin.kind == AtlasPinKind.island && pin.isMinor)) {
       final isLandmark = pin.kind == AtlasPinKind.landmark;
-      final dotColor = isLandmark ? _landmarkAmber : kSpeakGreen;
+      final isMinorIsland = pin.kind == AtlasPinKind.island && pin.isMinor;
+      final dotColor = isLandmark
+          ? _landmarkAmber
+          : (isMinorIsland ? context.k.nFaint2 : kSpeakGreen);
       final hitSize = selected ? 20.0 : 18.0;
       final visualSize = isLandmark
           ? (selected ? 10.0 : 8.0)
-          : (pin.isCapital ? (selected ? 12.0 : 10.0) : (selected ? 9.5 : 7.5));
+          : isMinorIsland
+              ? (selected ? 7.5 : 5.0)
+              : (pin.isCapital ? (selected ? 12.0 : 10.0) : (selected ? 9.5 : 7.5));
       final label = pin.displayName ?? '';
       final left = (pin.x * canvasWidth - hitSize / 2)
           .clamp(0.0, (canvasWidth - hitSize).clamp(0.0, double.infinity));
@@ -492,11 +499,15 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 softWrap: false,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 9.0,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: isMinorIsland ? 8.0 : 9.0,
+                  fontWeight: selected
+                      ? FontWeight.w800
+                      : (isMinorIsland ? FontWeight.w500 : FontWeight.w600),
                   color: selected
-                      ? dotColor
-                      : context.k.nT1.withValues(alpha: 0.90),
+                      ? (isMinorIsland ? kSpeakGreen : dotColor)
+                      : (isMinorIsland
+                          ? context.k.nT2.withValues(alpha: 0.78)
+                          : context.k.nT1.withValues(alpha: 0.90)),
                   shadows: [
                     Shadow(
                       color: context.k.surface.withValues(alpha: 0.95),

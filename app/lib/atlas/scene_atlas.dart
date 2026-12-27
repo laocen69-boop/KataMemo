@@ -22,6 +22,7 @@ class AtlasPin {
     this.displayName,
     this.labelOffset = Offset.zero,
     this.isCapital = false,
+    this.isMinor = false,
   })  : assert(x >= 0 && x <= 1, 'x 必须在 [0, 1] 内'),
         assert(y >= 0 && y <= 1, 'y 必须在 [0, 1] 内');
 
@@ -51,6 +52,9 @@ class AtlasPin {
 
   /// 是否为首都/核心枢纽（`city` 渲染双环重点点）。
   final bool isCapital;
+
+  /// 是否为次要/小面积离岛（`island` 不再画大胶囊，改用低调小圆点与淡化小字）。
+  final bool isMinor;
 
   /// 类别中文短名。
   String get kindLabel => switch (kind) {
@@ -181,7 +185,7 @@ class SceneAtlasRegistry {
     final refH = refW / safeRatio;
 
     Rect markerRect(AtlasPin p) {
-      if (p.kind == AtlasPinKind.island) {
+      if (p.kind == AtlasPinKind.island && !p.isMinor) {
         final label = p.displayName ?? p.wordId;
         final w = label.length * 9.5 + 10.0;
         const h = 18.0;
@@ -193,7 +197,7 @@ class SceneAtlasRegistry {
       }
       final s = p.kind == AtlasPinKind.landmark
           ? 11.4
-          : (p.isCapital ? 10.0 : 7.5);
+          : (p.isCapital ? 10.0 : (p.isMinor ? 6.0 : 7.5));
       return Rect.fromCenter(
         center: Offset(p.x * refW, p.y * refH),
         width: s,
