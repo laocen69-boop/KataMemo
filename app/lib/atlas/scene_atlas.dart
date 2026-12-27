@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'indonesia_map_atlas.dart';
+
 /// 图解上的单个热区标点（归一化坐标 0..1，任意屏幕宽度自适应）。
 class AtlasPin {
   const AtlasPin({
@@ -128,7 +130,9 @@ class SceneAtlasRegistry {
   SceneAtlasRegistry._();
 
   /// 已上线、经真实图资核验的图解列表。
-  static const List<SceneAtlas> kSceneAtlases = <SceneAtlas>[];
+  static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
+    kIndonesiaMapAtlas,
+  ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
 

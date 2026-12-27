@@ -68,11 +68,31 @@ void main() {
       );
 
   group('注册表与防重叠几何校验', () {
-    test('生产注册表为空时不虚标任何图解标签', () {
-      expect(SceneAtlasRegistry.kSceneAtlases, isEmpty);
+    test('生产图解注册表：全部已上线视图通过零重叠与来源说明校验', () {
+      expect(SceneAtlasRegistry.kSceneAtlases, isNotEmpty);
+      expect(SceneAtlasRegistry.hasAtlasForBook('prop'), isTrue);
+      // 尚未上线的主题词库图解不虚标
       expect(SceneAtlasRegistry.hasAnyTopicAtlas(), isFalse);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isFalse);
-      expect(SceneAtlasRegistry.lookupAtlasRefs('kepala'), isEmpty);
+      // 印尼地图已上线，v220 新转正地名自动获得助记反查索引
+      expect(SceneAtlasRegistry.lookupAtlasRefs('sabang'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('merauke'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('sulawesi'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('krakatau'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('halmahera'), isNotEmpty);
+
+      for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
+        expect(atlas.sourceNote, isNotEmpty,
+            reason: '${atlas.id} 必须注明真实图资参考来源');
+        for (final view in atlas.views) {
+          final overlaps = SceneAtlasRegistry.findOverlappingPins(
+            view.pins,
+            aspectRatio: view.aspectRatio,
+          );
+          expect(overlaps, isEmpty,
+              reason: '${atlas.id}/${view.id} 存在重叠标点: $overlaps');
+        }
+      }
     });
 
     test('findOverlappingPins 正确识别过近标点并放行合理间距', () {

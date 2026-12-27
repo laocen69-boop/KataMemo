@@ -1392,7 +1392,12 @@ class _SelectScreenState extends State<SelectScreen> {
       }
     }
     if (b.id == 'work_id') return const ['职场精选'];
-    if (b.id == 'prop') return const ['含国情地名'];
+    if (b.id == 'prop') {
+      return [
+        '含国情地名',
+        if (SceneAtlasRegistry.hasAtlasForBook(b.id)) '含图解',
+      ];
+    }
     return const [];
   }
 

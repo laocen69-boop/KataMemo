@@ -476,6 +476,10 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 if (widget.onOpenDetail != null)
                   Expanded(
                     child: FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: k.tint,
+                        foregroundColor: k.deep,
+                      ),
                       onPressed: () => widget.onOpenDetail!(card),
                       icon: const Icon(Icons.menu_book_outlined, size: 16),
                       label: const Text(
