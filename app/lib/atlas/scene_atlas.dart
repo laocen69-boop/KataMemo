@@ -350,6 +350,8 @@ class SceneAtlasRegistry {
     'kakanda': 'kakak',
     'ayunda': 'kakak',
     // 时间与日历（time_calendar_atlas）
+    'hari ini': 'sekarang',
+    'setiap hari': 'selalu',
     'dini hari': 'subuh',
     'fajar': 'subuh',
     'senja': 'sore',
