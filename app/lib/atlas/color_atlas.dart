@@ -9,12 +9,13 @@ import 'scene_atlas.dart';
 ///
 /// 纯矢量 Pantone 色卡设计（零图片体积、真实色值直觉记忆、亮暗双模式自适应）：
 /// - 视角 1「基础色卡」：12 个高频基础色（含金属色 `Emas`）；
-/// - 视角 2「深浅与进阶色」：12 个深浅/复合/传统色（直觉掌握 `muda` 浅 / `tua` 深与自然物象组合词）。
+/// - 视角 2「深浅与进阶」：12 个深浅/复合/传统色（直觉掌握 `muda` 浅 / `tua` 深与自然物象组合词）；
+/// - 视角 3「常见扩展」：12 个日常高频色（`Biru Muda`、`Merah Marun`、`Khaki`、`Pirang`、`Perunggu` 等）。
 final SceneAtlas kColorAtlas = SceneAtlas(
   id: 'id_color_swatches',
   bookId: 'topc_颜色',
   title: '颜色色卡墙',
-  subtitle: '基础色卡 · 深浅与进阶色（纯印尼语图面）',
+  subtitle: '基础 · 深浅进阶 · 常见扩展（36 色，纯印尼语图面）',
   sourceNote: '纯矢量色卡（按标准 RGB 色值与 KBBI 规范拼写绘制）',
   views: [
     AtlasViewSpec(
@@ -41,6 +42,19 @@ final SceneAtlas kColorAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _pinsFromSwatches(_kShadeSwatches, isMinor: true, badge: '进阶色'),
+    ),
+    AtlasViewSpec(
+      id: 'extra',
+      label: '常见扩展',
+      aspectRatio: 0.90,
+      primaryLegendLabel: 'Warna Dasar',
+      minorLegendLabel: 'Warna Ekstra',
+      painterBuilder: (ctx) => _ColorSwatchGridPainter(
+        swatches: _kExtraSwatches,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _pinsFromSwatches(_kExtraSwatches, isMinor: true, badge: '扩展色'),
     ),
   ],
 );
@@ -91,6 +105,21 @@ const List<_ColorSwatch> _kShadeSwatches = [
   _ColorSwatch(id: 'cs_nila', wordId: 'nila', label: 'Nila', shortNote: '靛蓝；蓝染料', color: Color(0xFF4338CA)),
   _ColorSwatch(id: 'cs_krem', wordId: 'krem', label: 'Krem', shortNote: '米黄色；奶油色（颜色常用 krem）', color: Color(0xFFF5E6C8)),
   _ColorSwatch(id: 'cs_perak', wordId: 'perak', label: 'Perak', shortNote: '银色（如 medali perak 银牌）', color: Color(0xFFC0C5CE), metallic: true),
+];
+
+const List<_ColorSwatch> _kExtraSwatches = [
+  _ColorSwatch(id: 'ce_bmuda', wordId: 'biru muda', label: 'Biru Muda', shortNote: '浅蓝（muda = 浅色）', color: Color(0xFF93C5FD)),
+  _ColorSwatch(id: 'ce_ctua', wordId: 'cokelat tua', label: 'Cokelat Tua', shortNote: '深棕（tua = 深色）', color: Color(0xFF5C3A21)),
+  _ColorSwatch(id: 'ce_mmarun', wordId: 'merah marun', label: 'Merah Marun', shortNote: '酒红；栗红（maroon）', color: Color(0xFF800020)),
+  _ColorSwatch(id: 'ce_mjambu', wordId: 'merah jambu', label: 'Merah Jambu', shortNote: '粉红（莲雾色，与 merah muda 并用）', color: Color(0xFFF472B6)),
+  _ColorSwatch(id: 'ce_mhati', wordId: 'merah hati', label: 'Merah Hati', shortNote: '暗红；猪肝红（字面：肝色红）', color: Color(0xFF6B1D26)),
+  _ColorSwatch(id: 'ce_kelabu', wordId: 'kelabu', label: 'Kelabu', shortNote: '灰白；灰色（较书面）', color: Color(0xFF9CA3AF)),
+  _ColorSwatch(id: 'ce_khaki', wordId: 'khaki', label: 'Khaki', shortNote: '卡其色', color: Color(0xFFC3B091)),
+  _ColorSwatch(id: 'ce_violet', wordId: 'violet', label: 'Violet', shortNote: '紫罗兰色', color: Color(0xFF8B5CF6)),
+  _ColorSwatch(id: 'ce_magenta', wordId: 'magenta', label: 'Magenta', shortNote: '品红色', color: Color(0xFFD946EF)),
+  _ColorSwatch(id: 'ce_pirang', wordId: 'pirang', label: 'Pirang', shortNote: '金黄；浅棕黄（多指发色）', color: Color(0xFFD9A441)),
+  _ColorSwatch(id: 'ce_perunggu', wordId: 'perunggu', label: 'Perunggu', shortNote: '古铜色；青铜', color: Color(0xFF9C6B3C), metallic: true),
+  _ColorSwatch(id: 'ce_tembaga', wordId: 'tembaga', label: 'Tembaga', shortNote: '铜色；红铜', color: Color(0xFFB87333), metallic: true),
 ];
 
 List<AtlasPin> _pinsFromSwatches(

@@ -90,6 +90,8 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('merah'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('biru langit'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('toska'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('merah marun'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('perunggu'), isNotEmpty);
 
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,
