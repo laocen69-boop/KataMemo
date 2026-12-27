@@ -9,9 +9,11 @@ import 'package:provider/provider.dart';
 
 import '../theme/k_colors.dart';
 import '../app_state.dart';
+import '../atlas/scene_atlas.dart';
 import '../db.dart';
 import '../models.dart';
 import '../widgets/memory_ring.dart';
+import '../widgets/scene_atlas_view.dart';
 import '../widgets/kata_coach_tour.dart';
 import '../widgets/quota_dialog.dart';
 import '../widgets/speak_button.dart';
@@ -1385,7 +1387,7 @@ class _SelectScreenState extends State<SelectScreen> {
       if (kids.isNotEmpty) {
         return [
           groups.isNotEmpty ? '${groups.length}类·${kids.length}主题' : '${kids.length}主题',
-          '场景分类',
+          if (SceneAtlasRegistry.hasAnyTopicAtlas()) '含图解' else '场景分类',
         ];
       }
     }

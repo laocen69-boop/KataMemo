@@ -343,6 +343,16 @@ class _WordListScreenState extends State<WordListScreen>
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
         actions: [
+          if (SceneAtlasRegistry.atlasForBook(widget.book.id) case final atlas?)
+            IconButton(
+              icon: const Icon(Icons.explore_outlined),
+              tooltip: '场景图解',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SceneAtlasScreen(atlas: atlas),
+                ),
+              ),
+            ),
 
           IconButton(
             icon: Icon(_searchOpen ? Icons.close : Icons.search),

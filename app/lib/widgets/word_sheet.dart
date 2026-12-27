@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../theme/k_colors.dart';
 import '../app_state.dart';
+import 'atlas_mnemonic_card.dart';
 import '../clitic.dart';
 import '../fsrs.dart';
 import '../models.dart';
@@ -719,6 +720,7 @@ class _WordSheetState extends State<WordSheet> {
               Text('在完整卡片里可以改或加图',
                   style: TextStyle(fontSize: 11, color: context.k.nFaint2)),
           ],
+          AtlasMnemonicBanner(wordId: card.id),
 
           if (GrammarNoteSection.has(context, card)) ...[
             const SizedBox(height: 12),

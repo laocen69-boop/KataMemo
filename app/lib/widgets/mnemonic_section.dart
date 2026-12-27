@@ -12,6 +12,7 @@ import '../theme/k_colors.dart';
 import '../app_state.dart';
 import '../images.dart';
 import '../models.dart';
+import 'atlas_mnemonic_card.dart';
 
 class _MnemonicImage extends StatefulWidget {
   final String rel;
@@ -465,6 +466,7 @@ class _MnemonicSectionState extends State<MnemonicSection> {
           card: widget.card,
           onChanged: widget.onChanged,
         ),
+        AtlasMnemonicBanner(wordId: widget.card.id),
       ],
     );
   }

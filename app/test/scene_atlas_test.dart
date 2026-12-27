@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:katamemo/atlas/scene_atlas.dart';
+import 'package:katamemo/models.dart';
+import 'package:katamemo/theme/k_colors.dart';
+import 'package:katamemo/widgets/atlas_mnemonic_card.dart';
+import 'package:katamemo/widgets/scene_atlas_view.dart';
+
+void main() {
+  WordCard makeCard(String id, String word, String zh, {String? phonetic}) =>
+      WordCard(
+        id: id,
+        word: word,
+        tier: 't1',
+        rank: 1,
+        frequency: 1000,
+        phonetic: phonetic,
+        wordClass: 'n',
+        zh: zh,
+        enabled: true,
+        favorite: false,
+      );
+
+  SceneAtlas fixtureAtlas() => const SceneAtlas(
+        id: 'test_atlas',
+        bookId: 'top_测试图解',
+        title: '测试图解',
+        sourceNote: '测试夹具（非生产图资）',
+        views: [
+          AtlasViewSpec(
+            id: 'front',
+            label: '正面',
+            aspectRatio: 1.0,
+            pins: [
+              AtlasPin(id: 'p1', x: 0.25, y: 0.25, wordId: 'kepala'),
+              AtlasPin(id: 'p2', x: 0.75, y: 0.25, wordId: 'tangan'),
+              AtlasPin(id: 'p3', x: 0.50, y: 0.75, wordId: 'kaki'),
+            ],
+          ),
+          AtlasViewSpec(
+            id: 'back',
+            label: '背面',
+            aspectRatio: 1.0,
+            pins: [
+              AtlasPin(id: 'p4', x: 0.50, y: 0.30, wordId: 'punggung'),
+              AtlasPin(id: 'p5', x: 0.50, y: 0.70, wordId: 'bahu'),
+            ],
+          ),
+        ],
+      );
+
+  Widget wrap(Widget child, {Brightness brightness = Brightness.light}) =>
+      MaterialApp(
+        theme: ThemeData(
+          brightness: brightness,
+          extensions: [
+            brightness == Brightness.dark ? KColors.dark : KColors.light,
+          ],
+          splashFactory: InkRipple.splashFactory,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(14),
+            child: child,
+          ),
+        ),
+      );
+
+  group('注册表与防重叠几何校验', () {
+    test('生产注册表为空时不虚标任何图解标签', () {
+      expect(SceneAtlasRegistry.kSceneAtlases, isEmpty);
+      expect(SceneAtlasRegistry.hasAnyTopicAtlas(), isFalse);
+      expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isFalse);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('kepala'), isEmpty);
+    });
+
+    test('findOverlappingPins 正确识别过近标点并放行合理间距', () {
+      final good = fixtureAtlas().views.first.pins;
+      expect(
+        SceneAtlasRegistry.findOverlappingPins(good, aspectRatio: 1.0),
+        isEmpty,
+      );
+
+      const bad = [
+        AtlasPin(id: 'a', x: 0.50, y: 0.50, wordId: 'mata'),
+        AtlasPin(id: 'b', x: 0.53, y: 0.52, wordId: 'hidung'),
+      ];
+      final hits =
+          SceneAtlasRegistry.findOverlappingPins(bad, aspectRatio: 1.0);
+      expect(hits, hasLength(1));
+      expect(hits.first.a.id, 'a');
+      expect(hits.first.b.id, 'b');
+
+      // 矮胖画布（aspectRatio=2.0）下，纵向 0.14 换算后实际仅 0.07 < 0.095
+      const wideBad = [
+        AtlasPin(id: 'a', x: 0.50, y: 0.40, wordId: 'utara'),
+        AtlasPin(id: 'b', x: 0.50, y: 0.54, wordId: 'selatan'),
+      ];
+      expect(
+        SceneAtlasRegistry.findOverlappingPins(wideBad, aspectRatio: 2.0),
+        hasLength(1),
+      );
+    });
+
+    test('lookupAtlasRefs / atlasForBook / hasAnyTopicAtlas 正常索引', () {
+      final list = [fixtureAtlas()];
+      expect(SceneAtlasRegistry.hasAnyTopicAtlas(atlases: list), isTrue);
+      expect(
+        SceneAtlasRegistry.hasAtlasForBook('top_测试图解', atlases: list),
+        isTrue,
+      );
+      final refs =
+          SceneAtlasRegistry.lookupAtlasRefs('punggung', atlases: list);
+      expect(refs, hasLength(1));
+      expect(refs.first.view.id, 'back');
+      expect(refs.first.pinNumber, 1);
+    });
+  });
+
+  group('SceneAtlasView 与助记联动组件', () {
+    testWidgets('320/390/412px 亮暗双模式零溢出，词卡不遮挡图面', (tester) async {
+      final atlas = fixtureAtlas();
+      final cards = {
+        'kepala': makeCard('kepala', 'kepala', '头；首领', phonetic: '/kêpala/'),
+        'tangan': makeCard('tangan', 'tangan', '手；势力', phonetic: '/tangan/'),
+        'kaki': makeCard('kaki', 'kaki', '脚；足部', phonetic: '/kaki/'),
+        'punggung': makeCard('punggung', 'punggung', '背；脊背'),
+        'bahu': makeCard('bahu', 'bahu', '肩膀'),
+      };
+
+      for (final width in [320.0, 390.0, 412.0]) {
+        for (final b in [Brightness.light, Brightness.dark]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(
+            wrap(
+              SceneAtlasView(
+                atlas: atlas,
+                cardsById: cards,
+                plannedIds: const {'kepala'},
+                onTogglePlan: (_) async {},
+                onOpenDetail: (_) {},
+              ),
+              brightness: b,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull,
+              reason: 'width=$width brightness=$b 不得溢出');
+
+          // 验证底部词卡严格在画布下方，物理上绝不遮挡任何标点
+          final cardRect =
+              tester.getRect(find.byKey(const ValueKey('atlas.wordCard')));
+          final pinRect =
+              tester.getRect(find.byKey(const ValueKey('atlas.pin-p3')));
+          expect(cardRect.top, greaterThanOrEqualTo(pinRect.bottom),
+              reason: '词卡必须位于画布下方，不能盖住热区标点');
+        }
+      }
+    });
+
+    testWidgets('点击标点更新词卡 + initialWordId 自动切视角高亮', (tester) async {
+      final atlas = fixtureAtlas();
+      final cards = {
+        'kepala': makeCard('kepala', 'kepala', '头；首领'),
+        'tangan': makeCard('tangan', 'tangan', '手；势力'),
+        'kaki': makeCard('kaki', 'kaki', '脚；足部'),
+        'punggung': makeCard('punggung', 'punggung', '背；脊背'),
+        'bahu': makeCard('bahu', 'bahu', '肩膀'),
+      };
+
+      await tester.pumpWidget(
+        wrap(
+          SceneAtlasView(
+            atlas: atlas,
+            cardsById: cards,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('kepala'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('atlas.pin-p2')));
+      await tester.pumpAndSettle();
+      expect(find.text('tangan'), findsOneWidget);
+
+      // 深链跳入背面词条 punggung
+      await tester.pumpWidget(
+        wrap(
+          SceneAtlasView(
+            atlas: atlas,
+            cardsById: cards,
+            initialWordId: 'punggung',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('punggung'), findsOneWidget);
+      expect(find.text('背；脊背'), findsOneWidget);
+    });
+
+    testWidgets('AtlasMnemonicBanner：未关联不占位，已关联可点跳转', (tester) async {
+      await tester.pumpWidget(
+        wrap(const AtlasMnemonicBanner(wordId: 'tidak')),
+      );
+      expect(find.byKey(const ValueKey('atlas.mnemonic-tidak')), findsNothing);
+
+      AtlasRef? tapped;
+      await tester.pumpWidget(
+        wrap(
+          AtlasMnemonicBanner(
+            wordId: 'punggung',
+            atlases: [fixtureAtlas()],
+            onTapRef: (r) => tapped = r,
+          ),
+        ),
+      );
+      expect(find.textContaining('图解定位 · 测试图解（背面 #1）'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('atlas.mnemonic-punggung')));
+      expect(tapped?.pin.wordId, 'punggung');
+    });
+  });
+}

@@ -1,0 +1,215 @@
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+/// 图解上的单个热区标点（归一化坐标 0..1，任意屏幕宽度自适应）。
+class AtlasPin {
+  const AtlasPin({
+    required this.id,
+    required this.x,
+    required this.y,
+    required this.wordId,
+    this.shortLabel,
+  })  : assert(x >= 0 && x <= 1, 'x 必须在 [0, 1] 内'),
+        assert(y >= 0 && y <= 1, 'y 必须在 [0, 1] 内');
+
+  /// 视图内唯一标识。
+  final String id;
+
+  /// 相对画布宽度的横向位置（0 = 左边，1 = 右边）。
+  final double x;
+
+  /// 相对画布高度的纵向位置（0 = 顶边，1 = 底边）。
+  final double y;
+
+  /// 绑定的真实词条 `words.id`（小写无声调）。
+  final String wordId;
+
+  /// 可选短备注（仅用于底部词卡辅助说明，不在图面上堆砌文字）。
+  final String? shortLabel;
+}
+
+/// 单个图解视角（例如人体图的「正面」「背面」「五官」「内脏」）。
+///
+/// 支持两种底图来源：
+/// - `assetPath`：经核验的真实参考图资源（PNG/WebP）；
+/// - `painterBuilder`：纯几何矢量绘制（如罗盘、空间方位示意箱、色卡墙），零图片体积。
+class AtlasViewSpec {
+  const AtlasViewSpec({
+    required this.id,
+    required this.label,
+    required this.aspectRatio,
+    required this.pins,
+    this.assetPath,
+    this.painterBuilder,
+  }) : assert(aspectRatio > 0, 'aspectRatio 必须大于 0');
+
+  final String id;
+  final String label;
+
+  /// 画布宽高比（宽 / 高），用来保证缩放后热区与底图严格对齐。
+  final double aspectRatio;
+
+  final String? assetPath;
+  final CustomPainter Function(BuildContext context)? painterBuilder;
+
+  final List<AtlasPin> pins;
+}
+
+/// 一套完整的场景图解，绑定到一个真实的词书节点 `BookNode.id`。
+class SceneAtlas {
+  const SceneAtlas({
+    required this.id,
+    required this.bookId,
+    required this.title,
+    required this.views,
+    this.subtitle = '',
+    this.sourceNote = '',
+  });
+
+  final String id;
+
+  /// 对应 `books.json` 的真实 `id`（如 `top_身体部位`、`topc_方向方位`、`prop`）。
+  final String bookId;
+
+  final String title;
+  final String subtitle;
+
+  /// 图资来源与核验说明（知识性图解必须注明参考来源）。
+  final String sourceNote;
+
+  final List<AtlasViewSpec> views;
+}
+
+/// 词条到图解标点的反向引用（助记区联动用，零图片复制）。
+class AtlasRef {
+  const AtlasRef({
+    required this.atlas,
+    required this.view,
+    required this.pin,
+    required this.pinNumber,
+  });
+
+  final SceneAtlas atlas;
+  final AtlasViewSpec view;
+  final AtlasPin pin;
+
+  /// 在该视角内的 1-based 编号，与图中圆点数字一致。
+  final int pinNumber;
+}
+
+/// 图解防重叠门禁返回的冲突标点对。
+class AtlasPinOverlap {
+  const AtlasPinOverlap({
+    required this.a,
+    required this.b,
+    required this.distance,
+  });
+
+  final AtlasPin a;
+  final AtlasPin b;
+
+  /// 以画布宽度为基准的归一化欧氏距离。
+  final double distance;
+
+  @override
+  String toString() =>
+      '${a.id}(${a.wordId}) <-> ${b.id}(${b.wordId}): dist=${distance.toStringAsFixed(3)}';
+}
+
+/// 全局图解注册表与几何防重叠校验工具。
+///
+/// ⚠️ **生产列表 `kSceneAtlases` 默认保持为空**：只有经真实图资核验、
+///    通过 [findOverlappingPins] 零重叠检查且所有 `wordId` 核对存在于词库的图解
+///    才允许注册上线，杜绝占位假图或死入口。
+class SceneAtlasRegistry {
+  SceneAtlasRegistry._();
+
+  /// 已上线、经真实图资核验的图解列表。
+  static const List<SceneAtlas> kSceneAtlases = <SceneAtlas>[];
+
+  static Map<String, List<AtlasRef>>? _defaultRefCache;
+
+  /// 检查同一视角内是否存在间距过近/可能重叠的标点。
+  ///
+  /// [minDistance] 以画布宽度为 1.0 计算（默认 `0.095`，在 320px 宽屏下约 ≥ 30px，
+  /// 大于 `24px` 标点圆直径并留有安全呼吸缝隙）。
+  static List<AtlasPinOverlap> findOverlappingPins(
+    List<AtlasPin> pins, {
+    double minDistance = 0.095,
+    double aspectRatio = 1.0,
+  }) {
+    final safeRatio = aspectRatio > 0 ? aspectRatio : 1.0;
+    final overlaps = <AtlasPinOverlap>[];
+    for (var i = 0; i < pins.length; i++) {
+      for (var j = i + 1; j < pins.length; j++) {
+        final a = pins[i];
+        final b = pins[j];
+        final dx = a.x - b.x;
+        // 纵向按宽高比换算回与横向同一物理尺度，避免矮胖画布误判
+        final dy = (a.y - b.y) / safeRatio;
+        final dist = math.sqrt(dx * dx + dy * dy);
+        if (dist < minDistance) {
+          overlaps.add(AtlasPinOverlap(a: a, b: b, distance: dist));
+        }
+      }
+    }
+    return overlaps;
+  }
+
+  /// 查找某词书绑定的图解。
+  static SceneAtlas? atlasForBook(
+    String bookId, {
+    List<SceneAtlas>? atlases,
+  }) {
+    final list = atlases ?? kSceneAtlases;
+    for (final a in list) {
+      if (a.bookId == bookId) return a;
+    }
+    return null;
+  }
+
+  static bool hasAtlasForBook(
+    String bookId, {
+    List<SceneAtlas>? atlases,
+  }) =>
+      atlasForBook(bookId, atlases: atlases) != null;
+
+  /// 是否有任意「主题词库」（`top_` / `topc_`）已上线图解。
+  static bool hasAnyTopicAtlas({List<SceneAtlas>? atlases}) {
+    final list = atlases ?? kSceneAtlases;
+    return list.any(
+      (a) => a.bookId.startsWith('top_') || a.bookId.startsWith('topc_'),
+    );
+  }
+
+  /// 反查某个词条出现在哪些图解标点中（助记区零复制联动）。
+  static List<AtlasRef> lookupAtlasRefs(
+    String wordId, {
+    List<SceneAtlas>? atlases,
+  }) {
+    if (atlases != null) {
+      return _buildRefMap(atlases)[wordId] ?? const [];
+    }
+    _defaultRefCache ??= _buildRefMap(kSceneAtlases);
+    return _defaultRefCache![wordId] ?? const [];
+  }
+
+  static Map<String, List<AtlasRef>> _buildRefMap(List<SceneAtlas> list) {
+    if (list.isEmpty) return const {};
+    final map = <String, List<AtlasRef>>{};
+    for (final atlas in list) {
+      for (final view in atlas.views) {
+        for (var i = 0; i < view.pins.length; i++) {
+          final pin = view.pins[i];
+          (map[pin.wordId] ??= <AtlasRef>[]).add(
+            AtlasRef(atlas: atlas, view: view, pin: pin, pinNumber: i + 1),
+          );
+        }
+      }
+    }
+    return map;
+  }
+}

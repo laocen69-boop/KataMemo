@@ -183,6 +183,9 @@ class _BookChildrenScreenState extends State<BookChildrenScreen> {
       finished: isBookFinished(_prog[b.id]),
       onTap: () => _openChild(b),
       newStyle: true,
+      badges: SceneAtlasRegistry.hasAtlasForBook(b.id)
+          ? const ['图解']
+          : const [],
     );
     if (!b.clickable) return row;
     final isTarget = currentBookId == b.id;
