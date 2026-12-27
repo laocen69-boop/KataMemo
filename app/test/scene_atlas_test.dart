@@ -79,7 +79,7 @@ void main() {
       expect(SceneAtlasRegistry.hasAtlasForBook('topc_颜色'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('topc_亲属称谓'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_时间日历'), isTrue);
-      expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isFalse);
+      expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isTrue);
       // 印尼地图已上线，v220 新转正地名自动获得助记反查索引
       expect(SceneAtlasRegistry.lookupAtlasRefs('sabang'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('merauke'), isNotEmpty);
@@ -103,6 +103,11 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('kemarin lusa'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('senin'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('agustus'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('otak'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('jantung'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('paru-paru'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('telapak kaki'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('bulu mata'), isNotEmpty);
 
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,

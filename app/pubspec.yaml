@@ -45,6 +45,8 @@ flutter:
 
     - assets/audio_pack/
     - assets/audio_listen/
+    # 场景图解无文字参考图（CC0/教学矢量透明 PNG，总计 < 80 KB）
+    - assets/atlas/
 
   fonts:
     - family: PlusJakartaSans

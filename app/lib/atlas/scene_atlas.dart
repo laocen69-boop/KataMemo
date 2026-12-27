@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'body_atlas.dart';
 import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'family_atlas.dart';
@@ -191,6 +192,7 @@ class SceneAtlasRegistry {
     kColorAtlas,
     kFamilyAtlas,
     kTimeCalendarAtlas,
+    kBodyAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -396,6 +398,34 @@ class SceneAtlasRegistry {
     'cokelat muda': 'cokelat',
     'hitam pekat': 'hitam',
     'putih bersih': 'putih',
+    // 身体部位（body_atlas）
+    'mulut': 'bibir',
+    'gusi': 'gigi',
+    'rahang': 'dagu',
+    'lubang hidung': 'hidung',
+    'kelopak mata': 'mata',
+    'kumis': 'bibir',
+    'jenggot': 'dagu',
+    'bokong': 'pantat',
+    'pusar': 'perut',
+    'pinggul': 'pinggang',
+    'tulang belakang': 'punggung',
+    'jari': 'tangan',
+    'jempol': 'tangan',
+    'ibu jari': 'tangan',
+    'jari telunjuk': 'tangan',
+    'jari tengah': 'tangan',
+    'jari manis': 'tangan',
+    'jari kelingking': 'tangan',
+    'kuku': 'tangan',
+    'telapak tangan': 'tangan',
+    'punggung tangan': 'tangan',
+    'pergelangan tangan': 'tangan',
+    'pergelangan kaki': 'kaki',
+    'mata kaki': 'kaki',
+    'kerongkongan': 'tenggorokan',
+    'limpa': 'lambung',
+    'pankreas': 'lambung',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。

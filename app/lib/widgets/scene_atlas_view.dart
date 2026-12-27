@@ -290,7 +290,27 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
   }
 
   Widget _buildBackground(BuildContext context, AtlasViewSpec view) {
-    if (view.assetPath != null && view.assetPath!.isNotEmpty) {
+    final hasAsset = view.assetPath != null && view.assetPath!.isNotEmpty;
+    final hasPainter = view.painterBuilder != null;
+    if (hasAsset && hasPainter) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            view.assetPath!,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Center(
+              child: Text(
+                '图解资源缺失：${view.assetPath}',
+                style: TextStyle(fontSize: 12, color: context.k.nT2),
+              ),
+            ),
+          ),
+          CustomPaint(painter: view.painterBuilder!(context)),
+        ],
+      );
+    }
+    if (hasAsset) {
       return Image.asset(
         view.assetPath!,
         fit: BoxFit.contain,
@@ -302,7 +322,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
         ),
       );
     }
-    if (view.painterBuilder != null) {
+    if (hasPainter) {
       return CustomPaint(painter: view.painterBuilder!(context));
     }
     return ColoredBox(color: context.k.nFaint2.withValues(alpha: 0.06));
