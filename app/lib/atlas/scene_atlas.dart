@@ -8,6 +8,7 @@ import 'body_atlas.dart';
 import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'family_atlas.dart';
+import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
 import 'time_calendar_atlas.dart';
 
@@ -193,6 +194,7 @@ class SceneAtlasRegistry {
     kFamilyAtlas,
     kTimeCalendarAtlas,
     kBodyAtlas,
+    kHomeAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -436,6 +438,32 @@ class SceneAtlasRegistry {
     'kerongkongan': 'tenggorokan',
     'limpa': 'lambung',
     'pankreas': 'lambung',
+    // 房间与家居（home_atlas，联动 topc_房屋居所）
+    'rumah': 'atap',
+    'kamar': 'ranjang',
+    'ruang': 'sofa',
+    'lantai': 'karpet',
+    'bangku': 'kursi',
+    'bufet': 'rak',
+    'plafon': 'lampu',
+    'tiang': 'dinding',
+    'tangga': 'balkon',
+    'taman': 'halaman',
+    'pintu depan': 'pintu',
+    'pintu belakang': 'pintu',
+    'kipas angin': 'ac',
+    'lukisan': 'jam dinding',
+    'stopkontak': 'lampu',
+    'bantal kursi': 'sofa',
+    'bantal guling': 'guling',
+    'lemari pakaian': 'lemari',
+    'meja rias': 'cermin',
+    'laci': 'meja',
+    'gantungan baju': 'lemari',
+    'seprai': 'kasur',
+    'kamar mandi': 'bak mandi',
+    'pasta gigi': 'sikat gigi',
+    'ember': 'gayung',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。

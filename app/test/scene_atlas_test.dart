@@ -80,6 +80,11 @@ void main() {
       expect(SceneAtlasRegistry.hasAtlasForBook('topc_亲属称谓'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_时间日历'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isTrue);
+      expect(SceneAtlasRegistry.hasAtlasForBook('topc_房间家具'), isTrue);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('guling'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('bak mandi'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('gayung'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('rumah'), isNotEmpty);
       // 印尼地图已上线，v220 新转正地名自动获得助记反查索引
       expect(SceneAtlasRegistry.lookupAtlasRefs('sabang'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('merauke'), isNotEmpty);
