@@ -12,7 +12,10 @@ import 'family_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
 import 'kitchen_atlas.dart';
+import 'produce_atlas.dart';
+import 'stationery_atlas.dart';
 import 'time_calendar_atlas.dart';
+import 'transport_atlas.dart';
 
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
 /// 矢量方位/关系图用 `label`；编号解剖/场景图用默认的 `numbered`。
@@ -199,6 +202,9 @@ class SceneAtlasRegistry {
     kHomeAtlas,
     kKitchenAtlas,
     kClothesAtlas,
+    kStationeryAtlas,
+    kTransportAtlas,
+    kProduceAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -541,6 +547,36 @@ class SceneAtlasRegistry {
     'anting': 'topi',
     'celemek': 'kemeja',
     'jubah': 'gaun',
+    // 书桌文具（stationery_atlas，topc_学习用品 19/19 全覆盖）
+    'pulpen': 'pena',
+    'bolpoin': 'pena',
+    'tinta': 'pena',
+    'buku tulis': 'buku',
+    'selotip': 'lakban',
+    'amplop': 'kertas',
+    'pensil warna': 'pensil',
+    'krayon': 'pensil',
+    'kuas': 'pensil',
+    // 海陆空交通（transport_atlas，topc_交通工具）
+    'taksi': 'mobil',
+    'angkot': 'mobil',
+    'truk': 'bus',
+    'ojek': 'motor',
+    'skuter': 'motor',
+    'roket': 'pesawat',
+    // 热带果蔬与香料（produce_atlas，联动 topc_蔬菜作物）
+    'duku': 'rambutan',
+    'sirsak': 'nangka',
+    'sawo': 'manggis',
+    'jambu': 'apel',
+    'kol': 'kubis',
+    'terong': 'terung',
+    'timun': 'mentimun',
+    'sawi': 'bayam',
+    'buncis': 'kacang panjang',
+    'kunyit': 'jahe',
+    'lengkuas': 'jahe',
+    'serai': 'kangkung',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
