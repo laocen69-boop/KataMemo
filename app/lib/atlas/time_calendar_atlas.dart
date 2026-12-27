@@ -111,9 +111,15 @@ IndonesianTimeReading formatIndonesianTime(int hour24, int minute) {
   final alts = <({String tag, String text})>[];
   void add24h() {
     if (h >= 13) {
-      alts.add((tag: '24时制', text: 'pukul $h24Word $mDigitWord'));
+      alts.add((
+        tag: '24时制',
+        text: m == 0 ? 'pukul $h24Word tepat' : 'pukul $h24Word $mDigitWord',
+      ));
     } else if (h == 0) {
-      alts.add((tag: '24时制', text: 'pukul nol $mDigitWord'));
+      alts.add((
+        tag: '24时制',
+        text: m == 0 ? 'pukul nol nol' : 'pukul nol $mDigitWord',
+      ));
     }
   }
 
@@ -360,9 +366,10 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
   final math.Random _rng = math.Random();
 
   static const List<({String label, String range, int hour, int minute})> _periods = [
+    (label: 'Dini Hari', range: '00–04', hour: 2, minute: 30),
     (label: 'Subuh', range: '04–05', hour: 4, minute: 30),
-    (label: 'Pagi', range: '05–10', hour: 7, minute: 30),
-    (label: 'Siang', range: '10–15', hour: 12, minute: 15),
+    (label: 'Pagi', range: '05–11', hour: 7, minute: 30),
+    (label: 'Siang', range: '11–15', hour: 12, minute: 15),
     (label: 'Sore', range: '15–18', hour: 16, minute: 45),
     (label: 'Malam', range: '18–24', hour: 20, minute: 0),
     (label: 'Tengah Malam', range: '24.00', hour: 0, minute: 0),
@@ -547,12 +554,13 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                                 child: _ruleChip('Tepat', !_quizHidden && info.ruleKey == 'tepat', kSpeakGreen, k),
                               ),
                               Positioned(
-                                right: 2,
+                                right: 0,
                                 child: _ruleChip(
                                   !_quizHidden && m == 15 ? 'Seperempat' : 'Lewat',
                                   !_quizHidden && (info.ruleKey == 'lewat' || info.ruleKey == 'seperempat'),
                                   kSpeakGreen,
                                   k,
+                                  compact: dialBoxSize.width < 305,
                                 ),
                               ),
                               Positioned(
@@ -569,19 +577,51 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // 快捷步进按钮栏
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _stepBtn('−1时', () => _stepMinutes(-60), k, key: const ValueKey('clock.m1h')),
-                        _stepBtn('−15分', () => _stepMinutes(-15), k, key: const ValueKey('clock.m15')),
-                        _stepBtn('−5分', () => _stepMinutes(-5), k, key: const ValueKey('clock.m5')),
-                        _stepBtn('+5分', () => _stepMinutes(5), k, key: const ValueKey('clock.p5')),
-                        _stepBtn('+15分', () => _stepMinutes(15), k, key: const ValueKey('clock.p15')),
-                        _stepBtn('+1时', () => _stepMinutes(60), k, key: const ValueKey('clock.p1h')),
-                      ],
+                    // 快捷步进按钮栏（窄屏整齐排成 3+3，宽屏自然一行 6 个）
+                    LayoutBuilder(
+                      builder: (ctx, c) {
+                        final buttons = [
+                          _stepBtn('−1时', () => _stepMinutes(-60), k, key: const ValueKey('clock.m1h')),
+                          _stepBtn('−15分', () => _stepMinutes(-15), k, key: const ValueKey('clock.m15')),
+                          _stepBtn('−5分', () => _stepMinutes(-5), k, key: const ValueKey('clock.m5')),
+                          _stepBtn('+5分', () => _stepMinutes(5), k, key: const ValueKey('clock.p5')),
+                          _stepBtn('+15分', () => _stepMinutes(15), k, key: const ValueKey('clock.p15')),
+                          _stepBtn('+1时', () => _stepMinutes(60), k, key: const ValueKey('clock.p1h')),
+                        ];
+                        if (c.maxWidth < 318) {
+                          return Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  buttons[0],
+                                  const SizedBox(width: 6),
+                                  buttons[1],
+                                  const SizedBox(width: 6),
+                                  buttons[2],
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  buttons[3],
+                                  const SizedBox(width: 6),
+                                  buttons[4],
+                                  const SizedBox(width: 6),
+                                  buttons[5],
+                                ],
+                              ),
+                            ],
+                          );
+                        }
+                        return Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: buttons,
+                        );
+                      },
                     ),
                     const SizedBox(height: 10),
                     // 一日六时段快捷跳转条
@@ -872,8 +912,8 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
                         ),
                       const SizedBox(height: 2),
                       Text(
-                        '提示：pukul 偏正式，jam 偏口语；lewat 与 lebih 在报时中可互换。',
-                        style: TextStyle(fontSize: 10.2, color: k.nFaint2, height: 1.3),
+                        '提示：时刻用 pukul、时长用 jam；lewat 与 lebih 通用。',
+                        style: TextStyle(fontSize: 10.2, color: k.nFaint2, height: 1.35),
                       ),
                     ],
                   ),
@@ -886,11 +926,11 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
     );
   }
 
-  Widget _ruleChip(String text, bool active, Color accent, KColors k) {
+  Widget _ruleChip(String text, bool active, Color accent, KColors k, {bool compact = false}) {
     return IgnorePointer(
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 5.5 : 8, vertical: 3),
         decoration: BoxDecoration(
           color: active ? accent : k.surface.withValues(alpha: 0.90),
           borderRadius: BorderRadius.circular(11),
@@ -902,7 +942,7 @@ class _InteractiveTimeClockState extends State<InteractiveTimeClock> {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 9.5,
+            fontSize: compact ? 8.6 : 9.5,
             fontWeight: active ? FontWeight.w700 : FontWeight.w600,
             color: active ? Colors.white : k.nT2,
           ),
@@ -972,7 +1012,8 @@ class _InteractiveDialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final r = math.min(size.width * 0.28, size.height * 0.36);
+    // 兼顾 320px 窄屏：保证左右 Seperempat / Kurang 胶囊与拖动圆柄互不压挡
+    final r = math.min(size.width < 305 ? size.width * 0.21 : size.width * 0.228, size.height * 0.345);
     final clockRect = Rect.fromCircle(center: center, radius: r);
 
     // 钟面底盘
@@ -1277,9 +1318,9 @@ class _TimelineAndFreqPainter extends CustomPainter {
     canvas.drawRRect(barRRect, Paint()..shader = shader);
 
     const freqTicks = [
-      (x: 0.14, top: true, pct: '0%', pinX: 0.175),
-      (x: 0.30, top: false, pct: '20%', pinX: 0.32),
-      (x: 0.515, top: true, pct: '50%', pinX: 0.515),
+      (x: 0.12, top: true, pct: '0%', pinX: 0.175),
+      (x: 0.26, top: false, pct: '20%', pinX: 0.32),
+      (x: 0.50, top: true, pct: '50%', pinX: 0.515),
       (x: 0.70, top: false, pct: '75%', pinX: 0.69),
       (x: 0.88, top: true, pct: '100%', pinX: 0.855),
     ];

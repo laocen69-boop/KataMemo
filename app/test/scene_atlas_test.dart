@@ -312,6 +312,23 @@ void main() {
 
       final r1200 = formatIndonesianTime(12, 0).alternatives.map((e) => e.text).toList();
       expect(r1200.any((s) => s.contains('tengah hari')), isTrue);
+
+      final r0000 = formatIndonesianTime(0, 0).alternatives.map((e) => e.text).toList();
+      expect(r0000, contains('pukul nol nol'));
+      final r1300 = formatIndonesianTime(13, 0).alternatives.map((e) => e.text).toList();
+      expect(r1300, contains('pukul tiga belas tepat'));
+
+      // 全 1,440 分钟回归断言：绝无三连 nol / 双空格 / kosong nol
+      for (var h = 0; h < 24; h++) {
+        for (var m = 0; m < 60; m++) {
+          final r = formatIndonesianTime(h, m);
+          for (final t in [r.phrase, ...r.alternatives.map((a) => a.text)]) {
+            expect(t.contains('nol nol nol'), isFalse, reason: '${r.digital}: $t');
+            expect(t.contains('  '), isFalse, reason: '${r.digital}: $t');
+            expect(t.contains('kosong nol'), isFalse, reason: '${r.digital}: $t');
+          }
+        }
+      }
     });
 
     testWidgets('按钮步进 / 时段跳转 / 随机自测揭晓均正常联动', (tester) async {
