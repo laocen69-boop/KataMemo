@@ -239,15 +239,15 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (view.pins.any((p) => p.kind == AtlasPinKind.island))
-                          _legendItem(context, AtlasPinKind.island, '岛屿'),
+                          _legendItem(context, AtlasPinKind.island, 'Pulau'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.city))
-                          _legendItem(context, AtlasPinKind.city, '城市'),
+                          _legendItem(context, AtlasPinKind.city, 'Kota'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.landmark))
-                          _legendItem(context, AtlasPinKind.landmark, '火山/海峡'),
+                          _legendItem(context, AtlasPinKind.landmark, 'Selat / Gunung'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.label))
-                          _legendItem(context, AtlasPinKind.label, '核心方位'),
+                          _legendItem(context, AtlasPinKind.label, 'Arah Utama'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.label && p.isMinor))
-                          _legendItem(context, AtlasPinKind.label, '副/内外方位', muted: true),
+                          _legendItem(context, AtlasPinKind.label, 'Arah Lain', muted: true),
                       ],
                     ),
                   ),
@@ -519,7 +519,11 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       ];
 
       if (label.isNotEmpty) {
-        final estW = label.length * 9.5 + 6.0;
+        var textW = 0.0;
+        for (final rune in label.runes) {
+          textW += rune < 128 ? 5.8 : 9.5;
+        }
+        final estW = textW + 8.0;
         final lx = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
             .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
         final ly = (pin.y * canvasHeight + pin.labelOffset.dy - 7.0)
