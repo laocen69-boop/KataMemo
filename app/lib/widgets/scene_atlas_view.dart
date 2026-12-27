@@ -244,6 +244,10 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                           _legendItem(context, AtlasPinKind.city, '城市'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.landmark))
                           _legendItem(context, AtlasPinKind.landmark, '火山/海峡'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.label))
+                          _legendItem(context, AtlasPinKind.label, '核心方位'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.label && p.isMinor))
+                          _legendItem(context, AtlasPinKind.label, '副/内外方位', muted: true),
                       ],
                     ),
                   ),
@@ -300,7 +304,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
 
   static const Color _landmarkAmber = Color(0xFFD97706);
 
-  Widget _legendItem(BuildContext context, AtlasPinKind kind, String text) {
+  Widget _legendItem(BuildContext context, AtlasPinKind kind, String text, {bool muted = false}) {
     final k = context.k;
     final Widget dot = switch (kind) {
       AtlasPinKind.island => Container(
@@ -310,6 +314,20 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             color: k.tint,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(color: kSpeakGreen.withValues(alpha: 0.7), width: 0.8),
+          ),
+        ),
+      AtlasPinKind.label => Container(
+          width: 11,
+          height: 6,
+          decoration: BoxDecoration(
+            color: muted ? k.nFaint2.withValues(alpha: 0.14) : k.tint,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(
+              color: muted
+                  ? k.nFaint2.withValues(alpha: 0.55)
+                  : kSpeakGreen.withValues(alpha: 0.75),
+              width: 0.8,
+            ),
           ),
         ),
       AtlasPinKind.city => Container(
@@ -348,10 +366,16 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     required double canvasHeight,
     required bool selected,
   }) {
-    if (pin.kind == AtlasPinKind.island && !pin.isMinor) {
+    if ((pin.kind == AtlasPinKind.island && !pin.isMinor) ||
+        pin.kind == AtlasPinKind.label) {
+      final isSemanticLabel = pin.kind == AtlasPinKind.label;
       final label = pin.displayName ?? pin.wordId;
-      final estW = label.length * 10.5 + 12.0;
-      const pillH = 18.0;
+      var textW = 0.0;
+      for (final rune in label.runes) {
+        textW += rune < 128 ? (isSemanticLabel ? 6.4 : 6.0) : (isSemanticLabel ? 10.8 : 10.2);
+      }
+      final estW = textW + (isSemanticLabel ? 16.0 : 12.0);
+      final pillH = isSemanticLabel ? (pin.isMinor ? 21.0 : 23.0) : 18.0;
       final left = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
           .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
       final top = (pin.y * canvasHeight + pin.labelOffset.dy - pillH / 2)
@@ -366,23 +390,27 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             height: pillH,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
+            padding: EdgeInsets.symmetric(horizontal: isSemanticLabel ? 8 : 5),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected
                   ? kSpeakGreen
-                  : context.k.surface.withValues(alpha: 0.86),
-              borderRadius: BorderRadius.circular(9),
+                  : (isSemanticLabel && pin.isMinor)
+                      ? context.k.surface.withValues(alpha: 0.90)
+                      : context.k.surface.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(pillH / 2),
               border: Border.all(
                 color: selected
                     ? Colors.white
-                    : kSpeakGreen.withValues(alpha: 0.55),
-                width: selected ? 1.2 : 0.7,
+                    : (isSemanticLabel && pin.isMinor)
+                        ? context.k.line.withValues(alpha: 0.95)
+                        : kSpeakGreen.withValues(alpha: isSemanticLabel ? 0.65 : 0.55),
+                width: selected ? 1.3 : (isSemanticLabel ? 0.95 : 0.7),
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: selected ? 0.18 : 0.08),
-                  blurRadius: selected ? 4 : 2,
+                  blurRadius: selected ? 5 : 2.5,
                   offset: const Offset(0, 1),
                 ),
               ],
@@ -392,9 +420,17 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
               maxLines: 1,
               softWrap: false,
               style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? Colors.white : context.k.deep,
+                fontSize: isSemanticLabel ? (pin.isMinor ? 9.5 : 10.5) : 9.5,
+                fontWeight: selected
+                    ? FontWeight.w700
+                    : (isSemanticLabel && pin.isMinor)
+                        ? FontWeight.w500
+                        : FontWeight.w600,
+                color: selected
+                    ? Colors.white
+                    : (isSemanticLabel && pin.isMinor)
+                        ? context.k.nT1
+                        : context.k.deep,
                 letterSpacing: 0.2,
               ),
             ),

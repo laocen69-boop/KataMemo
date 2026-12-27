@@ -4,11 +4,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'direction_atlas.dart';
 import 'indonesia_map_atlas.dart';
 
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
-/// 编号解剖/场景图用默认的 `numbered`。
-enum AtlasPinKind { numbered, island, city, landmark }
+/// 矢量方位/关系图用 `label`；编号解剖/场景图用默认的 `numbered`。
+enum AtlasPinKind { numbered, island, city, landmark, label }
 
 /// 图解上的单个热区标点（归一化坐标 0..1，任意屏幕宽度自适应）。
 class AtlasPin {
@@ -23,6 +24,7 @@ class AtlasPin {
     this.labelOffset = Offset.zero,
     this.isCapital = false,
     this.isMinor = false,
+    this.badgeLabel,
   })  : assert(x >= 0 && x <= 1, 'x 必须在 [0, 1] 内'),
         assert(y >= 0 && y <= 1, 'y 必须在 [0, 1] 内');
 
@@ -56,13 +58,20 @@ class AtlasPin {
   /// 是否为次要/小面积离岛（`island` 不再画大胶囊，改用低调小圆点与淡化小字）。
   final bool isMinor;
 
+  /// 可选自定义类别徽章文案（覆盖 `kindLabel` 默认值，用于方位/空间/家谱等通用图解）。
+  final String? badgeLabel;
+
   /// 类别中文短名。
-  String get kindLabel => switch (kind) {
-        AtlasPinKind.island => '岛屿/群岛',
-        AtlasPinKind.city => isCapital ? '首都' : '城市',
-        AtlasPinKind.landmark => '地标/海峡',
-        AtlasPinKind.numbered => '',
-      };
+  String get kindLabel {
+    if (badgeLabel != null && badgeLabel!.isNotEmpty) return badgeLabel!;
+    return switch (kind) {
+      AtlasPinKind.island => '岛屿/群岛',
+      AtlasPinKind.city => isCapital ? '首都' : '城市',
+      AtlasPinKind.landmark => '地标/海峡',
+      AtlasPinKind.label => '方位',
+      AtlasPinKind.numbered => '',
+    };
+  }
 }
 
 /// 单个图解视角（例如人体图的「正面」「背面」「五官」「内脏」）。
@@ -164,6 +173,7 @@ class SceneAtlasRegistry {
   /// 已上线、经真实图资核验的图解列表。
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
     kIndonesiaMapAtlas,
+    kDirectionAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -185,10 +195,18 @@ class SceneAtlasRegistry {
     final refH = refW / safeRatio;
 
     Rect markerRect(AtlasPin p) {
-      if (p.kind == AtlasPinKind.island && !p.isMinor) {
+      if ((p.kind == AtlasPinKind.island && !p.isMinor) ||
+          p.kind == AtlasPinKind.label) {
+        final isSemantic = p.kind == AtlasPinKind.label;
         final label = p.displayName ?? p.wordId;
-        final w = label.length * 9.5 + 10.0;
-        const h = 18.0;
+        var textW = 0.0;
+        for (final rune in label.runes) {
+          textW += rune < 128
+              ? (isSemantic ? 5.8 : 5.6)
+              : (isSemantic ? 9.8 : 9.5);
+        }
+        final w = textW + (isSemantic ? 16.0 : 10.0);
+        final h = isSemantic ? 22.0 : 18.0;
         return Rect.fromCenter(
           center: Offset(p.x * refW + p.labelOffset.dx, p.y * refH + p.labelOffset.dy),
           width: w,

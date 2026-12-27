@@ -71,8 +71,9 @@ void main() {
     test('生产图解注册表：全部已上线视图通过零重叠与来源说明校验', () {
       expect(SceneAtlasRegistry.kSceneAtlases, isNotEmpty);
       expect(SceneAtlasRegistry.hasAtlasForBook('prop'), isTrue);
-      // 尚未上线的主题词库图解不虚标
-      expect(SceneAtlasRegistry.hasAnyTopicAtlas(), isFalse);
+      // 方向方位纯矢量图解已上线，「主题词库」自动亮出「含图解」；身体部位尚未上线不虚标
+      expect(SceneAtlasRegistry.hasAnyTopicAtlas(), isTrue);
+      expect(SceneAtlasRegistry.hasAtlasForBook('topc_方向方位'), isTrue);
       expect(SceneAtlasRegistry.hasAtlasForBook('top_身体部位'), isFalse);
       // 印尼地图已上线，v220 新转正地名自动获得助记反查索引
       expect(SceneAtlasRegistry.lookupAtlasRefs('sabang'), isNotEmpty);
@@ -80,6 +81,11 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('sulawesi'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('krakatau'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('halmahera'), isNotEmpty);
+      // 方向方位核心词自动获得助记反查索引
+      expect(SceneAtlasRegistry.lookupAtlasRefs('utara'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('tenggara'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('atas'), isNotEmpty);
+      expect(SceneAtlasRegistry.lookupAtlasRefs('dalam'), isNotEmpty);
 
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,
@@ -248,6 +254,13 @@ void main() {
         wrap(const AtlasMnemonicBanner(wordId: 'jakarta')),
       );
       expect(find.textContaining('首都'), findsOneWidget);
+      expect(find.textContaining('#'), findsNothing);
+
+      // 方向罗盘标点展示自定义徽章（主方位），而非 #N 编号
+      await tester.pumpWidget(
+        wrap(const AtlasMnemonicBanner(wordId: 'utara')),
+      );
+      expect(find.textContaining('主方位'), findsOneWidget);
       expect(find.textContaining('#'), findsNothing);
     });
   });
