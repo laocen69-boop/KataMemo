@@ -8,6 +8,7 @@ import 'body_atlas.dart';
 import 'clothes_atlas.dart';
 import 'color_atlas.dart';
 import 'direction_atlas.dart';
+import 'emotion_atlas.dart';
 import 'family_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
@@ -279,6 +280,7 @@ class SceneAtlasRegistry {
     kStationeryAtlas,
     kTransportAtlas,
     kProduceAtlas,
+    kEmotionAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -752,6 +754,68 @@ class SceneAtlasRegistry {
     'kunyit': 'jahe',
     'lengkuas': 'jahe',
     'kencur': 'jahe',
+    // 情绪感受（emotion_atlas，联动 top_情感心理，覆盖 topc_情绪感受 43/44）
+    'bergembira': 'gembira',
+    'bersenang-senang': 'senang',
+    'bahagia': 'senang',
+    'ceria': 'gembira',
+    'semangat': 'gembira',
+    'antusias': 'gembira',
+    'berduka': 'sedih',
+    'bersedih': 'sedih',
+    'kesedihan': 'sedih',
+    'kesusahan': 'sedih',
+    'patah hati': 'sedih',
+    'menangis': 'sedih',
+    'kesepian': 'sedih',
+    'terharu': 'sedih',
+    'rindu': 'sedih',
+    'kangen': 'sedih',
+    'gusar': 'marah',
+    'jengkel': 'marah',
+    'marah-marah': 'marah',
+    'kesal': 'marah',
+    'benci': 'marah',
+    'gentar': 'takut',
+    'jeri': 'takut',
+    'ketakutan': 'takut',
+    'panik': 'takut',
+    'terkejut': 'kaget',
+    'heran': 'kaget',
+    'kagum': 'kaget',
+    'malu-malu': 'malu',
+    'tersipu': 'malu',
+    'kebosanan': 'bosan',
+    'lelah': 'bosan',
+    'capek': 'bosan',
+    'mengantuk': 'bosan',
+    'frustrasi': 'kecewa',
+    'kekecewaan': 'kecewa',
+    'putus asa': 'kecewa',
+    'menyesal': 'kecewa',
+    'kekhawatiran': 'khawatir',
+    'mengkhawatirkan': 'khawatir',
+    'jangan khawatir': 'khawatir',
+    'cemas': 'khawatir',
+    'stres': 'khawatir',
+    'kepuasan': 'puas',
+    'lega': 'puas',
+    'nyaman': 'puas',
+    'bersyukur': 'puas',
+    'dengki': 'cemburu',
+    'iri': 'cemburu',
+    'kecemburuan': 'cemburu',
+    'kedengkian': 'cemburu',
+    'panas hati': 'cemburu',
+    'kegugupan': 'grogi',
+    'ketegangan': 'grogi',
+    'tegang': 'grogi',
+    'gugup': 'grogi',
+    'penasaran': 'bingung',
+    'salah tingkah': 'bingung',
+    'sombong': 'bangga',
+    'sabar': 'tenang',
+    'aman': 'tenang',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
