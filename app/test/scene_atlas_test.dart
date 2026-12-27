@@ -80,6 +80,8 @@ void main() {
       expect(SceneAtlasRegistry.lookupAtlasRefs('sulawesi'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('krakatau'), isNotEmpty);
       expect(SceneAtlasRegistry.lookupAtlasRefs('halmahera'), isNotEmpty);
+      // 敏感海域标点不挂上地图（词条仍保留在专有名词文字词库里）
+      expect(SceneAtlasRegistry.lookupAtlasRefs('natuna'), isEmpty);
 
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,
