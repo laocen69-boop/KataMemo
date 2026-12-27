@@ -14,6 +14,7 @@ import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
 import 'indonesia_region_atlases.dart';
 import 'kitchen_atlas.dart';
+import 'number_atlas.dart';
 import 'produce_atlas.dart';
 import 'stationery_atlas.dart';
 import 'time_calendar_atlas.dart';
@@ -281,6 +282,7 @@ class SceneAtlasRegistry {
     kTransportAtlas,
     kProduceAtlas,
     kEmotionAtlas,
+    kNumberAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -832,6 +834,20 @@ class SceneAtlasRegistry {
     'takjub': 'kaget',
     'segan': 'malu',
     'sungkan': 'malu',
+    // 数字与序数（number_atlas，覆盖 topc_数字 58/58 与 topc_序数 4/4）
+    'angka bulat': 'angka',
+    'bilangan': 'angka',
+    'bilangan bulat': 'angka',
+    'nomor': 'angka',
+    'dua-duanya': 'berdua',
+    'jutaan': 'juta',
+    'lusinan': 'lusin',
+    'miliaran': 'miliar',
+    'ratusan': 'ratus',
+    'ribuan': 'ribu',
+    'separuh': 'setengah',
+    'seperdua': 'setengah',
+    'triliunan': 'triliun',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
