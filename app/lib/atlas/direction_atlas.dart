@@ -10,13 +10,13 @@ import 'scene_atlas.dart';
 /// 方向与空间方位图解（绑定 `topc_方向方位`）。
 ///
 /// 纯几何矢量绘制（零图片体积、亮暗双模式自适应、任意缩放无锯齿）：
-/// - 视角 1「八方位罗盘」：标准印尼语罗盘 *Mata Angin*（`U/T/S/B` 与四斜方位 + `tengah`）；
-/// - 视角 2「空间位置箱」：等轴 3D 参照立方体，直观区分 `atas/bawah/depan/belakang/kiri/kanan/dalam/luar/samping`。
+/// - 视角 1「八方位罗盘」：标准印尼语罗盘 *Mata Angin*（`U/T/S/B` 与四斜方位 + `Tengah`）；
+/// - 视角 2「空间介词图」：教科书式 3×3 九宫格球箱示意图（一对一精准区分 `Atas/Bawah/Depan/Belakang/Kiri/Kanan/Dalam/Luar/Samping`）。
 final SceneAtlas kDirectionAtlas = SceneAtlas(
   id: 'id_direction_compass',
   bookId: 'topc_方向方位',
   title: '方向与空间方位',
-  subtitle: '八方位罗盘 · 立体空间参照箱',
+  subtitle: '八方位罗盘 · 九宫格空间介词图',
   sourceNote: '纯矢量几何示意图（按印尼语标准方位体系 Mata Angin 与 EYD V 空间介词绘制）',
   views: [
     AtlasViewSpec(
@@ -126,106 +126,23 @@ final SceneAtlas kDirectionAtlas = SceneAtlas(
     ),
     AtlasViewSpec(
       id: 'spatial',
-      label: '空间位置箱',
-      aspectRatio: 1.32,
-      painterBuilder: (ctx) => _SpatialCubePainter(
+      label: '空间介词图',
+      aspectRatio: 1.06,
+      painterBuilder: (ctx) => _SpatialGridPainter(
         k: ctx.k,
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
+      // 3×3 九宫格：前两列严格成对（Atas/Bawah、Depan/Belakang、Kiri/Kanan），第三列为 Dalam/Luar/Samping
       pins: const [
-        AtlasPin(
-          id: 's_atas',
-          x: 0.50,
-          y: 0.13,
-          wordId: 'atas',
-          shortLabel: '上方（di atas 在……上面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Atas',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_bawah',
-          x: 0.50,
-          y: 0.89,
-          wordId: 'bawah',
-          shortLabel: '下方（di bawah 在……下面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Bawah',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_kiri',
-          x: 0.15,
-          y: 0.52,
-          wordId: 'kiri',
-          shortLabel: '左侧（di kiri 在左边）',
-          kind: AtlasPinKind.label,
-          displayName: 'Kiri',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_kanan',
-          x: 0.85,
-          y: 0.52,
-          wordId: 'kanan',
-          shortLabel: '右侧（di kanan 在右边）',
-          kind: AtlasPinKind.label,
-          displayName: 'Kanan',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_belakang',
-          x: 0.74,
-          y: 0.22,
-          wordId: 'belakang',
-          shortLabel: '后方（di belakang 在……后面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Belakang',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_depan',
-          x: 0.25,
-          y: 0.80,
-          wordId: 'depan',
-          shortLabel: '前方（di depan 在……前面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Depan',
-          badgeLabel: '核心方位',
-        ),
-        AtlasPin(
-          id: 's_dalam',
-          x: 0.50,
-          y: 0.52,
-          wordId: 'dalam',
-          shortLabel: '内部（di dalam 在……里面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Dalam',
-          badgeLabel: '内外位置',
-          isMinor: true,
-        ),
-        AtlasPin(
-          id: 's_luar',
-          x: 0.25,
-          y: 0.22,
-          wordId: 'luar',
-          shortLabel: '外部（di luar 在……外面）',
-          kind: AtlasPinKind.label,
-          displayName: 'Luar',
-          badgeLabel: '内外位置',
-          isMinor: true,
-        ),
-        AtlasPin(
-          id: 's_samping',
-          x: 0.76,
-          y: 0.80,
-          wordId: 'samping',
-          shortLabel: '旁边（di samping 在……旁）',
-          kind: AtlasPinKind.label,
-          displayName: 'Samping',
-          badgeLabel: '旁侧关系',
-          isMinor: true,
-        ),
+        AtlasPin(id: 's_atas', x: 0.18, y: 0.285, wordId: 'atas', shortLabel: '上方（di atas 在……上面）', kind: AtlasPinKind.label, displayName: 'Atas', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_bawah', x: 0.50, y: 0.285, wordId: 'bawah', shortLabel: '下方（di bawah 在……下面）', kind: AtlasPinKind.label, displayName: 'Bawah', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_dalam', x: 0.82, y: 0.285, wordId: 'dalam', shortLabel: '内部（di dalam 在……里面）', kind: AtlasPinKind.label, displayName: 'Dalam', badgeLabel: '内外位置', isMinor: true),
+        AtlasPin(id: 's_depan', x: 0.18, y: 0.595, wordId: 'depan', shortLabel: '前方（di depan 在……前面）', kind: AtlasPinKind.label, displayName: 'Depan', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_belakang', x: 0.50, y: 0.595, wordId: 'belakang', shortLabel: '后方（di belakang 在……后面）', kind: AtlasPinKind.label, displayName: 'Belakang', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_luar', x: 0.82, y: 0.595, wordId: 'luar', shortLabel: '外部（di luar 在……外面）', kind: AtlasPinKind.label, displayName: 'Luar', badgeLabel: '内外位置', isMinor: true),
+        AtlasPin(id: 's_kiri', x: 0.18, y: 0.905, wordId: 'kiri', shortLabel: '左侧（di kiri 在左边）', kind: AtlasPinKind.label, displayName: 'Kiri', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_kanan', x: 0.50, y: 0.905, wordId: 'kanan', shortLabel: '右侧（di kanan 在右边）', kind: AtlasPinKind.label, displayName: 'Kanan', badgeLabel: '核心方位'),
+        AtlasPin(id: 's_samping', x: 0.82, y: 0.905, wordId: 'samping', shortLabel: '旁边（di samping 在……旁）', kind: AtlasPinKind.label, displayName: 'Samping', badgeLabel: '旁侧关系', isMinor: true),
       ],
     ),
   ],
@@ -389,8 +306,8 @@ class _CompassRosePainter extends CustomPainter {
       oldDelegate.isLight != isLight || oldDelegate.k != k;
 }
 
-class _SpatialCubePainter extends CustomPainter {
-  const _SpatialCubePainter({
+class _SpatialGridPainter extends CustomPainter {
+  const _SpatialGridPainter({
     required this.k,
     required this.isLight,
   });
@@ -398,185 +315,242 @@ class _SpatialCubePainter extends CustomPainter {
   final KColors k;
   final bool isLight;
 
+  static const List<String> _order = [
+    'atas', 'bawah', 'dalam',
+    'depan', 'belakang', 'luar',
+    'kiri', 'kanan', 'samping',
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     final bg = Paint()
       ..color = isLight ? const Color(0xFFF3F8F9) : const Color(0xFF142026);
     canvas.drawRect(Offset.zero & size, bg);
 
-    final w = size.width;
-    final h = size.height;
-    final cx = w * 0.50;
-    final cy = h * 0.52;
+    const padX = 10.0;
+    const padY = 9.0;
+    const gap = 8.0;
+    final tileW = (size.width - padX * 2 - gap * 2) / 3;
+    final tileH = (size.height - padY * 2 - gap * 2) / 3;
 
-    final sx = w * 0.145;
-    final sy = h * 0.105;
-    final depthY = h * 0.24;
-
-    // 立体参照箱顶点（等轴投影）
-    final tTop = Offset(cx, cy - depthY * 0.5 - sy);
-    final tRight = Offset(cx + sx, cy - depthY * 0.5);
-    final tBot = Offset(cx, cy - depthY * 0.5 + sy);
-    final tLeft = Offset(cx - sx, cy - depthY * 0.5);
-
-    final bTop = Offset(cx, cy + depthY * 0.5 - sy);
-    final bRight = Offset(cx + sx, cy + depthY * 0.5);
-    final bBot = Offset(cx, cy + depthY * 0.5 + sy);
-    final bLeft = Offset(cx - sx, cy + depthY * 0.5);
-
-    // 柔和落地阴影
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, cy + depthY * 0.5 + sy + h * 0.03),
-        width: sx * 2.15,
-        height: sy * 0.9,
-      ),
-      Paint()
-        ..color = Colors.black.withValues(alpha: isLight ? 0.06 : 0.24)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-    );
-
-    // 半透明三面（体现「里 / 外」层次）
-    final topFace = Path()
-      ..moveTo(tTop.dx, tTop.dy)
-      ..lineTo(tRight.dx, tRight.dy)
-      ..lineTo(tBot.dx, tBot.dy)
-      ..lineTo(tLeft.dx, tLeft.dy)
-      ..close();
-    final leftFace = Path()
-      ..moveTo(tLeft.dx, tLeft.dy)
-      ..lineTo(tBot.dx, tBot.dy)
-      ..lineTo(bBot.dx, bBot.dy)
-      ..lineTo(bLeft.dx, bLeft.dy)
-      ..close();
-    final rightFace = Path()
-      ..moveTo(tBot.dx, tBot.dy)
-      ..lineTo(tRight.dx, tRight.dy)
-      ..lineTo(bRight.dx, bRight.dy)
-      ..lineTo(bBot.dx, bBot.dy)
-      ..close();
-
-    canvas.drawPath(
-      topFace,
-      Paint()
-        ..color = isLight
-            ? k.tint.withValues(alpha: 0.72)
-            : k.brand.withValues(alpha: 0.26),
-    );
-    canvas.drawPath(
-      leftFace,
-      Paint()
-        ..color = isLight
-            ? k.tint.withValues(alpha: 0.48)
-            : k.brand.withValues(alpha: 0.16),
-    );
-    canvas.drawPath(
-      rightFace,
-      Paint()
-        ..color = isLight
-            ? k.brand.withValues(alpha: 0.18)
-            : k.brand.withValues(alpha: 0.10),
-    );
-
-    // 背面虚线棱
-    final dashPaint = Paint()
-      ..color = k.brand.withValues(alpha: isLight ? 0.34 : 0.42)
-      ..strokeWidth = 0.9;
-    _drawDashedLine(canvas, tTop, bTop, dashPaint);
-    _drawDashedLine(canvas, bTop, bLeft, dashPaint);
-    _drawDashedLine(canvas, bTop, bRight, dashPaint);
-
-    // 前面实线棱
-    final edgePaint = Paint()
+    final cardFill = Paint()..color = k.surface;
+    final cardStroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..strokeJoin = StrokeJoin.round
-      ..color = k.brand.withValues(alpha: isLight ? 0.72 : 0.80);
-    canvas.drawPath(topFace, edgePaint);
-    canvas.drawPath(leftFace, edgePaint);
-    canvas.drawPath(rightFace, edgePaint);
+      ..strokeWidth = 0.85
+      ..color = k.line.withValues(alpha: isLight ? 0.72 : 0.85);
 
-    // 外圈虚线框提示「外」
-    final outerR = Rect.fromCenter(
-      center: Offset(cx, cy),
-      width: sx * 3.15,
-      height: (depthY + sy * 2) * 1.18,
-    );
-    _drawDashedRoundRect(
-      canvas,
-      RRect.fromRectAndRadius(outerR, const Radius.circular(14)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.85
-        ..color = k.nFaint2.withValues(alpha: isLight ? 0.40 : 0.38),
-    );
+    for (var idx = 0; idx < _order.length; idx++) {
+      final row = idx ~/ 3;
+      final col = idx % 3;
+      final rect = Rect.fromLTWH(
+        padX + col * (tileW + gap),
+        padY + row * (tileH + gap),
+        tileW,
+        tileH,
+      );
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(11));
+      canvas.drawRRect(rrect, cardFill);
+      canvas.drawRRect(rrect, cardStroke);
 
-    // 指向六向的清晰引导箭头
-    final arrowColor = k.brand.withValues(alpha: isLight ? 0.65 : 0.78);
-    _drawArrow(canvas, Offset(cx, tTop.dy - 2), Offset(cx, h * 0.21), arrowColor); // 上
-    _drawArrow(canvas, Offset(cx, bBot.dy + 2), Offset(cx, h * 0.80), arrowColor); // 下
-    _drawArrow(canvas, Offset(tLeft.dx - 4, cy), Offset(w * 0.23, cy), arrowColor); // 左
-    _drawArrow(canvas, Offset(tRight.dx + 4, cy), Offset(w * 0.77, cy), arrowColor); // 右
-    _drawArrow(
-      canvas,
-      Offset((tTop.dx + tRight.dx) / 2 + 4, (tTop.dy + tRight.dy) / 2 - 2),
-      Offset(w * 0.67, h * 0.26),
-      arrowColor,
-    ); // 后
-    _drawArrow(
-      canvas,
-      Offset((bLeft.dx + bBot.dx) / 2 - 4, (bLeft.dy + bBot.dy) / 2 + 2),
-      Offset(w * 0.31, h * 0.74),
-      arrowColor,
-    ); // 前
-    // 旁侧虚线引线
-    _drawDashedLine(
-      canvas,
-      Offset((bBot.dx + bRight.dx) / 2 + 6, (bBot.dy + bRight.dy) / 2 + 2),
-      Offset(w * 0.71, h * 0.75),
-      Paint()
-        ..color = k.nFaint2.withValues(alpha: 0.65)
-        ..strokeWidth = 1.0,
-    );
+      // 每格上部 70% 为球箱示意图区（下部 30% 留给印尼语标签胶囊）
+      final sceneCenter = Offset(rect.center.dx, rect.top + tileH * 0.37);
+      _drawMiniScene(canvas, _order[idx], sceneCenter, math.min(tileW, tileH * 0.70));
+    }
   }
 
-  void _drawArrow(Canvas canvas, Offset from, Offset to, Color color) {
-    final paint = Paint()
-      ..color = color
+  void _drawMiniScene(Canvas canvas, String kind, Offset c, double unit) {
+    final boxFill = Paint()
+      ..color = isLight
+          ? k.tint.withValues(alpha: 0.92)
+          : k.brand.withValues(alpha: 0.25);
+    final boxSide = Paint()
+      ..color = isLight
+          ? k.brand.withValues(alpha: 0.22)
+          : k.brand.withValues(alpha: 0.14);
+    final boxStroke = Paint()
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 1.25
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(from, to, paint);
-    final angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
-    const headLen = 5.5;
-    final p1 = Offset(
-      to.dx - headLen * math.cos(angle - 0.52),
-      to.dy - headLen * math.sin(angle - 0.52),
-    );
-    final p2 = Offset(
-      to.dx - headLen * math.cos(angle + 0.52),
-      to.dy - headLen * math.sin(angle + 0.52),
-    );
-    canvas.drawLine(to, p1, paint);
-    canvas.drawLine(to, p2, paint);
-  }
+      ..strokeJoin = StrokeJoin.round
+      ..color = isLight
+          ? k.brand.withValues(alpha: 0.80)
+          : k.brand.withValues(alpha: 0.90);
 
-  void _drawDashedLine(Canvas canvas, Offset a, Offset b, Paint paint) {
-    final total = (b - a).distance;
-    if (total <= 0) return;
-    const dash = 4.0;
-    const gap = 3.0;
-    final dir = (b - a) / total;
-    for (var d = 0.0; d < total; d += dash + gap) {
-      final end = math.min(d + dash, total);
-      canvas.drawLine(a + dir * d, a + dir * end, paint);
+    final ballColor = isLight ? const Color(0xFFE05D4F) : const Color(0xFFEB7B70);
+    final ballHi = isLight ? const Color(0xFFF39C92) : const Color(0xFFF6A8A0);
+    final ballR = unit * 0.145;
+    final groundColor = k.nFaint2.withValues(alpha: isLight ? 0.30 : 0.36);
+
+    void drawGround(double y, double halfW) {
+      canvas.drawLine(
+        Offset(c.dx - halfW, y),
+        Offset(c.dx + halfW, y),
+        Paint()
+          ..color = groundColor
+          ..strokeWidth = 0.9
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    void drawBall(Offset center, {double? r}) {
+      final radius = r ?? ballR;
+      canvas.drawCircle(center, radius, Paint()..color = ballColor);
+      canvas.drawCircle(
+        Offset(center.dx - radius * 0.28, center.dy - radius * 0.28),
+        radius * 0.28,
+        Paint()..color = ballHi.withValues(alpha: 0.72),
+      );
+    }
+
+    void drawBox(Rect r, {bool openTop = false}) {
+      final rr = RRect.fromRectAndRadius(r, const Radius.circular(3.5));
+      if (openTop) {
+        // 敞口纸箱：先画后壁与箱口，后画前壁遮住小球下半部
+        final back = Rect.fromLTWH(r.left, r.top - r.height * 0.12, r.width, r.height * 0.36);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(back, const Radius.circular(2.5)),
+          boxSide,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(back, const Radius.circular(2.5)),
+          boxStroke,
+        );
+      } else {
+        canvas.drawRRect(rr, Paint()..color = k.surface);
+        canvas.drawRRect(rr, boxFill);
+        canvas.drawRRect(rr, boxStroke);
+      }
+    }
+
+    void drawFrontLip(Rect r) {
+      final front = Rect.fromLTWH(r.left, r.top + r.height * 0.22, r.width, r.height * 0.78);
+      final frr = RRect.fromRectAndRadius(front, const Radius.circular(3.5));
+      canvas.drawRRect(frr, Paint()..color = k.surface);
+      canvas.drawRRect(
+        frr,
+        Paint()
+          ..color = isLight
+              ? k.tint.withValues(alpha: 0.92)
+              : k.brand.withValues(alpha: 0.28),
+      );
+      canvas.drawRRect(frr, boxStroke);
+    }
+
+    void drawArrow(Offset from, Offset to) {
+      final p = Paint()
+        ..color = k.brand.withValues(alpha: isLight ? 0.65 : 0.82)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(from, to, p);
+      final a = math.atan2(to.dy - from.dy, to.dx - from.dx);
+      const hl = 4.0;
+      canvas.drawLine(
+        to,
+        Offset(to.dx - hl * math.cos(a - 0.55), to.dy - hl * math.sin(a - 0.55)),
+        p,
+      );
+      canvas.drawLine(
+        to,
+        Offset(to.dx - hl * math.cos(a + 0.55), to.dy - hl * math.sin(a + 0.55)),
+        p,
+      );
+    }
+
+    final bw = unit * 0.56;
+    final bh = unit * 0.42;
+
+    switch (kind) {
+      case 'atas':
+        final groundY = c.dy + unit * 0.34;
+        drawGround(groundY, unit * 0.44);
+        final r = Rect.fromCenter(center: Offset(c.dx, groundY - bh / 2), width: bw, height: bh);
+        drawBox(r);
+        drawBall(Offset(c.dx, r.top - ballR - 1.5));
+      case 'bawah':
+        final groundY = c.dy + unit * 0.36;
+        drawGround(groundY, unit * 0.44);
+        // 桌子/架高方盒，清晰突出球在下方
+        final tableTop = Rect.fromLTWH(c.dx - bw * 0.58, c.dy - bh * 0.62, bw * 1.16, bh * 0.36);
+        canvas.drawRRect(RRect.fromRectAndRadius(tableTop, const Radius.circular(2.5)), boxFill);
+        canvas.drawRRect(RRect.fromRectAndRadius(tableTop, const Radius.circular(2.5)), boxStroke);
+        final legPaint = Paint()
+          ..color = boxStroke.color
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(tableTop.left + 3, tableTop.bottom), Offset(tableTop.left + 3, groundY), legPaint);
+        canvas.drawLine(Offset(tableTop.right - 3, tableTop.bottom), Offset(tableTop.right - 3, groundY), legPaint);
+        drawBall(Offset(c.dx, groundY - ballR - 1.5));
+      case 'dalam':
+        final groundY = c.dy + unit * 0.34;
+        drawGround(groundY, unit * 0.44);
+        final r = Rect.fromCenter(center: Offset(c.dx, groundY - bh * 0.48), width: bw * 1.05, height: bh * 0.96);
+        drawBox(r, openTop: true);
+        drawBall(Offset(c.dx, r.top + r.height * 0.20), r: ballR * 1.02);
+        drawFrontLip(r);
+      case 'depan':
+        final groundY = c.dy + unit * 0.34;
+        drawGround(groundY, unit * 0.46);
+        final r = Rect.fromLTWH(c.dx - bw * 0.42, groundY - bh * 1.16, bw * 0.98, bh * 1.06);
+        drawBox(r);
+        // 小球遮挡箱体前下角，呈现强前后纵深
+        canvas.drawCircle(
+          Offset(c.dx - unit * 0.08, groundY - ballR + 1.5),
+          ballR * 1.12,
+          Paint()..color = k.surface,
+        );
+        drawBall(Offset(c.dx - unit * 0.08, groundY - ballR + 1.5), r: ballR * 1.0);
+      case 'belakang':
+        final groundY = c.dy + unit * 0.34;
+        drawGround(groundY, unit * 0.46);
+        final r = Rect.fromLTWH(c.dx - bw * 0.50, groundY - bh * 1.06, bw * 0.98, bh * 1.04);
+        // 先画球（躲在箱体后右上侧），再画箱体遮住下半球
+        drawBall(Offset(r.right - ballR * 0.35, r.top + ballR * 0.25), r: ballR * 0.96);
+        drawBox(r);
+      case 'luar':
+        final groundY = c.dy + unit * 0.34;
+        drawGround(groundY, unit * 0.52);
+        final r = Rect.fromCenter(center: Offset(c.dx - unit * 0.14, groundY - bh / 2), width: bw * 0.78, height: bh * 0.95);
+        // 虚线框表示边界，球明确落在框外
+        _drawDashedRoundRect(
+          canvas,
+          RRect.fromRectAndRadius(r.inflate(4.5), const Radius.circular(6)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.95
+            ..color = k.nFaint2.withValues(alpha: isLight ? 0.55 : 0.65),
+        );
+        drawBox(r);
+        drawBall(Offset(c.dx + unit * 0.36, groundY - ballR - 1.0), r: ballR * 0.96);
+      case 'kiri':
+        final groundY = c.dy + unit * 0.32;
+        drawGround(groundY, unit * 0.52);
+        final r = Rect.fromCenter(center: Offset(c.dx + unit * 0.22, groundY - bh / 2), width: bw * 0.68, height: bh * 0.92);
+        drawBox(r);
+        final bCenter = Offset(c.dx - unit * 0.32, groundY - ballR - 1.0);
+        drawBall(bCenter, r: ballR * 0.96);
+        drawArrow(Offset(r.left - 3, r.center.dy), Offset(bCenter.dx + ballR + 2, r.center.dy));
+      case 'kanan':
+        final groundY = c.dy + unit * 0.32;
+        drawGround(groundY, unit * 0.52);
+        final r = Rect.fromCenter(center: Offset(c.dx - unit * 0.22, groundY - bh / 2), width: bw * 0.68, height: bh * 0.92);
+        drawBox(r);
+        final bCenter = Offset(c.dx + unit * 0.32, groundY - ballR - 1.0);
+        drawBall(bCenter, r: ballR * 0.96);
+        drawArrow(Offset(r.right + 3, r.center.dy), Offset(bCenter.dx - ballR - 2, r.center.dy));
+      case 'samping':
+        final groundY = c.dy + unit * 0.32;
+        drawGround(groundY, unit * 0.48);
+        final r = Rect.fromCenter(center: Offset(c.dx - unit * 0.14, groundY - bh / 2), width: bw * 0.72, height: bh * 0.95);
+        drawBox(r);
+        // 紧贴箱体侧面（与较远指向的 Kanan 形成清晰区分）
+        drawBall(Offset(r.right + ballR + 1.5, groundY - ballR - 1.0), r: ballR * 0.96);
     }
   }
 
   void _drawDashedRoundRect(Canvas canvas, RRect rrect, Paint paint) {
     final path = Path()..addRRect(rrect);
     for (final metric in path.computeMetrics()) {
-      const dash = 5.0;
-      const gap = 4.0;
+      const dash = 3.5;
+      const gap = 2.8;
       for (var d = 0.0; d < metric.length; d += dash + gap) {
         final end = math.min(d + dash, metric.length);
         canvas.drawPath(metric.extractPath(d, end), paint);
@@ -585,6 +559,6 @@ class _SpatialCubePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SpatialCubePainter oldDelegate) =>
+  bool shouldRepaint(covariant _SpatialGridPainter oldDelegate) =>
       oldDelegate.isLight != isLight || oldDelegate.k != k;
 }
