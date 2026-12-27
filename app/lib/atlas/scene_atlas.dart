@@ -8,6 +8,7 @@ import 'color_atlas.dart';
 import 'direction_atlas.dart';
 import 'family_atlas.dart';
 import 'indonesia_map_atlas.dart';
+import 'time_calendar_atlas.dart';
 
 /// 图解标点的语义类别：地图用 `island` / `city` / `landmark` 做清晰视觉分层；
 /// 矢量方位/关系图用 `label`；编号解剖/场景图用默认的 `numbered`。
@@ -184,6 +185,7 @@ class SceneAtlasRegistry {
     kDirectionAtlas,
     kColorAtlas,
     kFamilyAtlas,
+    kTimeCalendarAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
