@@ -7,18 +7,19 @@ import 'scene_atlas.dart';
 
 /// 房间与家居场景图解（绑定 `topc_房间家具`，同时通过别名联动 `topc_房屋居所`）。
 ///
-/// 4 视角建筑剖面教学图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
+/// 5 视角建筑剖面与物品陈列教学图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
 /// - 视角 1「客厅」（`Ruang Tamu`）：10 词
 /// - 视角 2「卧室」（`Kamar Tidur`，含印尼特色长抱枕 `guling`）：10 词
 /// - 视角 3「浴室」（`Kamar Mandi`，含传统水池 `bak mandi` 与水瓢 `gayung`）：9 词
-/// - 视角 4「房屋外观」（`Eksterior Rumah`，含红瓦屋顶、露台 `teras`、围栏 `pagar`、庭院 `halaman`）：9 词
+/// - 视角 4「外观」（`Eksterior Rumah`，含红瓦屋顶、露台 `teras`、围栏 `pagar`、庭院 `halaman`）：9 词
+/// - 视角 5「更多」（补充陈列：花瓶、书桌、茶几、浴帘、电风扇、插座、衣架、床单）：8 词
 ///
 /// 采用「居中大图 + 上下双排交错标签」布局：室内家具幅面最大化（即使 `320px` 窄屏亦清晰易读、零交叉零截断）。
 final SceneAtlas kHomeAtlas = SceneAtlas(
   id: 'id_home_furniture',
   bookId: 'topc_房间家具',
   title: '房间与家居',
-  subtitle: '客厅 · 卧室 · 浴室 · 房屋外观（纯印尼语图面）',
+  subtitle: '客厅 · 卧室 · 浴室 · 外观 · 更多（纯印尼语图面）',
   sourceNote: '无文字建筑剖面教学插画（融入印尼居家特色 guling、bak mandi、gayung，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -76,6 +77,20 @@ final SceneAtlas kHomeAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kExteriorPins,
+    ),
+    AtlasViewSpec(
+      id: 'extras',
+      label: '更多',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/home_extras.png',
+      primaryLegendLabel: 'Utama',
+      minorLegendLabel: 'Detail',
+      painterBuilder: (ctx) => _VerticalCalloutPainter(
+        anchors: _kHomeExtrasAnchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kHomeExtrasPins,
     ),
   ],
 );
@@ -192,6 +207,31 @@ const List<_HomeLeader> _kExteriorAnchors = [
   (px: 0.80, py: 0.845, ax: 0.635, ay: 0.640, top: false, minor: true), // garasi
   (px: 0.30, py: 0.935, ax: 0.340, ay: 0.665, top: false, minor: true), // teras
   (px: 0.60, py: 0.935, ax: 0.455, ay: 0.748, top: false, minor: false), // pagar
+];
+
+// ── 视角 5：更多家居补充（8 词，4 上 + 4 下，零交叉）──
+const List<AtlasPin> _kHomeExtrasPins = [
+  // 上排
+  AtlasPin(id: 'hx_vas', x: 0.14, y: 0.065, wordId: 'vas bunga', shortLabel: '花瓶', kind: AtlasPinKind.label, displayName: 'Vas Bunga', badgeLabel: '客厅', isMinor: true),
+  AtlasPin(id: 'hx_mkopi', x: 0.61, y: 0.065, wordId: 'meja kopi', shortLabel: '茶几；咖啡桌', kind: AtlasPinKind.label, displayName: 'Meja Kopi', badgeLabel: '客厅'),
+  AtlasPin(id: 'hx_mbelajar', x: 0.35, y: 0.155, wordId: 'meja belajar', shortLabel: '书桌；学习桌', kind: AtlasPinKind.label, displayName: 'Meja Belajar', badgeLabel: '卧室'),
+  AtlasPin(id: 'hx_tiraim', x: 0.84, y: 0.155, wordId: 'tirai mandi', shortLabel: '浴帘', kind: AtlasPinKind.label, displayName: 'Tirai Mandi', badgeLabel: '浴室', isMinor: true),
+  // 下排
+  AtlasPin(id: 'hx_kipas', x: 0.16, y: 0.845, wordId: 'kipas angin', shortLabel: '电风扇', kind: AtlasPinKind.label, displayName: 'Kipas Angin', badgeLabel: '家电'),
+  AtlasPin(id: 'hx_hanger', x: 0.60, y: 0.845, wordId: 'gantungan baju', shortLabel: '衣架', kind: AtlasPinKind.label, displayName: 'Gantungan Baju', badgeLabel: '收纳', isMinor: true),
+  AtlasPin(id: 'hx_stop', x: 0.35, y: 0.935, wordId: 'stopkontak', shortLabel: '插座（印尼双圆孔）', kind: AtlasPinKind.label, displayName: 'Stopkontak', badgeLabel: '家电', isMinor: true),
+  AtlasPin(id: 'hx_seprai', x: 0.84, y: 0.935, wordId: 'seprai', shortLabel: '床单（标准写法）', kind: AtlasPinKind.label, displayName: 'Seprai', badgeLabel: '卧室'),
+];
+
+const List<_HomeLeader> _kHomeExtrasAnchors = [
+  (px: 0.14, py: 0.065, ax: 0.110, ay: 0.360, top: true, minor: true), // vas bunga
+  (px: 0.61, py: 0.065, ax: 0.615, ay: 0.340, top: true, minor: false), // meja kopi
+  (px: 0.35, py: 0.155, ax: 0.355, ay: 0.310, top: true, minor: false), // meja belajar
+  (px: 0.84, py: 0.155, ax: 0.855, ay: 0.320, top: true, minor: true), // tirai mandi
+  (px: 0.16, py: 0.845, ax: 0.110, ay: 0.610, top: false, minor: false), // kipas angin
+  (px: 0.60, py: 0.845, ax: 0.610, ay: 0.655, top: false, minor: true), // gantungan baju
+  (px: 0.35, py: 0.935, ax: 0.350, ay: 0.665, top: false, minor: true), // stopkontak
+  (px: 0.84, py: 0.935, ax: 0.845, ay: 0.665, top: false, minor: false), // seprai
 ];
 
 class _VerticalCalloutPainter extends CustomPainter {

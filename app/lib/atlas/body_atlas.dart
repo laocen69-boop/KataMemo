@@ -92,7 +92,7 @@ Offset _silPt(double sx, double sy, double figAspect, double viewAspect) {
   return Offset(ox + sx * figW, oy + sy * figH);
 }
 
-// ── 视角 1：正面（12 词）──
+// ── 视角 1：正面（13 词）──
 const List<AtlasPin> _kFrontPins = [
   // 左列
   AtlasPin(id: 'bf_rambut', x: 0.145, y: 0.10, wordId: 'rambut', shortLabel: '头发；毛发', kind: AtlasPinKind.label, displayName: 'Rambut', badgeLabel: '头部'),
@@ -101,13 +101,14 @@ const List<AtlasPin> _kFrontPins = [
   AtlasPin(id: 'bf_siku', x: 0.145, y: 0.565, wordId: 'siku', shortLabel: '手肘', kind: AtlasPinKind.label, displayName: 'Siku', badgeLabel: '上肢', isMinor: true),
   AtlasPin(id: 'bf_tangan', x: 0.145, y: 0.72, wordId: 'tangan', shortLabel: '手；手臂', kind: AtlasPinKind.label, displayName: 'Tangan', badgeLabel: '上肢'),
   AtlasPin(id: 'bf_lutut', x: 0.145, y: 0.875, wordId: 'lutut', shortLabel: '膝盖', kind: AtlasPinKind.label, displayName: 'Lutut', badgeLabel: '下肢'),
-  // 右列
-  AtlasPin(id: 'bf_kepala', x: 0.855, y: 0.10, wordId: 'kepala', shortLabel: '头；首领', kind: AtlasPinKind.label, displayName: 'Kepala', badgeLabel: '头部'),
-  AtlasPin(id: 'bf_leher', x: 0.855, y: 0.255, wordId: 'leher', shortLabel: '脖子；颈部', kind: AtlasPinKind.label, displayName: 'Leher', badgeLabel: '上身'),
-  AtlasPin(id: 'bf_dada', x: 0.855, y: 0.41, wordId: 'dada', shortLabel: '胸部；胸膛', kind: AtlasPinKind.label, displayName: 'Dada', badgeLabel: '上身'),
-  AtlasPin(id: 'bf_perut', x: 0.855, y: 0.565, wordId: 'perut', shortLabel: '肚子；腹部', kind: AtlasPinKind.label, displayName: 'Perut', badgeLabel: '上身'),
-  AtlasPin(id: 'bf_paha', x: 0.855, y: 0.72, wordId: 'paha', shortLabel: '大腿', kind: AtlasPinKind.label, displayName: 'Paha', badgeLabel: '下肢', isMinor: true),
-  AtlasPin(id: 'bf_kaki', x: 0.855, y: 0.875, wordId: 'kaki', shortLabel: '脚；腿', kind: AtlasPinKind.label, displayName: 'Kaki', badgeLabel: '下肢'),
+  // 右列（7 项均匀分布）
+  AtlasPin(id: 'bf_kepala', x: 0.855, y: 0.085, wordId: 'kepala', shortLabel: '头；首领', kind: AtlasPinKind.label, displayName: 'Kepala', badgeLabel: '头部'),
+  AtlasPin(id: 'bf_leher', x: 0.855, y: 0.22, wordId: 'leher', shortLabel: '脖子；颈部', kind: AtlasPinKind.label, displayName: 'Leher', badgeLabel: '上身'),
+  AtlasPin(id: 'bf_dada', x: 0.855, y: 0.355, wordId: 'dada', shortLabel: '胸部；胸膛', kind: AtlasPinKind.label, displayName: 'Dada', badgeLabel: '上身'),
+  AtlasPin(id: 'bf_perut', x: 0.855, y: 0.49, wordId: 'perut', shortLabel: '肚子；腹部', kind: AtlasPinKind.label, displayName: 'Perut', badgeLabel: '上身'),
+  AtlasPin(id: 'bf_paha', x: 0.855, y: 0.625, wordId: 'paha', shortLabel: '大腿', kind: AtlasPinKind.label, displayName: 'Paha', badgeLabel: '下肢', isMinor: true),
+  AtlasPin(id: 'bf_kaki', x: 0.855, y: 0.76, wordId: 'kaki', shortLabel: '脚；腿', kind: AtlasPinKind.label, displayName: 'Kaki', badgeLabel: '下肢'),
+  AtlasPin(id: 'bf_jarikaki', x: 0.855, y: 0.895, wordId: 'jari kaki', shortLabel: '脚趾', kind: AtlasPinKind.label, displayName: 'Jari Kaki', badgeLabel: '足部', isMinor: true),
 ];
 
 final List<_LeaderSpec> _kFrontAnchors = [
@@ -117,22 +118,25 @@ final List<_LeaderSpec> _kFrontAnchors = [
   _makeSilLeader(0.145, 0.565, 0.19, 0.345, true, true, kBodyFrontAspect), // siku
   _makeSilLeader(0.145, 0.72, 0.11, 0.495, true, false, kBodyFrontAspect), // tangan
   _makeSilLeader(0.145, 0.875, 0.37, 0.715, true, false, kBodyFrontAspect), // lutut
-  _makeSilLeader(0.855, 0.10, 0.57, 0.045, false, false, kBodyFrontAspect), // kepala
-  _makeSilLeader(0.855, 0.255, 0.55, 0.130, false, false, kBodyFrontAspect), // leher
-  _makeSilLeader(0.855, 0.41, 0.56, 0.240, false, false, kBodyFrontAspect), // dada
-  _makeSilLeader(0.855, 0.565, 0.55, 0.365, false, false, kBodyFrontAspect), // perut
-  _makeSilLeader(0.855, 0.72, 0.62, 0.570, false, true, kBodyFrontAspect), // paha
-  _makeSilLeader(0.855, 0.875, 0.61, 0.972, false, false, kBodyFrontAspect), // kaki
+  _makeSilLeader(0.855, 0.085, 0.57, 0.045, false, false, kBodyFrontAspect), // kepala
+  _makeSilLeader(0.855, 0.22, 0.55, 0.130, false, false, kBodyFrontAspect), // leher
+  _makeSilLeader(0.855, 0.355, 0.56, 0.240, false, false, kBodyFrontAspect), // dada
+  _makeSilLeader(0.855, 0.49, 0.55, 0.365, false, false, kBodyFrontAspect), // perut
+  _makeSilLeader(0.855, 0.625, 0.62, 0.570, false, true, kBodyFrontAspect), // paha
+  _makeSilLeader(0.855, 0.76, 0.61, 0.945, false, false, kBodyFrontAspect), // kaki
+  _makeSilLeader(0.855, 0.895, 0.62, 0.985, false, true, kBodyFrontAspect), // jari kaki
 ];
 
-// ── 视角 2：背面（10 词）──
+// ── 视角 2：背面（12 词）──
 const List<AtlasPin> _kBackPins = [
-  // 左列
-  AtlasPin(id: 'bb_tengkuk', x: 0.145, y: 0.14, wordId: 'tengkuk', shortLabel: '后颈；项部', kind: AtlasPinKind.label, displayName: 'Tengkuk', badgeLabel: '颈背', isMinor: true),
-  AtlasPin(id: 'bb_pundak', x: 0.145, y: 0.315, wordId: 'pundak', shortLabel: '肩膀', kind: AtlasPinKind.label, displayName: 'Pundak', badgeLabel: '上背'),
+  // 左列（7 项均匀分布，含后脑勺与膝窝）
+  AtlasPin(id: 'bb_bkepala', x: 0.19, y: 0.085, wordId: 'belakang kepala', shortLabel: '后脑勺；脑后', kind: AtlasPinKind.label, displayName: 'Belakang Kepala', badgeLabel: '头部', isMinor: true),
+  AtlasPin(id: 'bb_tengkuk', x: 0.145, y: 0.22, wordId: 'tengkuk', shortLabel: '后颈；项部', kind: AtlasPinKind.label, displayName: 'Tengkuk', badgeLabel: '颈背', isMinor: true),
+  AtlasPin(id: 'bb_pundak', x: 0.145, y: 0.355, wordId: 'pundak', shortLabel: '肩膀', kind: AtlasPinKind.label, displayName: 'Pundak', badgeLabel: '上背'),
   AtlasPin(id: 'bb_lengan', x: 0.145, y: 0.49, wordId: 'lengan', shortLabel: '胳膊；手臂', kind: AtlasPinKind.label, displayName: 'Lengan', badgeLabel: '上肢'),
-  AtlasPin(id: 'bb_pantat', x: 0.145, y: 0.665, wordId: 'pantat', shortLabel: '屁股；臀部', kind: AtlasPinKind.label, displayName: 'Pantat', badgeLabel: '臀部', isMinor: true),
-  AtlasPin(id: 'bb_betis', x: 0.145, y: 0.84, wordId: 'betis', shortLabel: '小腿；腓肠', kind: AtlasPinKind.label, displayName: 'Betis', badgeLabel: '下肢'),
+  AtlasPin(id: 'bb_pantat', x: 0.145, y: 0.625, wordId: 'pantat', shortLabel: '屁股；臀部', kind: AtlasPinKind.label, displayName: 'Pantat', badgeLabel: '臀部', isMinor: true),
+  AtlasPin(id: 'bb_blutut', x: 0.16, y: 0.76, wordId: 'belakang lutut', shortLabel: '膝窝；膝盖后侧', kind: AtlasPinKind.label, displayName: 'Belakang Lutut', badgeLabel: '下肢', isMinor: true),
+  AtlasPin(id: 'bb_betis', x: 0.145, y: 0.895, wordId: 'betis', shortLabel: '小腿；腓肠', kind: AtlasPinKind.label, displayName: 'Betis', badgeLabel: '下肢'),
   // 右列
   AtlasPin(id: 'bb_punggung', x: 0.855, y: 0.14, wordId: 'punggung', shortLabel: '背部；脊背', kind: AtlasPinKind.label, displayName: 'Punggung', badgeLabel: '背部'),
   AtlasPin(id: 'bb_ketiak', x: 0.855, y: 0.315, wordId: 'ketiak', shortLabel: '腋窝', kind: AtlasPinKind.label, displayName: 'Ketiak', badgeLabel: '腋下', isMinor: true),
@@ -142,11 +146,13 @@ const List<AtlasPin> _kBackPins = [
 ];
 
 final List<_LeaderSpec> _kBackAnchors = [
-  _makeSilLeader(0.145, 0.14, 0.45, 0.115, true, true, kBodyBackAspect), // tengkuk
-  _makeSilLeader(0.145, 0.315, 0.30, 0.175, true, false, kBodyBackAspect), // pundak
+  _makeSilLeader(0.19, 0.085, 0.47, 0.055, true, true, kBodyBackAspect), // belakang kepala
+  _makeSilLeader(0.145, 0.22, 0.45, 0.115, true, true, kBodyBackAspect), // tengkuk
+  _makeSilLeader(0.145, 0.355, 0.30, 0.175, true, false, kBodyBackAspect), // pundak
   _makeSilLeader(0.145, 0.49, 0.225, 0.255, true, false, kBodyBackAspect), // lengan
-  _makeSilLeader(0.145, 0.665, 0.41, 0.475, true, true, kBodyBackAspect), // pantat
-  _makeSilLeader(0.145, 0.84, 0.34, 0.770, true, false, kBodyBackAspect), // betis
+  _makeSilLeader(0.145, 0.625, 0.41, 0.475, true, true, kBodyBackAspect), // pantat
+  _makeSilLeader(0.16, 0.76, 0.355, 0.705, true, true, kBodyBackAspect), // belakang lutut
+  _makeSilLeader(0.145, 0.895, 0.34, 0.790, true, false, kBodyBackAspect), // betis
   _makeSilLeader(0.855, 0.14, 0.56, 0.250, false, false, kBodyBackAspect), // punggung
   _makeSilLeader(0.855, 0.315, 0.70, 0.265, false, true, kBodyBackAspect), // ketiak
   _makeSilLeader(0.855, 0.49, 0.65, 0.380, false, false, kBodyBackAspect), // pinggang

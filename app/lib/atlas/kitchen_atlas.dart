@@ -7,15 +7,16 @@ import 'scene_atlas.dart';
 
 /// 厨房与餐桌场景图解（绑定 `topc_厨房用具`，同时通过别名联动 `topc_餐具`）。
 ///
-/// 3 视角教学插画（全图面纯印尼语标签与图例，亮暗双模式自适应）：
+/// 4 视角教学插画（全图面纯印尼语标签与图例，亮暗双模式自适应）：
 /// - 视角 1「厨房」（`Dapur`）：冰箱、水壶、搅拌机、电饭锅、炉灶、烤箱、炖锅、炒锅、锅铲（9 词）；
 /// - 视角 2「厨具」（`Alat Masak`）：刀、砧板、筛网、擦板、保温瓶 + 印尼特色石臼 `cobek`/捣杵 `ulekan`/蒸锅 `dandang`/饭勺 `centong`（9 词）；
-/// - 视角 3「餐桌」（`Meja Makan`）：茶壶、茶杯、玻璃杯、吸管、餐巾、叉子、盘子、碗、勺子、筷子（10 词）。
+/// - 视角 3「餐桌」（`Meja Makan`）：茶壶、茶杯、玻璃杯、吸管、餐巾、叉子、盘子、碗、勺子、筷子（10 词）；
+/// - 视角 4「收纳」（清洁与收纳补充：锅盖、擦盘布、洗洁精、调料盒、开瓶器、密封罐、饭菜罩 `tudung saji`、饮水机 `dispenser`，8 词）。
 final SceneAtlas kKitchenAtlas = SceneAtlas(
   id: 'id_kitchen_dining',
   bookId: 'topc_厨房用具',
   title: '厨房与餐桌',
-  subtitle: '厨房 · 印尼厨具 · 餐桌摆盘（纯印尼语图面）',
+  subtitle: '厨房 · 印尼厨具 · 餐桌 · 清洁收纳（纯印尼语图面）',
   sourceNote: '无文字教学插画（融入印尼特色 cobek、ulekan、dandang、centong，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -59,6 +60,20 @@ final SceneAtlas kKitchenAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kTablePins,
+    ),
+    AtlasViewSpec(
+      id: 'storage',
+      label: '收纳',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/kitchen_extras.png',
+      primaryLegendLabel: 'Utama',
+      minorLegendLabel: 'Khas ID',
+      painterBuilder: (ctx) => _KitchenCalloutPainter(
+        anchors: _kKitchenExtrasAnchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kKitchenExtrasPins,
     ),
   ],
 );
@@ -146,6 +161,31 @@ const List<_KitLeader> _kTableAnchors = [
   (px: 0.30, py: 0.935, ax: 0.306, ay: 0.640, top: false, minor: false), // garpu
   (px: 0.63, py: 0.935, ax: 0.686, ay: 0.645, top: false, minor: false), // mangkuk
   (px: 0.87, py: 0.935, ax: 0.848, ay: 0.645, top: false, minor: true), // sumpit
+];
+
+// ── 视角 4：清洁与收纳补充（8 词，4 上 + 4 下，垂直一一对应）──
+const List<AtlasPin> _kKitchenExtrasPins = [
+  // 上排
+  AtlasPin(id: 'kx_tutup', x: 0.17, y: 0.065, wordId: 'tutup panci', shortLabel: '锅盖', kind: AtlasPinKind.label, displayName: 'Tutup Panci', badgeLabel: '锅具'),
+  AtlasPin(id: 'kx_sabun', x: 0.61, y: 0.065, wordId: 'sabun cuci piring', shortLabel: '洗洁精；餐具洗涤剂', kind: AtlasPinKind.label, displayName: 'Sabun Cuci Piring', badgeLabel: '清洁'),
+  AtlasPin(id: 'kx_lap', x: 0.39, y: 0.155, wordId: 'lap piring', shortLabel: '擦盘布；厨房抹布', kind: AtlasPinKind.label, displayName: 'Lap Piring', badgeLabel: '清洁'),
+  AtlasPin(id: 'kx_bumbu', x: 0.785, y: 0.155, wordId: 'tempat bumbu', shortLabel: '调料盒；调料罐', kind: AtlasPinKind.label, displayName: 'Tempat Bumbu', badgeLabel: '收纳'),
+  // 下排
+  AtlasPin(id: 'kx_buka', x: 0.19, y: 0.845, wordId: 'pembuka botol', shortLabel: '开瓶器', kind: AtlasPinKind.label, displayName: 'Pembuka Botol', badgeLabel: '工具'),
+  AtlasPin(id: 'kx_tudung', x: 0.62, y: 0.845, wordId: 'tudung saji', shortLabel: '饭菜罩（防尘防蚊）', kind: AtlasPinKind.label, displayName: 'Tudung Saji', badgeLabel: '印尼特色', isMinor: true),
+  AtlasPin(id: 'kx_stoples', x: 0.39, y: 0.935, wordId: 'stoples', shortLabel: '密封罐（标准写法）', kind: AtlasPinKind.label, displayName: 'Stoples', badgeLabel: '收纳'),
+  AtlasPin(id: 'kx_disp', x: 0.84, y: 0.935, wordId: 'dispenser', shortLabel: '饮水机（桶装水）', kind: AtlasPinKind.label, displayName: 'Dispenser', badgeLabel: '印尼特色', isMinor: true),
+];
+
+const List<_KitLeader> _kKitchenExtrasAnchors = [
+  (px: 0.17, py: 0.065, ax: 0.170, ay: 0.315, top: true, minor: false), // tutup panci
+  (px: 0.61, py: 0.065, ax: 0.620, ay: 0.330, top: true, minor: false), // sabun cuci piring
+  (px: 0.39, py: 0.155, ax: 0.405, ay: 0.325, top: true, minor: false), // lap piring
+  (px: 0.785, py: 0.155, ax: 0.835, ay: 0.330, top: true, minor: false), // tempat bumbu
+  (px: 0.19, py: 0.845, ax: 0.165, ay: 0.650, top: false, minor: false), // pembuka botol
+  (px: 0.62, py: 0.845, ax: 0.620, ay: 0.660, top: false, minor: true), // tudung saji
+  (px: 0.39, py: 0.935, ax: 0.390, ay: 0.655, top: false, minor: false), // stoples
+  (px: 0.84, py: 0.935, ax: 0.840, ay: 0.640, top: false, minor: true), // dispenser
 ];
 
 class _KitchenCalloutPainter extends CustomPainter {
