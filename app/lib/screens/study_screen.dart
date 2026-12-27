@@ -3,7 +3,7 @@ library;
 import 'dart:async' show Timer, unawaited;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart'
@@ -815,6 +815,16 @@ class _StudyScreenState extends State<StudyScreen>
 
     unawaited(AudioService.instance.playCard(
         audio: _audioOf(card), parts: card.audioParts, word: card.word));
+    if (kIsWeb) _prefetchUpcomingCards();
+  }
+
+  void _prefetchUpcomingCards() {
+    for (var d = 1; d <= 3; d++) {
+      final next = _cardAt(_index + d);
+      if (next == null) break;
+      unawaited(AudioService.instance.prefetchCard(
+          audio: _audioOf(next), parts: next.audioParts, word: next.word));
+    }
   }
 
   bool _onHardwareKey(KeyEvent event) {

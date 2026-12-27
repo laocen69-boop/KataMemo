@@ -43,6 +43,11 @@ extension type _RangeResp._(JSObject _) implements JSObject {
   external JSPromise<JSArrayBuffer> arrayBuffer();
 }
 
+@JS('Response')
+extension type _SliceResp._(JSObject _) implements JSObject {
+  external factory _SliceResp(JSArrayBuffer body);
+}
+
 @JS('caches')
 external _JSCacheStorage? get _caches;
 
@@ -62,14 +67,25 @@ extension type _JSCache._(JSObject _) implements JSObject {
   external JSPromise<JSArray<_JSCacheKey>> keys();
 }
 
-const String _kAudioCacheName = 'katamemo-audio-v4';
-const String _kAudioPackRev = '4';
+const String _kAudioCacheName = 'katamemo-audio-v5';
+const String _kAudioSliceCacheName = 'katamemo-audio-slices-v5';
+const String _kAudioPackRev = '5';
 
 Future<_JSCache?> _openAudioCache() async {
   try {
     final c = _caches;
     if (c == null) return null;
     return await c.open(_kAudioCacheName.toJS).toDart;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<_JSCache?> _openSliceCache() async {
+  try {
+    final c = _caches;
+    if (c == null) return null;
+    return await c.open(_kAudioSliceCacheName.toJS).toDart;
   } catch (_) {
     return null;
   }
@@ -298,7 +314,9 @@ Future<String?> loadWebGzipTextAsset(
 }
 
 const int _kMaxFullShardsInRam = 3;
+const int _kMaxSlicesInRam = 500;
 final Map<String, Uint8List> _fullShardCache = {};
+final Map<String, Uint8List> _sliceCache = {};
 final Map<String, Future<Uint8List?>> _inFlightSlices = {};
 
 void _putFullShardCache(String packAsset, Uint8List full) {
@@ -309,25 +327,41 @@ void _putFullShardCache(String packAsset, Uint8List full) {
   }
 }
 
+void _putSliceCache(String key, Uint8List bytes) {
+  _sliceCache.remove(key);
+  _sliceCache[key] = bytes;
+  while (_sliceCache.length > _kMaxSlicesInRam) {
+    _sliceCache.remove(_sliceCache.keys.first);
+  }
+}
+
 Future<Uint8List?> fetchWebPackSlice(
   String packAsset,
   int offset,
   int length,
 ) async {
+  final key = '$packAsset#$offset#$length';
+  final hotSlice = _sliceCache.remove(key);
+  if (hotSlice != null) {
+    _sliceCache[key] = hotSlice;
+    return hotSlice;
+  }
+
   final cached = _fullShardCache.remove(packAsset);
   if (cached != null) {
     _fullShardCache[packAsset] = cached;
     if (offset >= 0 && offset + length <= cached.length) {
-      return cached.sublist(offset, offset + length);
+      final slice = cached.sublist(offset, offset + length);
+      _putSliceCache(key, slice);
+      return slice;
     }
     return null;
   }
 
-  final key = '$packAsset#$offset#$length';
   final pending = _inFlightSlices[key];
   if (pending != null) return pending;
 
-  final future = _fetchWebPackSliceOnce(packAsset, offset, length);
+  final future = _fetchWebPackSliceOnce(packAsset, offset, length, key);
   _inFlightSlices[key] = future;
   try {
     return await future;
@@ -341,9 +375,26 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
   String packAsset,
   int offset,
   int length,
+  String key,
 ) async {
   final url = 'assets/$packAsset?v=$_kAudioPackRev';
+  final sliceUrl = 'assets/slice/$packAsset?o=$offset&l=$length&v=$_kAudioPackRev';
   try {
+    // ① 先查独立单字切片缓存（刷新页面后重听/预取同样秒播）
+    final sliceCache = await _openSliceCache();
+    if (sliceCache != null) {
+      final hit = await sliceCache.match(sliceUrl.toJS).toDart;
+      if (hit != null) {
+        final ab = await hit.arrayBuffer().toDart;
+        final bytes = ab.toDart.asUint8List();
+        if (bytes.length == length) {
+          _putSliceCache(key, bytes);
+          return bytes;
+        }
+      }
+    }
+
+    // ② 再查离线整片缓存
     final cache = await _openAudioCache();
     if (cache != null) {
       final cachedResp = await cache.match(url.toJS).toDart;
@@ -352,11 +403,14 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
         final full = ab.toDart.asUint8List();
         _putFullShardCache(packAsset, full);
         if (offset >= 0 && offset + length <= full.length) {
-          return full.sublist(offset, offset + length);
+          final slice = full.sublist(offset, offset + length);
+          _putSliceCache(key, slice);
+          return slice;
         }
       }
     }
 
+    // ③ 未命中缓存才发 Range 206 请求，并把 206 字节写回内存 LRU + 独立 CacheStorage
     final hdr = _RangeHeaders();
     hdr.set('Range', 'bytes=$offset-${offset + length - 1}');
     final resp =
@@ -365,7 +419,17 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
     if (resp.status == 206) {
       final ab = await resp.arrayBuffer().toDart;
       final bytes = ab.toDart.asUint8List();
-      if (bytes.length == length) return bytes;
+      if (bytes.length == length) {
+        _putSliceCache(key, bytes);
+        if (sliceCache != null) {
+          try {
+            // Cache.put 规范禁止 status=206，用 fresh 200 Response 包装切片字节
+            final synth = _SliceResp(ab) as _RangeResp;
+            await sliceCache.put(sliceUrl.toJS, synth).toDart;
+          } catch (_) {}
+        }
+        return bytes;
+      }
     } else if (resp.status == 200) {
       if (cache != null) {
         try {
@@ -376,7 +440,9 @@ Future<Uint8List?> _fetchWebPackSliceOnce(
       final full = ab.toDart.asUint8List();
       _putFullShardCache(packAsset, full);
       if (offset >= 0 && offset + length <= full.length) {
-        return full.sublist(offset, offset + length);
+        final slice = full.sublist(offset, offset + length);
+        _putSliceCache(key, slice);
+        return slice;
       }
     }
   } catch (_) {}
@@ -402,8 +468,10 @@ Future<int> webAudioCachedShardCount() async {
 
 Future<void> clearWebAudioCache() async {
   _fullShardCache.clear();
+  _sliceCache.clear();
   try {
     await _caches?.remove(_kAudioCacheName.toJS).toDart;
+    await _caches?.remove(_kAudioSliceCacheName.toJS).toDart;
   } catch (_) {}
 }
 

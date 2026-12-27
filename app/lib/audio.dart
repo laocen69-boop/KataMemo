@@ -390,7 +390,7 @@ class AudioService {
   }
 
   Future<PlayOutcome> playWord(String? audioFile) async {
-    ++_seq;
+    final my = ++_seq;
     if (audioFile == null || audioFile.isEmpty) return PlayOutcome.none;
 
     final userPath = await userAudioPath(audioFile);
@@ -401,13 +401,15 @@ class AudioService {
     }
 
     for (final p in audioAssetCandidates(audioFile)) {
-      if (await _playAsset(p)) return PlayOutcome.asset;
+      if (my != _seq) return PlayOutcome.none;
+      if (await _playAsset(p, my)) return PlayOutcome.asset;
     }
 
     final alt = swapAudioExt(audioFile);
     if (alt != null) {
       for (final p in audioAssetCandidates(alt)) {
-        if (await _playAsset(p)) return PlayOutcome.asset;
+        if (my != _seq) return PlayOutcome.none;
+        if (await _playAsset(p, my)) return PlayOutcome.asset;
       }
     }
     return PlayOutcome.none;
@@ -465,12 +467,15 @@ class AudioService {
     return AssetSource(path);
   }
 
-  Future<bool> _playAsset(String path) async {
+  Future<bool> _playAsset(String path, int seq) async {
     final player = _player;
     if (player == null) return false;
     try {
+      final src = await _sourceForAsset(path);
+      if (seq != _seq) return false;
       await player.stop();
-      await player.play(await _sourceForAsset(path));
+      if (seq != _seq) return false;
+      await player.play(src);
       return true;
     } catch (_) {
       return false;
