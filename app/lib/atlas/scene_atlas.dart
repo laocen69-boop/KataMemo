@@ -816,6 +816,22 @@ class SceneAtlasRegistry {
     'sombong': 'bangga',
     'sabar': 'tenang',
     'aman': 'tenang',
+    'duka': 'sedih',
+    'pilu': 'sedih',
+    'sakit hati': 'sedih',
+    'dongkol': 'marah',
+    'geram': 'marah',
+    'murka': 'marah',
+    'sebal': 'marah',
+    'gelisah': 'khawatir',
+    'gundah': 'khawatir',
+    'risau': 'khawatir',
+    'girang': 'gembira',
+    'riang': 'gembira',
+    'sukacita': 'gembira',
+    'takjub': 'kaget',
+    'segan': 'malu',
+    'sungkan': 'malu',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
