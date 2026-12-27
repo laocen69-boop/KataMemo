@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../theme/k_colors.dart';
 import '../widgets/speak_button.dart' show kSpeakGreen;
 import 'scene_atlas.dart';
+import 'time_date_widget.dart';
 
 /// 印尼语报时解析结果（EYD V 规范：点号分隔 `07.30`，覆盖主读法 + 多种等价/口语/24小时制读法）。
 class IndonesianTimeReading {
@@ -309,15 +310,12 @@ final SceneAtlas kTimeCalendarAtlas = SceneAtlas(
     ),
     AtlasViewSpec(
       id: 'calendar',
-      label: '星期与月份',
+      label: '星期与日期',
       aspectRatio: 0.80,
       primaryLegendLabel: 'Bulan / Hari',
       minorLegendLabel: 'Akhir Pekan',
-      painterBuilder: (ctx) => _CalendarGridPainter(
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-        fontFamily: DefaultTextStyle.of(ctx).style.fontFamily,
-      ),
+      customBuilder: (_) => const InteractiveDateBuilder(),
+      // 保留静态 pins 供助记卡反向定位（AtlasMnemonicBanner）与零重叠测试校验
       pins: const [
         // 星期 7 天
         AtlasPin(id: 'wk_senin', x: 0.165, y: 0.145, wordId: 'senin', shortLabel: '星期一', kind: AtlasPinKind.label, displayName: 'Senin', badgeLabel: '星期'),
@@ -1358,111 +1356,6 @@ class _TimelineAndFreqPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TimelineAndFreqPainter oldDelegate) =>
-      oldDelegate.isLight != isLight ||
-      oldDelegate.k != k ||
-      oldDelegate.fontFamily != fontFamily;
-}
-
-class _CalendarGridPainter extends CustomPainter {
-  const _CalendarGridPainter({
-    required this.k,
-    required this.isLight,
-    required this.fontFamily,
-  });
-
-  final KColors k;
-  final bool isLight;
-  final String? fontFamily;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgColor = isLight ? const Color(0xFFF3F8F9) : const Color(0xFF131E22);
-    canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
-
-    final w = size.width;
-    final h = size.height;
-    final coral = isLight ? const Color(0xFFE05D4F) : const Color(0xFFEB7B70);
-
-    // ── 上卡片：一周 7 天（NAMA HARI） ──
-    final weekCard = Rect.fromLTWH(10, 8, w - 20, h * 0.29);
-    _drawSectionCard(canvas, weekCard, 'NAMA HARI (7 HARI)', k, isLight, fontFamily);
-
-    final wkndRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.37, h * 0.205, w * 0.54, h * 0.08),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(wkndRect, Paint()..color = coral.withValues(alpha: isLight ? 0.09 : 0.14));
-
-    // ── 下卡片：12 个月份桌面月历网格（NAMA BULAN） ──
-    final moCard = Rect.fromLTWH(10, h * 0.33, w - 20, h * 0.65);
-    _drawSectionCard(canvas, moCard, 'NAMA BULAN (12 BULAN)', k, isLight, fontFamily);
-
-    const padX = 18.0;
-    const gapX = 8.0;
-    const gapY = 8.0;
-    const cols = 3;
-    const rows = 4;
-    final gridTop = h * 0.388;
-    final gridBottom = h * 0.962;
-    final tileW = (w - padX * 2 - gapX * (cols - 1)) / cols;
-    final tileH = (gridBottom - gridTop - gapY * (rows - 1)) / rows;
-
-    const daysInMonth = ['31', '28/29', '31', '30', '31', '30', '31', '31', '30', '31', '30', '31'];
-
-    for (var i = 0; i < 12; i++) {
-      final col = i % cols;
-      final row = i ~/ cols;
-      final rect = Rect.fromLTWH(
-        padX + col * (tileW + gapX),
-        gridTop + row * (tileH + gapY),
-        tileW,
-        tileH,
-      );
-      final rr = RRect.fromRectAndRadius(rect, const Radius.circular(9));
-      canvas.drawRRect(rr, Paint()..color = isLight ? const Color(0xFFF8FAFB) : const Color(0xFF1A282D));
-      canvas.drawRRect(
-        rr,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.75
-          ..color = k.line.withValues(alpha: isLight ? 0.70 : 0.80),
-      );
-
-      final headH = tileH * 0.34;
-      final headRect = Rect.fromLTWH(rect.left, rect.top, rect.width, headH);
-      canvas.save();
-      canvas.clipRRect(rr);
-      final isAug = i == 7;
-      canvas.drawRect(
-        headRect,
-        Paint()..color = (isAug ? coral : k.brand).withValues(alpha: isLight ? 0.14 : 0.24),
-      );
-      canvas.restore();
-
-      final numStr = (i + 1).toString().padLeft(2, '0');
-      _drawText(
-        canvas,
-        numStr,
-        Offset(rect.left + 15, headRect.center.dy),
-        color: isAug ? coral : (isLight ? k.deep : k.brand),
-        fontFamily: fontFamily,
-        fontSize: 9.0,
-        fontWeight: FontWeight.w800,
-      );
-      _drawText(
-        canvas,
-        '${daysInMonth[i]} hr',
-        Offset(rect.right - 22, headRect.center.dy),
-        color: k.nFaint2,
-        fontFamily: fontFamily,
-        fontSize: 6.8,
-        fontWeight: FontWeight.w600,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CalendarGridPainter oldDelegate) =>
       oldDelegate.isLight != isLight ||
       oldDelegate.k != k ||
       oldDelegate.fontFamily != fontFamily;

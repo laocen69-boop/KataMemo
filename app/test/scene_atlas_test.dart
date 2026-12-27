@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katamemo/atlas/scene_atlas.dart';
 import 'package:katamemo/atlas/time_calendar_atlas.dart';
+import 'package:katamemo/atlas/time_date_widget.dart';
 import 'package:katamemo/models.dart';
 import 'package:katamemo/theme/k_colors.dart';
 import 'package:katamemo/widgets/atlas_mnemonic_card.dart';
@@ -355,6 +356,63 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('clock.reveal')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('clock.phrase')), findsOneWidget);
+    });
+  });
+
+  group('InteractiveDateBuilder 与印尼语具体日期读写', () {
+    test('formatIndonesianDate 覆盖独立日/闰年/星期计算/seribu/seratus/EYD大小写', () {
+      final ind = formatIndonesianDate(1945, 8, 17);
+      expect(ind.weekdayName, 'Jumat');
+      expect(ind.writtenFormal, 'Jumat, 17 Agustus 1945');
+      expect(ind.numericDmy, '17/08/1945');
+      expect(
+        ind.spokenFull,
+        'hari Jumat, tanggal tujuh belas bulan Agustus tahun seribu sembilan ratus empat puluh lima',
+      );
+      expect(ind.specialNote, isNotNull);
+
+      final leap = formatIndonesianDate(2024, 2, 29);
+      expect(leap.isLeapYear, isTrue);
+      expect(leap.daysInMonth, 29);
+      expect(leap.weekdayName, 'Kamis');
+      expect(indonesianYearWord(2026), 'dua ribu dua puluh enam');
+      expect(indonesianYearWord(2000), 'dua ribu');
+      expect(indonesianYearWord(1900), 'seribu sembilan ratus');
+
+      // 非闰年自动夹紧 2 月 29 日 → 28 日
+      final nonLeap = formatIndonesianDate(2026, 2, 29);
+      expect(nonLeap.day, 28);
+      expect(nonLeap.daysInMonth, 28);
+    });
+
+    testWidgets('日期步进 / 1945 独立日 / 2024 闰日 / 随机自测联动', (tester) async {
+      tester.view.physicalSize = const Size(400, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(wrap(const InteractiveDateBuilder()));
+      await tester.pumpAndSettle();
+      expect(find.text('17/08/2026'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('date.y1945')));
+      await tester.pumpAndSettle();
+      expect(find.text('Jumat, 17 Agustus 1945'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('date.y2024')));
+      await tester.pumpAndSettle();
+      expect(find.text('Kamis, 29 Februari 2024'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('date.y2026')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sabtu, 28 Februari 2026'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('date.quiz')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('date.reveal')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('date.reveal')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('date.written')), findsOneWidget);
     });
   });
 }
