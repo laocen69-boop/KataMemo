@@ -433,6 +433,10 @@ class CloudSyncService {
     if (uri == null || !uri.hasAuthority) {
       throw const CloudSyncException('云端同步接口地址无效');
     }
+    final isLocal = uri.host == 'localhost' || uri.host == '127.0.0.1';
+    if (uri.scheme != 'https' && !(uri.scheme == 'http' && isLocal)) {
+      throw const CloudSyncException('云端同步仅允许 HTTPS 连接');
+    }
     return uri;
   }
 
