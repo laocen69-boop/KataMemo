@@ -7,15 +7,16 @@ import 'scene_atlas.dart';
 
 /// 印尼餐饮饮食场景图解（绑定 `top_餐饮食物`）。
 ///
-/// 2 视角教学陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
+/// 3 视角教学陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
 /// - 视角 1「印尼主食」（`Hidangan Utama`）：`nasi goreng`/`mie goreng`/`sate`/`rendang`/`bakso`/`soto`/`tempe`/`ikan bakar`（8 词）；
-/// - 视角 2「日常小吃」（`Makanan & Camilan`）：`roti`/`telur`/`bubur ayam`/`sup`/`kerupuk`/`sambal`/`martabak`/`pisang goreng`（8 词）。
+/// - 视角 2「日常小吃」（`Makanan & Camilan`）：`roti`/`telur`/`bubur ayam`/`sup`/`kerupuk`/`sambal`/`martabak`/`pisang goreng`（8 词）；
+/// - 视角 3「饮品甜冰」（`Minuman & Es`）：`air mineral`/`teh`/`es teh`/`kopi`/`susu`/`jus alpukat`/`es kelapa muda`/`es cendol`（8 词）。
 final SceneAtlas kFoodAtlas = SceneAtlas(
   id: 'id_food',
   bookId: 'top_餐饮食物',
   title: '餐饮饮食',
-  subtitle: '印尼经典主食 · 日常小吃（纯印尼语图面）',
-  sourceNote: '无文字教学插画（按 KBBI 规范词形标注；其余高频菜品通过别名直连）',
+  subtitle: '印尼主食 · 日常小吃 · 饮品甜冰（纯印尼语图面）',
+  sourceNote: '无文字教学插画（按 KBBI 规范词形标注；其余高频菜品饮品通过别名直连）',
   views: [
     AtlasViewSpec(
       id: 'main',
@@ -44,6 +45,20 @@ final SceneAtlas kFoodAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kDailyPins,
+    ),
+    AtlasViewSpec(
+      id: 'drinks',
+      label: '饮品甜冰',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/food_drinks.png',
+      primaryLegendLabel: 'Dingin',
+      minorLegendLabel: 'Hangat',
+      painterBuilder: (ctx) => _FoodCalloutPainter(
+        anchors: _kDrinksAnchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kDrinksPins,
     ),
   ],
 );
@@ -94,6 +109,29 @@ const List<_FdLeader> _kDailyAnchors = [
   (px: 0.621, py: 0.815, ax: 0.621, ay: 0.705, top: false, minor: true), // martabak
   (px: 0.377, py: 0.915, ax: 0.377, ay: 0.705, top: false, minor: false), // sambal
   (px: 0.840, py: 0.915, ax: 0.865, ay: 0.702, top: false, minor: true), // pisang goreng
+];
+
+// ── 视角 3：饮品甜冰（8 词，4 上 + 4 下）──
+const List<AtlasPin> _kDrinksPins = [
+  AtlasPin(id: 'fdr_air', x: 0.145, y: 0.062, wordId: 'air mineral', shortLabel: '矿泉水', kind: AtlasPinKind.label, displayName: 'Air Mineral', badgeLabel: '饮品'),
+  AtlasPin(id: 'fdr_esteh', x: 0.624, y: 0.062, wordId: 'es teh', shortLabel: '冰茶', kind: AtlasPinKind.label, displayName: 'Es Teh', badgeLabel: '冷饮'),
+  AtlasPin(id: 'fdr_teh', x: 0.380, y: 0.150, wordId: 'teh', shortLabel: '茶；热茶', kind: AtlasPinKind.label, displayName: 'Teh', badgeLabel: '热饮', isMinor: true),
+  AtlasPin(id: 'fdr_kopi', x: 0.837, y: 0.150, wordId: 'kopi', shortLabel: '咖啡', kind: AtlasPinKind.label, displayName: 'Kopi', badgeLabel: '热饮', isMinor: true),
+  AtlasPin(id: 'fdr_susu', x: 0.145, y: 0.855, wordId: 'susu', shortLabel: '牛奶', kind: AtlasPinKind.label, displayName: 'Susu', badgeLabel: '饮品', isMinor: true),
+  AtlasPin(id: 'fdr_kelapa', x: 0.593, y: 0.855, wordId: 'es kelapa muda', shortLabel: '嫩椰冰饮', kind: AtlasPinKind.label, displayName: 'Es Kelapa Muda', badgeLabel: '冷饮'),
+  AtlasPin(id: 'fdr_jus', x: 0.363, y: 0.938, wordId: 'jus alpukat', shortLabel: '牛油果奶昔', kind: AtlasPinKind.label, displayName: 'Jus Alpukat', badgeLabel: '冷饮'),
+  AtlasPin(id: 'fdr_cendol', x: 0.821, y: 0.938, wordId: 'es cendol', shortLabel: '煎蕊冰', kind: AtlasPinKind.label, displayName: 'Es Cendol', badgeLabel: '甜冰'),
+];
+
+const List<_FdLeader> _kDrinksAnchors = [
+  (px: 0.145, py: 0.062, ax: 0.145, ay: 0.209, top: true, minor: false), // air mineral
+  (px: 0.624, py: 0.062, ax: 0.624, ay: 0.246, top: true, minor: false), // es teh
+  (px: 0.380, py: 0.150, ax: 0.380, ay: 0.312, top: true, minor: true), // teh
+  (px: 0.837, py: 0.150, ax: 0.837, ay: 0.306, top: true, minor: true), // kopi
+  (px: 0.145, py: 0.855, ax: 0.145, ay: 0.788, top: false, minor: true), // susu
+  (px: 0.593, py: 0.855, ax: 0.593, ay: 0.788, top: false, minor: false), // es kelapa muda
+  (px: 0.363, py: 0.938, ax: 0.363, ay: 0.788, top: false, minor: false), // jus alpukat
+  (px: 0.821, py: 0.938, ax: 0.821, ay: 0.788, top: false, minor: false), // es cendol
 ];
 
 class _FoodCalloutPainter extends CustomPainter {

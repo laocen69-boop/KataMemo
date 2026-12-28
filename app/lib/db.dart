@@ -41,7 +41,7 @@ const String kGrammarEditDdl = '''
     PRIMARY KEY (scope, page_id, block_key)
   )''';
 
-const int kDataVersion = 290380;
+const int kDataVersion = 290381;
 
 const int kSchemaVersion = 31;
 

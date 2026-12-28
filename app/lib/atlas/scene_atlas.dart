@@ -900,6 +900,21 @@ class SceneAtlasRegistry {
     'burger': 'roti',
     'pempek': 'bakso',
     'dimsum': 'bakso',
+    'air': 'air mineral',
+    'air putih': 'air mineral',
+    'teh manis': 'teh',
+    'teh tarik': 'teh',
+    'jamu': 'teh',
+    'wedang jahe': 'teh',
+    'es jeruk': 'es teh',
+    'soda': 'es teh',
+    'sirup': 'es teh',
+    'bir': 'es teh',
+    'kopi hitam': 'kopi',
+    'kopi susu': 'kopi',
+    'jus': 'jus alpukat',
+    'es campur': 'es cendol',
+    'es krim': 'es cendol',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
