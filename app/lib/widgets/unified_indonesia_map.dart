@@ -354,7 +354,7 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
             behavior: HitTestBehavior.translucent,
             onScaleStart: _handleScaleStart,
             onScaleUpdate: (d) => _handleScaleUpdate(d, vp),
-            child: coreStack,
+            child: ClipRect(child: coreStack),
           ),
         );
       },
@@ -369,8 +369,12 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
 
     return Column(
       children: [
-        _regionPresetStrip(context, isLight),
-        Expanded(child: mapCanvas),
+        Material(
+          color: context.k.surface,
+          elevation: 0,
+          child: _regionPresetStrip(context, isLight),
+        ),
+        Expanded(child: ClipRect(child: mapCanvas)),
         if (selected != null)
           _floatingBottomDock(context, selected, selectedCard),
       ],
@@ -1262,6 +1266,10 @@ class _UnifiedIndonesiaPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Hard clip at canvas level so CanvasKit never bleeds zoomed polygons over the top toolbar!
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
     // 1. Subtle equator line
     final eqY = _toScreen(0.5, kIdnEquatorY, size).dy;
     if (eqY >= 0 && eqY <= size.height) {
@@ -1278,12 +1286,22 @@ class _UnifiedIndonesiaPainter extends CustomPainter {
       }
     }
 
-    // 2. Borderless neighbor landmasses (flat calm silhouette — ZERO foreign border lines!)
-    final nbrPath = _buildPolyPath(size, kIdnNeighborsBg);
-    canvas.drawPath(
-      nbrPath,
-      Paint()..color = isLight ? const Color(0xFFDEE4E7) : const Color(0xFF233037),
-    );
+    // 2. Borderless neighbor landmasses (draw each ring independently so overlaps NEVER punch white holes!)
+    final nbrFill = Paint()
+      ..isAntiAlias = true
+      ..color = isLight ? const Color(0xFFDEE4E7) : const Color(0xFF233037);
+    for (final ring in kIdnNeighborsBg) {
+      if (ring.length < 6) continue;
+      final rp = Path();
+      final p0 = _toScreen(ring[0], ring[1], size);
+      rp.moveTo(p0.dx, p0.dy);
+      for (var i = 2; i < ring.length; i += 2) {
+        final pi = _toScreen(ring[i], ring[i + 1], size);
+        rp.lineTo(pi.dx, pi.dy);
+      }
+      rp.close();
+      canvas.drawPath(rp, nbrFill);
+    }
 
     // 3. Indonesian 38 provinces (L1: clean uniform sage; L2+: smooth crossfade to 4 harmonious tints!)
     final l2Alpha = ((zoom - 1.75) / 0.65).clamp(0.0, 1.0);
@@ -1391,6 +1409,7 @@ class _UnifiedIndonesiaPainter extends CustomPainter {
         }
       }
     }
+    canvas.restore();
   }
 
   @override
