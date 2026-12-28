@@ -74,7 +74,7 @@ class UnifiedIndonesiaMap extends StatefulWidget {
 class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
     with SingleTickerProviderStateMixin {
   static const double _minZoom = 1.0;
-  static const double _maxZoom = 12.0;
+  static const double _maxZoom = 28.0;
 
   double _cx = 0.5;
   double _cy = 0.5;
@@ -134,7 +134,9 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
           ? pin.focusZoom.clamp(_minZoom, _maxZoom)
           : (pin.focusZoom * 0.92).clamp(_minZoom, 6.2);
       _natureMode = pin.kind == IdnPinKind.volcano ||
-          pin.kind == IdnPinKind.water;
+          pin.kind == IdnPinKind.sea ||
+          pin.kind == IdnPinKind.strait ||
+          pin.kind == IdnPinKind.river;
       _activePresetId = _natureMode ? 'nature' : '';
       return;
     }
@@ -216,7 +218,8 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
     if (_natureMode && _zoom < 3.6) return '火山海域';
     if (_zoom < 2.0) return 'L1 总览';
     if (_zoom < 3.6) return 'L2 省级';
-    return 'L3 详图';
+    if (_zoom < 8.5) return 'L3 市县';
+    return 'L4 超近';
   }
 
   void _handleScaleStart(ScaleStartDetails d) {
@@ -348,14 +351,9 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
           onPointerSignal: (e) => _handlePointerScroll(e, vp),
           child: GestureDetector(
             key: const ValueKey('atlas.unifiedMapGesture'),
-            behavior: HitTestBehavior.opaque,
+            behavior: HitTestBehavior.translucent,
             onScaleStart: _handleScaleStart,
             onScaleUpdate: (d) => _handleScaleUpdate(d, vp),
-            onDoubleTapDown: (d) {
-              final (wx, wy) = _screenToWorld(d.localPosition, vp);
-              _flyTo(wx, wy, (_zoom * 1.85).clamp(_minZoom, _maxZoom), presetId: '');
-            },
-            onDoubleTap: () {},
             child: coreStack,
           ),
         );
@@ -443,9 +441,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
       final isSel = selected?.id == p.id;
       if (!isSel) {
         if (_natureMode && _zoom < 3.6) {
-          // Nature theme mode: showcase volcanoes, heritage, straits, seas, rivers + Jakarta anchor
+          // Nature theme mode: showcase volcanoes, heritage, seas, straits, rivers + Jakarta anchor
           if (p.kind != IdnPinKind.volcano &&
-              p.kind != IdnPinKind.water &&
+              p.kind != IdnPinKind.sea &&
+              p.kind != IdnPinKind.strait &&
+              p.kind != IdnPinKind.river &&
               p.kind != IdnPinKind.heritage &&
               p.kind != IdnPinKind.capital) {
             continue;
@@ -503,7 +503,9 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
     for (final p in candidates) {
       if (p.kind == IdnPinKind.province ||
           p.kind == IdnPinKind.island ||
-          p.kind == IdnPinKind.water) {
+          p.kind == IdnPinKind.sea ||
+          p.kind == IdnPinKind.strait ||
+          p.kind == IdnPinKind.river) {
         continue;
       }
       final isSel = selected?.id == p.id;
@@ -646,11 +648,17 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         continue;
       }
 
-      if (p.kind == IdnPinKind.water) {
-        final lbl = p.label;
-        const fs = 8.8;
-        final w = estimateWidth(lbl, fs, 0.35);
-        const h = fs * 1.3;
+      // 3 distinct cartographic water tiers: sea (wide uppercase), strait (italic channel), river (compact + blue dot)
+      if (p.kind == IdnPinKind.sea ||
+          p.kind == IdnPinKind.strait ||
+          p.kind == IdnPinKind.river) {
+        final isSea = p.kind == IdnPinKind.sea;
+        final isRiver = p.kind == IdnPinKind.river;
+        final lbl = isSea ? p.label.toUpperCase() : p.label;
+        final fs = isSea ? 9.2 : (isRiver ? 7.8 : 8.2);
+        final ls = isSea ? 1.8 : (isRiver ? 0.15 : 0.45);
+        final w = estimateWidth(lbl, fs, ls) + (isRiver ? 10 : 4);
+        const h = 15.0;
         final cx = sc.dx.clamp(w / 2 + 4, vp.width - w / 2 - 4);
         final cy = sc.dy.clamp(h / 2 + 4, vp.height - h / 2 - 4);
         final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
@@ -660,6 +668,16 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
           continue;
         }
         placedLabelRects.add(rect);
+        final seaLight = const Color(0xFF4B7D94).withValues(alpha: isSel ? 0.96 : 0.56);
+        final straitLight = const Color(0xFF396C85).withValues(alpha: isSel ? 0.96 : 0.72);
+        final riverLight = const Color(0xFF285F78).withValues(alpha: isSel ? 0.98 : 0.84);
+        final fgColor = isSel
+            ? kSpeakGreen
+            : isLight
+                ? (isSea ? seaLight : (isRiver ? riverLight : straitLight))
+                : (isSea
+                    ? const Color(0xFF88C2DB).withValues(alpha: 0.58)
+                    : const Color(0xFF7EC0DC).withValues(alpha: 0.84));
         underLayer.add(
           Positioned(
             left: cx - w / 2,
@@ -676,30 +694,54 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
               child: SizedBox(
                 width: w,
                 height: h,
-                child: Center(
-                  child: Text(
-                    lbl,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: isSel ? 9.6 : fs,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                      letterSpacing: 0.35,
-                      color: isSel
-                          ? kSpeakGreen
-                          : (isLight
-                              ? const Color(0xFF216687).withValues(alpha: 0.86)
-                              : const Color(0xFF7BC4E2).withValues(alpha: 0.90)),
-                      shadows: [
-                        Shadow(
-                          color: (isLight ? const Color(0xFFE7F0F4) : const Color(0xFF132129))
-                              .withValues(alpha: 0.90),
-                          blurRadius: 3,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isRiver) ...[
+                      Container(
+                        width: 4.0,
+                        height: 4.0,
+                        decoration: BoxDecoration(
+                          color: isSel ? kSpeakGreen : const Color(0xFF4E91AF),
+                          shape: BoxShape.circle,
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 3),
+                    ],
+                    Flexible(
+                      child: Text(
+                        lbl,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        style: TextStyle(
+                          fontSize: isSel ? fs + 0.6 : fs,
+                          fontStyle: isSea ? FontStyle.normal : FontStyle.italic,
+                          fontWeight: isSel
+                              ? FontWeight.w800
+                              : (isSea ? FontWeight.w600 : FontWeight.w500),
+                          letterSpacing: ls,
+                          color: fgColor,
+                          shadows: isSea
+                              ? null
+                              : [
+                                  Shadow(
+                                    color: (isRiver
+                                            ? (isLight
+                                                ? const Color(0xFFE0F0E8)
+                                                : const Color(0xFF19322D))
+                                            : (isLight
+                                                ? const Color(0xFFE7F0F4)
+                                                : const Color(0xFF132129)))
+                                        .withValues(alpha: 0.90),
+                                    blurRadius: 2.5,
+                                  ),
+                                ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -857,24 +899,34 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
           Positioned(
             left: chosen.left,
             top: chosen.top,
-            child: IgnorePointer(
-              child: Text(
-                p.label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: isSel ? fs + 0.6 : fs,
-                  fontWeight: isSel
-                      ? FontWeight.w800
-                      : (isCap
-                          ? FontWeight.w800
-                          : (isProvCap ? FontWeight.w700 : FontWeight.w500)),
-                  fontStyle: (isVolc || isHerit) ? FontStyle.italic : FontStyle.normal,
-                  color: textColor,
-                  shadows: [
-                    Shadow(color: halo, blurRadius: 3.2),
-                    Shadow(color: halo, blurRadius: 3.2),
-                  ],
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.interactive
+                  ? () => setState(() {
+                        _selectedPinId = p.id;
+                        _cardExpanded = false;
+                      })
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                child: Text(
+                  p.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: isSel ? fs + 0.6 : fs,
+                    fontWeight: isSel
+                        ? FontWeight.w800
+                        : (isCap
+                            ? FontWeight.w800
+                            : (isProvCap ? FontWeight.w700 : FontWeight.w500)),
+                    fontStyle: (isVolc || isHerit) ? FontStyle.italic : FontStyle.normal,
+                    color: textColor,
+                    shadows: [
+                      Shadow(color: halo, blurRadius: 3.2),
+                      Shadow(color: halo, blurRadius: 3.2),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1025,8 +1077,10 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         ? const Color(0xFFDC2626)
         : pin.kind == IdnPinKind.volcano
             ? const Color(0xFFD97706)
-            : pin.kind == IdnPinKind.water
-                ? const Color(0xFF216687)
+            : (pin.kind == IdnPinKind.sea ||
+                    pin.kind == IdnPinKind.strait ||
+                    pin.kind == IdnPinKind.river)
+                ? const Color(0xFF285F78)
                 : pin.kind == IdnPinKind.heritage
                     ? const Color(0xFF7C3AED)
                     : k.deep;
@@ -1274,6 +1328,31 @@ class _UnifiedIndonesiaPainter extends CustomPainter {
               : baseFill,
       );
       canvas.drawPath(path, coastStroke);
+    }
+
+    // 3.5. Real Natural Earth 10m river centerlines (subtle hydrological blue)
+    final riverAlpha = natureMode
+        ? 0.85
+        : ((zoom - 1.9) / 0.8).clamp(0.0, 0.78);
+    if (riverAlpha > 0.05) {
+      final riverPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (zoom >= 4.0 ? 1.4 : 1.05)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = (isLight ? const Color(0xFF6FAAC4) : const Color(0xFF4F8CA8))
+            .withValues(alpha: riverAlpha);
+      for (final line in kIdnRivers) {
+        if (line.length < 4) continue;
+        final rp = Path();
+        final r0 = _toScreen(line[0], line[1], size);
+        rp.moveTo(r0.dx, r0.dy);
+        for (var i = 2; i < line.length; i += 2) {
+          final ri = _toScreen(line[i], line[i + 1], size);
+          rp.lineTo(ri.dx, ri.dy);
+        }
+        canvas.drawPath(rp, riverPaint);
+      }
     }
 
     // 4. Real 38-province interior dashed borders (fade in smoothly at L2+ — ZERO spiderweb at L1!)

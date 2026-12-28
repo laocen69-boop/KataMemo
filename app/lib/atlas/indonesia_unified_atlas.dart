@@ -45,7 +45,9 @@ final SceneAtlas kIndonesiaUnifiedAtlas = SceneAtlas(
               IdnPinKind.island => AtlasPinKind.island,
               IdnPinKind.volcano ||
               IdnPinKind.heritage ||
-              IdnPinKind.water =>
+              IdnPinKind.sea ||
+              IdnPinKind.strait ||
+              IdnPinKind.river =>
                 AtlasPinKind.landmark,
               IdnPinKind.capital ||
               IdnPinKind.province ||
@@ -61,7 +63,9 @@ final SceneAtlas kIndonesiaUnifiedAtlas = SceneAtlas(
               IdnPinKind.island => AtlasAdminLevel.island,
               IdnPinKind.volcano ||
               IdnPinKind.heritage ||
-              IdnPinKind.water =>
+              IdnPinKind.sea ||
+              IdnPinKind.strait ||
+              IdnPinKind.river =>
                 AtlasAdminLevel.landmark,
             },
             isCapital: p.kind == IdnPinKind.capital,
