@@ -7,16 +7,17 @@ import 'scene_atlas.dart';
 
 /// 厨房与餐桌场景图解（绑定 `topc_厨房用具`，同时通过别名联动 `topc_餐具`）。
 ///
-/// 4 视角教学插画（全图面纯印尼语标签与图例，亮暗双模式自适应）：
+/// 3 大分区教学插画（全图面纯印尼语标签与图例，亮暗双模式自适应）：
 /// - 视角 1「厨房」（`Dapur`）：冰箱、水壶、搅拌机、电饭锅、炉灶、烤箱、炖锅、炒锅、锅铲（9 词）；
-/// - 视角 2「厨具」（`Alat Masak`）：刀、砧板、筛网、擦板、保温瓶 + 印尼特色石臼 `cobek`/捣杵 `ulekan`/蒸锅 `dandang`/饭勺 `centong`（9 词）；
-/// - 视角 3「餐桌」（`Meja Makan`）：茶壶、茶杯、玻璃杯、吸管、餐巾、叉子、盘子、碗、勺子、筷子（10 词）；
-/// - 视角 4「收纳」（清洁与收纳补充：锅盖、擦盘布、洗洁精、调料盒、开瓶器、密封罐、饭菜罩 `tudung saji`、饮水机 `dispenser`，8 词）。
+/// - 视角 2「厨具」（`Alat & Perawatan`，竖向双图滚动）：
+///   - 常用厨具：刀、砧板、筛网、擦板、保温瓶 + 印尼特色石臼 `cobek`/捣杵 `ulekan`/蒸锅 `dandang`/饭勺 `centong`（9 词）；
+///   - 清洁与收纳：锅盖、擦盘布、洗洁精、调料盒、开瓶器、密封罐、饭菜罩 `tudung saji`、饮水机 `dispenser`（8 词）；
+/// - 视角 3「餐桌」（`Meja Makan`）：茶壶、茶杯、玻璃杯、吸管、餐巾、叉子、盘子、碗、勺子、筷子（10 词）。
 final SceneAtlas kKitchenAtlas = SceneAtlas(
   id: 'id_kitchen_dining',
   bookId: 'topc_厨房用具',
   title: '厨房与餐桌',
-  subtitle: '厨房 · 印尼厨具 · 餐桌 · 清洁收纳（纯印尼语图面）',
+  subtitle: '厨房 · 厨具与收纳 · 餐桌（纯印尼语图面）',
   sourceNote: '无文字教学插画（融入印尼特色 cobek、ulekan、dandang、centong，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -34,18 +35,40 @@ final SceneAtlas kKitchenAtlas = SceneAtlas(
       pins: _kKitchenPins,
     ),
     AtlasViewSpec(
-      id: 'tools',
+      id: 'tools_all',
       label: '厨具',
       aspectRatio: 0.96,
-      assetPath: 'assets/atlas/kitchen_tools.png',
-      primaryLegendLabel: 'Utama',
-      minorLegendLabel: 'Khas ID',
-      painterBuilder: (ctx) => _KitchenCalloutPainter(
-        anchors: _kToolsAnchors,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _kToolsPins,
+      pins: const [],
+      sections: [
+        AtlasViewSpec(
+          id: 'tools',
+          label: 'Alat Masak · 常用厨具',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/kitchen_tools.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Khas ID',
+          painterBuilder: (ctx) => _KitchenCalloutPainter(
+            anchors: _kToolsAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kToolsPins,
+        ),
+        AtlasViewSpec(
+          id: 'storage',
+          label: 'Perawatan & Simpan · 清洁与收纳',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/kitchen_extras.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Khas ID',
+          painterBuilder: (ctx) => _KitchenCalloutPainter(
+            anchors: _kKitchenExtrasAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kKitchenExtrasPins,
+        ),
+      ],
     ),
     AtlasViewSpec(
       id: 'table',
@@ -60,20 +83,6 @@ final SceneAtlas kKitchenAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kTablePins,
-    ),
-    AtlasViewSpec(
-      id: 'storage',
-      label: '收纳',
-      aspectRatio: 0.96,
-      assetPath: 'assets/atlas/kitchen_extras.png',
-      primaryLegendLabel: 'Utama',
-      minorLegendLabel: 'Khas ID',
-      painterBuilder: (ctx) => _KitchenCalloutPainter(
-        anchors: _kKitchenExtrasAnchors,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _kKitchenExtrasPins,
     ),
   ],
 );

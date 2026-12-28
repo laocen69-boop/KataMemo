@@ -12,14 +12,14 @@ import 'scene_atlas.dart';
 /// - 视角 2「卧室」（`Kamar Tidur`，含印尼特色长抱枕 `guling`）：10 词
 /// - 视角 3「浴室」（`Kamar Mandi`，含传统水池 `bak mandi` 与水瓢 `gayung`）：9 词
 /// - 视角 4「外观」（`Eksterior Rumah`，含红瓦屋顶、露台 `teras`、围栏 `pagar`、庭院 `halaman`）：9 词
-/// - 视角 5「更多」（补充陈列：花瓶、书桌、茶几、浴帘、电风扇、插座、衣架、床单）：8 词
+/// - 视角 5「小物」（家电与家居小物：花瓶、书桌、茶几、浴帘、电风扇、插座、衣架、床单）：8 词
 ///
 /// 采用「居中大图 + 上下双排交错标签」布局：室内家具幅面最大化（即使 `320px` 窄屏亦清晰易读、零交叉零截断）。
 final SceneAtlas kHomeAtlas = SceneAtlas(
   id: 'id_home_furniture',
   bookId: 'topc_房间家具',
   title: '房间与家居',
-  subtitle: '客厅 · 卧室 · 浴室 · 外观 · 更多（纯印尼语图面）',
+  subtitle: '客厅 · 卧室 · 浴室 · 外观 · 家电小物（纯印尼语图面）',
   sourceNote: '无文字建筑剖面教学插画（融入印尼居家特色 guling、bak mandi、gayung，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -80,7 +80,7 @@ final SceneAtlas kHomeAtlas = SceneAtlas(
     ),
     AtlasViewSpec(
       id: 'extras',
-      label: '更多',
+      label: '小物',
       aspectRatio: 0.96,
       assetPath: 'assets/atlas/home_extras.png',
       primaryLegendLabel: 'Utama',
