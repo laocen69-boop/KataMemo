@@ -10,13 +10,15 @@ import 'scene_atlas.dart';
 /// 4 视角植物学教学陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
 /// - 视角 1「热带」（`Buah Tropis`）：榴莲、红毛丹、山竹、蛇皮果、菠萝蜜、杨桃、木瓜、椰子（8 词）；
 /// - 视角 2「水果」（`Buah Umum`）：香蕉、芒果、西瓜、菠萝、橙子、苹果、葡萄、牛油果（8 词）；
-/// - 视角 3「蔬菜」（`Sayuran`）：胡萝卜、土豆、番茄、西兰花、卷心菜、茄子、黄瓜、玉米（8 词）；
-/// - 视角 4「香料」（`Sayur & Bumbu`）：菠菜、空心菜、长豆角、南瓜、辣椒、红葱、大蒜、生姜（8 词）。
+/// - 视角 3「核果」（`Buah Segar`）：桃、草莓、樱桃、李子、石榴、柿子、猕猴桃、杏（8 词）；
+/// - 视角 4「特色」（`Buah Khas`）：椰枣、无花果、橄榄、百香果、腰果、缅甸李、马托阿果、面包果（8 词）；
+/// - 视角 5「蔬菜」（`Sayuran`）：胡萝卜、土豆、番茄、西兰花、卷心菜、茄子、黄瓜、玉米（8 词）；
+/// - 视角 6「香料」（`Sayur & Bumbu`）：菠菜、空心菜、长豆角、南瓜、辣椒、红葱、大蒜、生姜（8 词）。
 final SceneAtlas kProduceAtlas = SceneAtlas(
   id: 'id_produce',
   bookId: 'topc_水果',
   title: '热带果蔬与香料',
-  subtitle: '热带水果 · 常见水果 · 蔬菜 · 印尼香料（纯印尼语图面）',
+  subtitle: '热带 · 水果 · 核果 · 特色 · 蔬菜 · 香料（纯印尼语图面）',
   sourceNote: '无文字教学插画（融入印尼代表果蔬与 bumbu 香料，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -46,6 +48,34 @@ final SceneAtlas kProduceAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kFruitPins,
+    ),
+    AtlasViewSpec(
+      id: 'fruit_extra1',
+      label: '核果',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/fruit_extra1.png',
+      primaryLegendLabel: 'Utama',
+      minorLegendLabel: 'Detail',
+      painterBuilder: (ctx) => _ProduceCalloutPainter(
+        anchors: _kFruitExtra1Anchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kFruitExtra1Pins,
+    ),
+    AtlasViewSpec(
+      id: 'fruit_extra2',
+      label: '特色',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/fruit_extra2.png',
+      primaryLegendLabel: 'Utama',
+      minorLegendLabel: 'Khas ID',
+      painterBuilder: (ctx) => _ProduceCalloutPainter(
+        anchors: _kFruitExtra2Anchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kFruitExtra2Pins,
     ),
     AtlasViewSpec(
       id: 'veg',
@@ -126,7 +156,53 @@ const List<_PrLeader> _kFruitAnchors = [
   (px: 0.86, py: 0.935, ax: 0.865, ay: 0.665, top: false, minor: true), // alpukat
 ];
 
-// ── 视角 3：常见蔬菜（8 词）──
+// ── 视角 3：核果与浆果（8 词，补齐水果）──
+const List<AtlasPin> _kFruitExtra1Pins = [
+  AtlasPin(id: 'fe1_persik', x: 0.163, y: 0.065, wordId: 'persik', shortLabel: '桃；桃子', kind: AtlasPinKind.label, displayName: 'Persik', badgeLabel: '水果'),
+  AtlasPin(id: 'fe1_ceri', x: 0.614, y: 0.065, wordId: 'ceri', shortLabel: '樱桃', kind: AtlasPinKind.label, displayName: 'Ceri', badgeLabel: '水果'),
+  AtlasPin(id: 'fe1_strob', x: 0.387, y: 0.155, wordId: 'stroberi', shortLabel: '草莓', kind: AtlasPinKind.label, displayName: 'Stroberi', badgeLabel: '水果'),
+  AtlasPin(id: 'fe1_plum', x: 0.843, y: 0.155, wordId: 'plum', shortLabel: '李子', kind: AtlasPinKind.label, displayName: 'Plum', badgeLabel: '水果', isMinor: true),
+  AtlasPin(id: 'fe1_delima', x: 0.155, y: 0.845, wordId: 'delima', shortLabel: '石榴', kind: AtlasPinKind.label, displayName: 'Delima', badgeLabel: '水果', isMinor: true),
+  AtlasPin(id: 'fe1_kiwi', x: 0.616, y: 0.845, wordId: 'kiwi', shortLabel: '猕猴桃', kind: AtlasPinKind.label, displayName: 'Kiwi', badgeLabel: '水果'),
+  AtlasPin(id: 'fe1_kesemek', x: 0.385, y: 0.935, wordId: 'kesemek', shortLabel: '柿子', kind: AtlasPinKind.label, displayName: 'Kesemek', badgeLabel: '水果', isMinor: true),
+  AtlasPin(id: 'fe1_aprikot', x: 0.842, y: 0.935, wordId: 'aprikot', shortLabel: '杏；杏子', kind: AtlasPinKind.label, displayName: 'Aprikot', badgeLabel: '水果', isMinor: true),
+];
+
+const List<_PrLeader> _kFruitExtra1Anchors = [
+  (px: 0.163, py: 0.065, ax: 0.163, ay: 0.278, top: true, minor: false), // persik
+  (px: 0.614, py: 0.065, ax: 0.614, ay: 0.279, top: true, minor: false), // ceri
+  (px: 0.387, py: 0.155, ax: 0.387, ay: 0.278, top: true, minor: false), // stroberi
+  (px: 0.843, py: 0.155, ax: 0.843, ay: 0.279, top: true, minor: true), // plum
+  (px: 0.155, py: 0.845, ax: 0.155, ay: 0.720, top: false, minor: true), // delima
+  (px: 0.616, py: 0.845, ax: 0.616, ay: 0.715, top: false, minor: false), // kiwi
+  (px: 0.385, py: 0.935, ax: 0.385, ay: 0.715, top: false, minor: true), // kesemek
+  (px: 0.842, py: 0.935, ax: 0.842, ay: 0.716, top: false, minor: true), // aprikot
+];
+
+// ── 视角 4：特色与干果（8 词，补齐水果至 100%）──
+const List<AtlasPin> _kFruitExtra2Pins = [
+  AtlasPin(id: 'fe2_kurma', x: 0.159, y: 0.065, wordId: 'kurma', shortLabel: '椰枣；海枣', kind: AtlasPinKind.label, displayName: 'Kurma', badgeLabel: '干果', isMinor: true),
+  AtlasPin(id: 'fe2_zaitun', x: 0.613, y: 0.065, wordId: 'zaitun', shortLabel: '橄榄', kind: AtlasPinKind.label, displayName: 'Zaitun', badgeLabel: '水果'),
+  AtlasPin(id: 'fe2_tin', x: 0.385, y: 0.155, wordId: 'tin', shortLabel: '无花果', kind: AtlasPinKind.label, displayName: 'Tin', badgeLabel: '水果'),
+  AtlasPin(id: 'fe2_markisa', x: 0.838, y: 0.155, wordId: 'markisa', shortLabel: '百香果', kind: AtlasPinKind.label, displayName: 'Markisa', badgeLabel: '热带水果', isMinor: true),
+  AtlasPin(id: 'fe2_jambu', x: 0.159, y: 0.845, wordId: 'jambu monyet', shortLabel: '腰果', kind: AtlasPinKind.label, displayName: 'Jambu Monyet', badgeLabel: '热带水果', isMinor: true),
+  AtlasPin(id: 'fe2_matoa', x: 0.612, y: 0.845, wordId: 'matoa', shortLabel: '马托阿果（巴布亚）', kind: AtlasPinKind.label, displayName: 'Matoa', badgeLabel: '印尼特产', isMinor: true),
+  AtlasPin(id: 'fe2_kedon', x: 0.386, y: 0.935, wordId: 'kedondong', shortLabel: '缅甸李；酸梅果', kind: AtlasPinKind.label, displayName: 'Kedondong', badgeLabel: '热带水果', isMinor: true),
+  AtlasPin(id: 'fe2_sukun', x: 0.839, y: 0.935, wordId: 'sukun', shortLabel: '面包果', kind: AtlasPinKind.label, displayName: 'Sukun', badgeLabel: '热带水果', isMinor: true),
+];
+
+const List<_PrLeader> _kFruitExtra2Anchors = [
+  (px: 0.159, py: 0.065, ax: 0.159, ay: 0.306, top: true, minor: true), // kurma
+  (px: 0.613, py: 0.065, ax: 0.613, ay: 0.290, top: true, minor: false), // zaitun
+  (px: 0.385, py: 0.155, ax: 0.385, ay: 0.293, top: true, minor: false), // tin
+  (px: 0.838, py: 0.155, ax: 0.838, ay: 0.290, top: true, minor: true), // markisa
+  (px: 0.159, py: 0.845, ax: 0.159, ay: 0.712, top: false, minor: true), // jambu monyet
+  (px: 0.612, py: 0.845, ax: 0.612, ay: 0.703, top: false, minor: true), // matoa
+  (px: 0.386, py: 0.935, ax: 0.386, ay: 0.701, top: false, minor: true), // kedondong
+  (px: 0.839, py: 0.935, ax: 0.839, ay: 0.709, top: false, minor: true), // sukun
+];
+
+// ── 视角 5：常见蔬菜（8 词）──
 const List<AtlasPin> _kVegPins = [
   AtlasPin(id: 'vc_wortel', x: 0.16, y: 0.065, wordId: 'wortel', shortLabel: '胡萝卜', kind: AtlasPinKind.label, displayName: 'Wortel', badgeLabel: '蔬菜'),
   AtlasPin(id: 'vc_tomat', x: 0.62, y: 0.065, wordId: 'tomat', shortLabel: '西红柿；番茄', kind: AtlasPinKind.label, displayName: 'Tomat', badgeLabel: '蔬菜'),
