@@ -13,12 +13,13 @@ import 'scene_atlas.dart';
 /// - 视角 3「核果」（`Buah Segar`）：桃、草莓、樱桃、李子、石榴、柿子、猕猴桃、杏（8 词）；
 /// - 视角 4「特色」（`Buah Khas`）：椰枣、无花果、橄榄、百香果、腰果、缅甸李、马托阿果、面包果（8 词）；
 /// - 视角 5「蔬菜」（`Sayuran`）：胡萝卜、土豆、番茄、西兰花、卷心菜、茄子、黄瓜、玉米（8 词）；
-/// - 视角 6「香料」（`Sayur & Bumbu`）：菠菜、空心菜、长豆角、南瓜、辣椒、红葱、大蒜、生姜（8 词）。
+/// - 视角 6「香料」（`Sayur & Bumbu`）：菠菜、空心菜、长豆角、南瓜、辣椒、红葱、大蒜、生姜（8 词）；
+/// - 视角 7「豆菌」（`Kacang & Sayur`）：花生、大豆、豆芽、蘑菇、秋葵、苦瓜、竹笋、臭豆（8 词）。
 final SceneAtlas kProduceAtlas = SceneAtlas(
   id: 'id_produce',
   bookId: 'topc_水果',
   title: '热带果蔬与香料',
-  subtitle: '热带 · 水果 · 核果 · 特色 · 蔬菜 · 香料（纯印尼语图面）',
+  subtitle: '热带 · 水果 · 核果 · 特色 · 蔬菜 · 香料 · 豆菌（纯印尼语图面）',
   sourceNote: '无文字教学插画（融入印尼代表果蔬与 bumbu 香料，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
@@ -104,6 +105,20 @@ final SceneAtlas kProduceAtlas = SceneAtlas(
         isLight: Theme.of(ctx).brightness == Brightness.light,
       ),
       pins: _kHerbsPins,
+    ),
+    AtlasViewSpec(
+      id: 'veg_extra',
+      label: '豆菌',
+      aspectRatio: 0.96,
+      assetPath: 'assets/atlas/veg_extra.png',
+      primaryLegendLabel: 'Umum',
+      minorLegendLabel: 'Khas ID',
+      painterBuilder: (ctx) => _ProduceCalloutPainter(
+        anchors: _kVegExtraAnchors,
+        k: ctx.k,
+        isLight: Theme.of(ctx).brightness == Brightness.light,
+      ),
+      pins: _kVegExtraPins,
     ),
   ],
 );
@@ -246,6 +261,29 @@ const List<_PrLeader> _kHerbsAnchors = [
   (px: 0.615, py: 0.845, ax: 0.618, ay: 0.675, top: false, minor: true), // bawang putih
   (px: 0.39, py: 0.935, ax: 0.390, ay: 0.675, top: false, minor: true), // bawang merah
   (px: 0.845, py: 0.935, ax: 0.845, ay: 0.670, top: false, minor: true), // jahe
+];
+
+// ── 视角 7：豆菌与印尼特色蔬菜（8 词）──
+const List<AtlasPin> _kVegExtraPins = [
+  AtlasPin(id: 've_kacang', x: 0.154, y: 0.065, wordId: 'kacang', shortLabel: '花生；豆类', kind: AtlasPinKind.label, displayName: 'Kacang', badgeLabel: '豆类'),
+  AtlasPin(id: 've_taoge', x: 0.641, y: 0.065, wordId: 'taoge', shortLabel: '豆芽', kind: AtlasPinKind.label, displayName: 'Taoge', badgeLabel: '蔬菜'),
+  AtlasPin(id: 've_kedelai', x: 0.383, y: 0.155, wordId: 'kedelai', shortLabel: '大豆；黄豆', kind: AtlasPinKind.label, displayName: 'Kedelai', badgeLabel: '豆类'),
+  AtlasPin(id: 've_jamur', x: 0.844, y: 0.155, wordId: 'jamur', shortLabel: '蘑菇；菌类', kind: AtlasPinKind.label, displayName: 'Jamur', badgeLabel: '菌类'),
+  AtlasPin(id: 've_okra', x: 0.153, y: 0.845, wordId: 'okra', shortLabel: '秋葵', kind: AtlasPinKind.label, displayName: 'Okra', badgeLabel: '蔬菜'),
+  AtlasPin(id: 've_rebung', x: 0.643, y: 0.845, wordId: 'rebung', shortLabel: '竹笋', kind: AtlasPinKind.label, displayName: 'Rebung', badgeLabel: '蔬菜', isMinor: true),
+  AtlasPin(id: 've_peria', x: 0.385, y: 0.935, wordId: 'peria', shortLabel: '苦瓜；凉瓜', kind: AtlasPinKind.label, displayName: 'Peria', badgeLabel: '蔬菜'),
+  AtlasPin(id: 've_petai', x: 0.842, y: 0.935, wordId: 'petai', shortLabel: '臭豆（印尼特色）', kind: AtlasPinKind.label, displayName: 'Petai', badgeLabel: '印尼特产', isMinor: true),
+];
+
+const List<_PrLeader> _kVegExtraAnchors = [
+  (px: 0.154, py: 0.065, ax: 0.154, ay: 0.296, top: true, minor: false), // kacang
+  (px: 0.641, py: 0.065, ax: 0.641, ay: 0.278, top: true, minor: false), // taoge
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.312, top: true, minor: false), // kedelai
+  (px: 0.844, py: 0.155, ax: 0.844, ay: 0.302, top: true, minor: false), // jamur
+  (px: 0.153, py: 0.845, ax: 0.175, ay: 0.710, top: false, minor: false), // okra
+  (px: 0.643, py: 0.845, ax: 0.618, ay: 0.710, top: false, minor: true), // rebung
+  (px: 0.385, py: 0.935, ax: 0.385, ay: 0.716, top: false, minor: false), // peria
+  (px: 0.842, py: 0.935, ax: 0.842, ay: 0.716, top: false, minor: true), // petai
 ];
 
 class _ProduceCalloutPainter extends CustomPainter {
