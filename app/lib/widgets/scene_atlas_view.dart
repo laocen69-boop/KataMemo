@@ -28,6 +28,7 @@ class SceneAtlasView extends StatefulWidget {
     this.initialWordId,
     this.onTogglePlan,
     this.onOpenDetail,
+    this.previewOnly = false,
   });
 
   final SceneAtlas atlas;
@@ -39,6 +40,10 @@ class SceneAtlasView extends StatefulWidget {
 
   final Future<void> Function(WordCard card)? onTogglePlan;
   final ValueChanged<WordCard>? onOpenDetail;
+
+  /// 内嵌于学习卡 / 词条助记区的完整对照图模式：
+  /// 只渲染当前视角完整图面 + 全套标注（高亮当前词），无视角 Tab、无底部词卡、无手势拦截。
+  final bool previewOnly;
 
   @override
   State<SceneAtlasView> createState() => _SceneAtlasViewState();
@@ -117,6 +122,10 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
 
     final view = _currentView;
     final (selectedPin, pinNo) = _selectedPinWithNumber;
+    if (widget.previewOnly) {
+      if (view.customBuilder != null) return const SizedBox.shrink();
+      return _inlinePreviewCanvas(context, view, selectedPin);
+    }
     final selectedCard =
         selectedPin != null ? widget.cardsById[selectedPin.wordId] : null;
 
@@ -160,6 +169,52 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _inlinePreviewCanvas(
+    BuildContext context,
+    AtlasViewSpec view,
+    AtlasPin? selectedPin,
+  ) {
+    final k = context.k;
+    return IgnorePointer(
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: k.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: k.line.withValues(alpha: 0.7), width: 0.75),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: AspectRatio(
+          aspectRatio: view.aspectRatio,
+          child: LayoutBuilder(
+            builder: (ctx, constraints) {
+              final w = constraints.maxWidth;
+              final h = constraints.maxHeight;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: _buildBackground(ctx, view),
+                    ),
+                  ),
+                  for (var i = 0; i < view.pins.length; i++)
+                    _buildPin(
+                      ctx,
+                      pin: view.pins[i],
+                      number: i + 1,
+                      canvasWidth: w,
+                      canvasHeight: h,
+                      selected: selectedPin?.id == view.pins[i].id,
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 
