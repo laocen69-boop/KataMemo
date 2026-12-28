@@ -112,6 +112,42 @@
       font-size: 11px;
       color: #6B7F75;
     }
+    #km-update-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 99998;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 999px;
+      background: #163028;
+      color: #F4F8F6;
+      font-size: 12.5px;
+      line-height: 1.2;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      font-family: "PlusJakartaSans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      white-space: nowrap;
+    }
+    #km-update-toast button {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #km-update-apply {
+      background: #147B5D;
+      color: #FFFFFF;
+    }
+    #km-update-dismiss {
+      background: transparent;
+      color: #B8CBC3;
+      padding: 5px 6px;
+    }
     @keyframes km-spin {
       to { transform: rotate(360deg); }
     }
@@ -119,10 +155,10 @@
   <div id="km-boot-splash" role="status" aria-live="polite">
     <div id="km-boot-title">KataMemo</div>
     <div id="km-boot-spinner"></div>
-    <div id="km-boot-text">正在加载 KataMemo…（首次打开需载入本地词库，约 10~20 秒）</div>
+    <div id="km-boot-text">正在启动 KataMemo…</div>
     <div id="km-boot-inapp">检测到当前处于微信 / QQ 等应用内置浏览器，内置浏览器可能限制本地词库缓存或自动发音。请点击右上角「⋯」选择「在默认浏览器中打开」（如 Safari、华为/小米/OPPO/vivo 自带浏览器、Edge 或 Chrome）。</div>
     <div id="km-boot-slow">
-      <div>当前网络较慢或程序缓存异常，已等待超过 15 秒。建议先点下方「强制刷新程序」，或改用系统自带浏览器。</div>
+      <div id="km-boot-slow-msg">当前网络较慢或程序缓存异常，已等待较长时间。建议先点下方「强制刷新程序」，或改用系统自带浏览器。</div>
       <div>
         <button id="km-boot-reload" type="button" onclick="window.__kmSafeRefresh && window.__kmSafeRefresh()">强制刷新程序</button>
         <button id="km-boot-retry" type="button" onclick="location.reload()">普通重试</button>
@@ -130,11 +166,18 @@
       <div id="km-boot-safe-note">仅清理程序缓存，不会删除学习记录（请勿在浏览器设置中点「清除网站数据」）</div>
     </div>
   </div>
+  <div id="km-update-toast" role="status" aria-live="polite">
+    <span>发现新版本</span>
+    <button id="km-update-apply" type="button" onclick="location.reload()">立即更新</button>
+    <button id="km-update-dismiss" type="button" aria-label="稍后" onclick="document.getElementById('km-update-toast').style.display='none'">稍后</button>
+  </div>
   <script>
     (function () {
       var splash = document.getElementById('km-boot-splash');
+      var textEl = document.getElementById('km-boot-text');
       var inappEl = document.getElementById('km-boot-inapp');
       var slowEl = document.getElementById('km-boot-slow');
+      var slowMsgEl = document.getElementById('km-boot-slow-msg');
       var ua = navigator.userAgent || '';
       if (inappEl && /MicroMessenger|QQ\/|Weibo|AlipayClient|DingTalk|BytedanceWebview|Aweme|NewsArticle|baiduboxapp|Quark|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(ua)) {
         inappEl.style.display = 'block';
@@ -144,16 +187,46 @@
           navigator.storage.persist().catch(function () {});
         }
       } catch (e) {}
-      var slowTimer = setTimeout(function () {
+
+      window.__kmBootStage = function (msg) {
+        if (textEl && splash && splash.parentNode) {
+          textEl.textContent = msg;
+        }
+      };
+
+      function showRecovery(msg) {
         if (splash && splash.parentNode && slowEl) {
+          if (msg && slowMsgEl) slowMsgEl.textContent = msg;
           slowEl.style.display = 'block';
         }
-      }, 15000);
+      }
+      window.__kmShowRecovery = showRecovery;
+
+      var slowTimer = setTimeout(function () {
+        showRecovery('当前网络较慢或程序缓存异常，已等待超过 25 秒。建议先点下方「强制刷新程序」，或改用系统自带浏览器。');
+      }, 25000);
+
+      function onBootError(ev) {
+        if (!splash || !splash.parentNode) return;
+        var detail = '';
+        try {
+          var reason = ev && (ev.reason || ev.error || ev.message);
+          if (reason) detail = String(reason.message || reason).slice(0, 120);
+        } catch (e) {}
+        if (/Content Security Policy|Failed to fetch dynamically imported module|ChunkLoadError|wasm|canvaskit/i.test(detail)) {
+          showRecovery('程序引擎加载失败（' + detail + '）。请点「强制刷新程序」重试。');
+        }
+      }
+      window.addEventListener('error', onBootError);
+      window.addEventListener('unhandledrejection', onBootError);
+
       function removeSplash() {
         if (slowTimer) {
           clearTimeout(slowTimer);
           slowTimer = null;
         }
+        window.removeEventListener('error', onBootError);
+        window.removeEventListener('unhandledrejection', onBootError);
         if (observer) {
           observer.disconnect();
           observer = null;
@@ -174,8 +247,9 @@
       }
     })();
 
-    // Safe cache refresh: only clears HTTP/CacheStorage shell caches (NEVER touches indexedDB or localStorage).
+    // Safe cache refresh: only clears HTTP/CacheStorage shell caches (NEVER touches indexedDB or audio caches).
     window.__kmSafeRefresh = function () {
+      try { localStorage.removeItem('km_boot_js_v1:' + location.pathname); } catch (e) {}
       var clean = Promise.resolve();
       try {
         var tasks = [];
@@ -187,7 +261,7 @@
         if (window.caches && caches.keys) {
           tasks.push(caches.keys().then(function (keys) {
             return Promise.all(keys.filter(function (k) {
-              return k !== 'katamemo-audio-v5' && k !== 'katamemo-audio-slices-v5';
+              return k.indexOf('katamemo-audio-') !== 0;
             }).map(function (k) { return caches.delete(k); }));
           }).catch(function () {}));
         }
@@ -215,57 +289,127 @@
       } catch (e) {}
     })();
 
-    // Auto-clean legacy Service Workers & non-audio CacheStorage (NEVER touches indexedDB / localStorage).
+    // Non-blocking background cleanup of legacy Flutter Service Workers & non-audio CacheStorage.
     (function () {
-      var tasks = [];
-      try {
-        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
-            return Promise.all(regs.map(function (r) { return r.unregister(); }));
-          }).catch(function () {}));
-        }
-        if (window.caches && caches.keys) {
-          tasks.push(caches.keys().then(function (keys) {
-            return Promise.all(keys.filter(function (k) {
-              return k !== 'katamemo-audio-v5' && k !== 'katamemo-audio-slices-v5';
-            }).map(function (k) { return caches.delete(k); }));
-          }).catch(function () {}));
-        }
-      } catch (e) {}
+      setTimeout(function () {
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (r) { r.unregister().catch(function () {}); });
+            }).catch(function () {});
+          }
+          if (window.caches && caches.keys) {
+            caches.keys().then(function (keys) {
+              keys.forEach(function (k) {
+                if (k.indexOf('katamemo-audio-') !== 0) {
+                  caches.delete(k).catch(function () {});
+                }
+              });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }, 0);
+    })();
 
-      function loadBootstrap(src) {
-        var s = document.createElement('script');
-        s.src = src;
-        s.async = true;
-        document.body.appendChild(s);
+    // Local-first bootstrap: boot cached immutable flutter_bootstrap.<hash>.js immediately,
+    // check version.json in background, and only fall back to blocking fetch on first visit.
+    (function () {
+      var BOOT_KEY = 'km_boot_js_v1:' + location.pathname;
+      var BOOT_RE = /^flutter_bootstrap\.[0-9a-f]{10}\.js$/;
+      var bootedSrc = null;
+      var retried = false;
+
+      function readSavedBoot() {
+        try {
+          var v = localStorage.getItem(BOOT_KEY);
+          return (v && BOOT_RE.test(v)) ? v : null;
+        } catch (e) { return null; }
       }
 
-      var bootSrc = 'flutter_bootstrap.js?_t=' + Date.now();
-      var fetchVer = Promise.resolve();
-      if (typeof fetch === 'function') {
+      function saveBoot(v) {
+        try {
+          if (v && BOOT_RE.test(v)) localStorage.setItem(BOOT_KEY, v);
+        } catch (e) {}
+      }
+
+      function clearSavedBoot() {
+        try { localStorage.removeItem(BOOT_KEY); } catch (e) {}
+      }
+
+      function fetchLatestBoot(timeoutMs) {
+        if (typeof fetch !== 'function') return Promise.resolve(null);
         var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
         var opts = { cache: 'no-store' };
         if (ctrl) opts.signal = ctrl.signal;
-        fetchVer = fetch('version.json?_t=' + Date.now(), opts)
+        return fetch('version.json?_t=' + Date.now(), opts)
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (v) {
-            if (v && typeof v.bootstrap === 'string' && /^flutter_bootstrap\.[0-9a-f]{10}\.js$/.test(v.bootstrap)) {
-              bootSrc = v.bootstrap;
-            }
+            var b = v && typeof v.bootstrap === 'string' ? v.bootstrap : null;
+            return (b && BOOT_RE.test(b)) ? b : null;
           })
-          .catch(function () {})
-          .then(function () {
+          .catch(function () { return null; })
+          .then(function (b) {
             if (timer) clearTimeout(timer);
+            return b;
           });
       }
 
-      Promise.race([
-        Promise.all(tasks),
-        new Promise(function (resolve) { setTimeout(resolve, 600); })
-      ]).then(function () { return fetchVer; }).then(function () {
-        loadBootstrap(bootSrc);
-      });
+      function showUpdateToast() {
+        var el = document.getElementById('km-update-toast');
+        if (el) el.style.display = 'flex';
+      }
+
+      function loadBootstrap(src, fromCache) {
+        bootedSrc = src;
+        if (window.__kmBootStage) {
+          window.__kmBootStage(fromCache ? '正在从本地缓存快速启动…' : '正在加载本地引擎与词库…');
+        }
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = function () {
+          if (BOOT_RE.test(src)) saveBoot(src);
+          if (window.__kmBootStage) {
+            window.__kmBootStage('正在初始化界面…（首次打开需载入本地词库）');
+          }
+        };
+        s.onerror = function () {
+          if (fromCache && !retried) {
+            retried = true;
+            clearSavedBoot();
+            if (window.__kmBootStage) window.__kmBootStage('本地入口已更新，正在切换最新版本…');
+            fetchLatestBoot(3000).then(function (fresh) {
+              loadBootstrap(fresh || ('flutter_bootstrap.js?_t=' + Date.now()), false);
+            });
+          } else if (window.__kmShowRecovery) {
+            window.__kmShowRecovery('主程序入口加载失败，请检查网络或点击「强制刷新程序」。');
+          }
+        };
+        document.body.appendChild(s);
+      }
+
+      var saved = readSavedBoot();
+      if (saved) {
+        // Repeat visit: boot immediately from disk cache, check version.json silently in background.
+        loadBootstrap(saved, true);
+        fetchLatestBoot(6000).then(function (latest) {
+          if (latest && latest !== bootedSrc) {
+            saveBoot(latest);
+            showUpdateToast();
+          }
+        });
+      } else {
+        // First visit: short non-stalling version.json lookup, then immediate boot.
+        fetchLatestBoot(2500).then(function (latest) {
+          if (latest) {
+            saveBoot(latest);
+            loadBootstrap(latest, false);
+          } else {
+            loadBootstrap('flutter_bootstrap.js?_t=' + Date.now(), false);
+          }
+        });
+      }
     })();
 
     // Unlock Web Audio on first user gesture for iOS Safari autoSpeak

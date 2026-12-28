@@ -231,7 +231,8 @@ Future<String?> loadWebTextAsset(
   String assetRelPath, {
   String? cacheBust,
 }) async {
-  final effectiveBust = (cacheBust != null && cacheBust.isNotEmpty)
+  final hasBust = cacheBust != null && cacheBust.isNotEmpty;
+  final effectiveBust = hasBust
       ? cacheBust
       : (assetRelPath.startsWith('assets/audio_pack/') ? _kAudioPackRev : null);
   final url = (effectiveBust == null || effectiveBust.isEmpty)
@@ -239,8 +240,9 @@ Future<String?> loadWebTextAsset(
       : 'assets/$assetRelPath?v=$effectiveBust';
   for (var attempt = 0; attempt < 2; attempt++) {
     try {
-      final resp =
-          await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
+      final resp = (hasBust && attempt == 0)
+          ? await _webFetch(url.toJS).toDart
+          : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
       if (!resp.ok) {
         if (attempt == 0) {
           await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -264,7 +266,8 @@ Future<String?> loadWebGzipTextAsset(
   String? cacheBust,
   bool persist = false,
 }) async {
-  final effectiveBust = (cacheBust != null && cacheBust.isNotEmpty)
+  final hasBust = cacheBust != null && cacheBust.isNotEmpty;
+  final effectiveBust = hasBust
       ? cacheBust
       : (assetRelPath.startsWith('assets/audio_pack/') ? _kAudioPackRev : null);
   final url = (effectiveBust == null || effectiveBust.isEmpty)
@@ -282,7 +285,7 @@ Future<String?> loadWebGzipTextAsset(
         }
       }
       if (resp == null) {
-        final fetched = persist
+        final fetched = (persist || (hasBust && attempt == 0))
             ? await _webFetch(url.toJS).toDart
             : await _webFetch(url.toJS, _RangeReqInit(cache: 'no-cache')).toDart;
         if (!fetched.ok || fetched.body == null) {
