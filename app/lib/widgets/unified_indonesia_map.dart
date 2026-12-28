@@ -470,6 +470,7 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
 
     final placedLabelRects = <Rect>[];
     final placedDotRects = <Rect>[];
+    final dotRectById = <String, Rect>{};
     final acceptedPointIds = <String>{};
     final underLayer = <Widget>[]; // province watermarks & water labels
     final overLayer = <Widget>[];  // cities, capitals, volcanoes, islands
@@ -477,6 +478,14 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
     bool collides(Rect r, List<Rect> existing) {
       for (final o in existing) {
         if (r.overlaps(o)) return true;
+      }
+      return false;
+    }
+
+    bool collidesAnyDot(Rect r, {String? exceptId}) {
+      for (final e in dotRectById.entries) {
+        if (e.key == exceptId) continue;
+        if (r.overlaps(e.value)) return true;
       }
       return false;
     }
@@ -506,12 +515,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
               : (p.kind == IdnPinKind.volcano || p.kind == IdnPinKind.heritage)
                   ? (isSel ? 11.5 : 9.2)
                   : (isSel ? 8.0 : 5.4);
-      final dotRect = Rect.fromCenter(center: sc, width: dotSz + 5, height: dotSz + 5);
+      final dotRect = Rect.fromCenter(center: sc, width: dotSz + 3, height: dotSz + 3);
       if (!isSel && collides(dotRect, placedDotRects)) continue;
       placedDotRects.add(dotRect);
+      dotRectById[p.id] = dotRect;
       acceptedPointIds.add(p.id);
-      // Reserve dot space inside label collision checks too!
-      placedLabelRects.add(dotRect);
     }
 
     for (final p in candidates) {
@@ -527,7 +535,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         if (rect.left < 2 || rect.right > vp.width - 2 || rect.top < 2 || rect.bottom > vp.height - 2) {
           if (!isSel) continue;
         }
-        if (!isSel && collides(rect.inflate(4), placedLabelRects)) continue;
+        if (!isSel &&
+            (collides(rect.inflate(4), placedLabelRects) ||
+                collidesAnyDot(rect.inflate(2)))) {
+          continue;
+        }
         placedLabelRects.add(rect);
         underLayer.add(
           Positioned(
@@ -578,7 +590,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         if (rect.left < 2 || rect.right > vp.width - 2 || rect.top < 2 || rect.bottom > vp.height - 2) {
           if (!isSel) continue;
         }
-        if (!isSel && collides(rect.inflate(3), placedLabelRects)) continue;
+        if (!isSel &&
+            (collides(rect.inflate(3), placedLabelRects) ||
+                collidesAnyDot(rect.inflate(2)))) {
+          continue;
+        }
         placedLabelRects.add(rect);
         underLayer.add(
           Positioned(
@@ -638,7 +654,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         final cx = sc.dx.clamp(w / 2 + 4, vp.width - w / 2 - 4);
         final cy = sc.dy.clamp(h / 2 + 4, vp.height - h / 2 - 4);
         final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
-        if (!isSel && collides(rect.inflate(3), placedLabelRects)) continue;
+        if (!isSel &&
+            (collides(rect.inflate(3), placedLabelRects) ||
+                collidesAnyDot(rect.inflate(2)))) {
+          continue;
+        }
         placedLabelRects.add(rect);
         underLayer.add(
           Positioned(
@@ -801,7 +821,9 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         if (r.left < 2 || r.right > vp.width - 2 || r.top < 2 || r.bottom > vp.height - 2) {
           continue;
         }
-        if (isSel || !collides(r.inflate(2.0), placedLabelRects)) {
+        if (isSel ||
+            (!collides(r.inflate(1.5), placedLabelRects) &&
+                !collidesAnyDot(r.inflate(1.0), exceptId: p.id))) {
           chosen = r;
           break;
         }
