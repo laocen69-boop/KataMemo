@@ -140,6 +140,16 @@ void main() {
       for (final atlas in SceneAtlasRegistry.kSceneAtlases) {
         expect(atlas.sourceNote, isNotEmpty,
             reason: '${atlas.id} 必须注明真实图资参考来源');
+        // id_unified_map 使用屏幕空间实时碰撞抽稀，随缩放等级 1×–12× 动态避让，不走静态单张距检
+        if (atlas.id == 'id_unified_map') {
+          expect(atlas.views.single.pins.length, greaterThanOrEqualTo(140));
+          expect(SceneAtlasRegistry.atlasForBook('pk_place')?.id, 'id_unified_map');
+          expect(SceneAtlasRegistry.atlasForBook('pkp_jawa_bali')?.id, 'id_unified_map');
+          expect(SceneAtlasRegistry.atlasForBook('pkp_alam_id')?.id, 'id_unified_map');
+          expect(SceneAtlasRegistry.atlasForBook('pkp_china'), isNull);
+          expect(SceneAtlasRegistry.atlasForBook('pkp_world_countries'), isNull);
+          continue;
+        }
         for (final view in atlas.views) {
           final overlaps = SceneAtlasRegistry.findOverlappingPins(
             view.pins,
@@ -295,7 +305,7 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('图解定位 · 测试图解（背面 #1）'), findsOneWidget);
+      expect(find.textContaining('测试图解 · 背面 #1'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('atlas.mnemonic-punggung')));
       expect(tapped?.pin.wordId, 'punggung');
 

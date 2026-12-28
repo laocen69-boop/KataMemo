@@ -13,6 +13,7 @@ import '../screens/word_detail_screen.dart';
 import '../theme/k_colors.dart';
 import 'segmented_pill_bar.dart';
 import 'speak_button.dart' show kSpeakGreen;
+import 'unified_indonesia_map.dart';
 
 /// 通用「场景图解」交互组件：
 /// - 多视角 Tab 切换（`SegmentedPillBar`）；
@@ -1746,19 +1747,31 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : SceneAtlasView(
-              atlas: widget.atlas,
-              cardsById: _cardsById,
-              plannedIds: _plannedIds,
-              initialWordId: widget.initialWordId,
-              floatingBottomCard: true,
-              onTogglePlan: _planCard,
-              onOpenDetail: (card) => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => WordDetailScreen(cardId: card.id),
+          : widget.atlas.id == 'id_unified_map'
+              ? UnifiedIndonesiaMap(
+                  cardsById: _cardsById,
+                  plannedIds: _plannedIds,
+                  initialWordId: widget.initialWordId,
+                  onTogglePlan: _planCard,
+                  onOpenDetail: (card) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WordDetailScreen(cardId: card.id),
+                    ),
+                  ),
+                )
+              : SceneAtlasView(
+                  atlas: widget.atlas,
+                  cardsById: _cardsById,
+                  plannedIds: _plannedIds,
+                  initialWordId: widget.initialWordId,
+                  floatingBottomCard: true,
+                  onTogglePlan: _planCard,
+                  onOpenDetail: (card) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WordDetailScreen(cardId: card.id),
+                    ),
+                  ),
                 ),
-              ),
-            ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../atlas/scene_atlas.dart';
 import '../theme/k_colors.dart';
 import 'scene_atlas_view.dart';
 import 'speak_button.dart' show kSpeakGreen;
+import 'unified_indonesia_map.dart';
 
 /// 助记区「完整图解对照」内嵌组件（零复制图片、不改写 `mn` 文本字段）：
 /// - 未绑定图解时返回 `SizedBox.shrink()`；
@@ -103,6 +104,7 @@ class _AtlasMnemonicBannerState extends State<AtlasMnemonicBanner> {
     }
 
     final showFullCanvas = ref.view.customBuilder == null;
+    final isUnifiedMap = ref.atlas.id == 'id_unified_map';
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -154,12 +156,24 @@ class _AtlasMnemonicBannerState extends State<AtlasMnemonicBanner> {
               ),
               if (showFullCanvas) ...[
                 const SizedBox(height: 6),
-                SceneAtlasView(
-                  atlas: ref.atlas,
-                  cardsById: const {},
-                  initialWordId: ref.pin.wordId,
-                  previewOnly: true,
-                ),
+                if (isUnifiedMap)
+                  IgnorePointer(
+                    child: AspectRatio(
+                      aspectRatio: 1.6,
+                      child: UnifiedIndonesiaMap(
+                        cardsById: const {},
+                        initialWordId: ref.pin.wordId,
+                        interactive: false,
+                      ),
+                    ),
+                  )
+                else
+                  SceneAtlasView(
+                    atlas: ref.atlas,
+                    cardsById: const {},
+                    initialWordId: ref.pin.wordId,
+                    previewOnly: true,
+                  ),
               ],
             ],
           ),

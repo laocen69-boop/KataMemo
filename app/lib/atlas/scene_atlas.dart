@@ -14,8 +14,7 @@ import 'emotion_atlas.dart';
 import 'family_atlas.dart';
 import 'food_atlas.dart';
 import 'home_atlas.dart';
-import 'indonesia_map_atlas.dart';
-import 'indonesia_region_atlases.dart';
+import 'indonesia_unified_atlas.dart';
 import 'kitchen_atlas.dart';
 import 'number_atlas.dart';
 import 'produce_atlas.dart';
@@ -276,14 +275,7 @@ class SceneAtlasRegistry {
 
   /// 已上线、经真实图资核验的图解列表。
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
-    kIndonesiaMapAtlas,
-    kJavaBaliMapAtlas,
-    kSumatraMapAtlas,
-    kKalimantanMapAtlas,
-    kSulawesiMapAtlas,
-    kNusaTenggaraMapAtlas,
-    kMalukuPapuaMapAtlas,
-    kIndonesiaNatureMapAtlas,
+    kIndonesiaUnifiedAtlas,
     kDirectionAtlas,
     kColorAtlas,
     kFamilyAtlas,
@@ -403,6 +395,9 @@ class SceneAtlasRegistry {
     String bookId, {
     List<SceneAtlas>? atlases,
   }) {
+    if (atlases == null && kIdnUnifiedBookIds.contains(bookId)) {
+      return kIndonesiaUnifiedAtlas;
+    }
     final normalized = (bookId == 'pkp_all' || bookId == 'prop')
         ? 'pk_place'
         : bookId;
