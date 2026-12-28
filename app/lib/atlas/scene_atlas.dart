@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'body_atlas.dart';
 import 'clothes_atlas.dart';
 import 'color_atlas.dart';
+import 'cooking_atlas.dart';
+import 'culture_atlas.dart';
 import 'direction_atlas.dart';
 import 'emotion_atlas.dart';
 import 'family_atlas.dart';
@@ -19,6 +21,7 @@ import 'number_atlas.dart';
 import 'produce_atlas.dart';
 import 'spices_atlas.dart';
 import 'stationery_atlas.dart';
+import 'street_atlas.dart';
 import 'time_calendar_atlas.dart';
 import 'transport_atlas.dart';
 
@@ -287,6 +290,9 @@ class SceneAtlasRegistry {
     kNumberAtlas,
     kFoodAtlas,
     kSpicesAtlas,
+    kCookingAtlas,
+    kCultureAtlas,
+    kStreetAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -558,7 +564,6 @@ class SceneAtlasRegistry {
     'pankreas': 'lambung',
     'telapak': 'tangan',
     'tengkorak': 'kepala',
-    'iris': 'mata',
     // 房间与家居（home_atlas，联动 topc_房屋居所）
     'rumah': 'atap',
     'kamar': 'ranjang',
@@ -871,9 +876,7 @@ class SceneAtlasRegistry {
     'nasi kuning': 'nasi goreng',
     'nasi uduk': 'nasi goreng',
     'nasi padang': 'nasi goreng',
-    'tumpeng': 'nasi goreng',
-    'ketupat': 'nasi goreng',
-    'lontong': 'nasi goreng',
+    'lontong': 'ketupat',
     'rawon': 'soto',
     'gudeg': 'rendang',
     'mi goreng': 'mie goreng',
@@ -935,6 +938,60 @@ class SceneAtlasRegistry {
     'sambal terasi': 'sambal',
     'sambal matah': 'sambal',
     'sambal bajak': 'sambal',
+    // 烹饪技法（top_烹饪厨艺）meN- 动词派生形直连
+    'menggoreng': 'goreng',
+    'menumis': 'tumis',
+    'merebus': 'rebus',
+    'mengukus': 'kukus',
+    'membakar': 'bakar',
+    'memanggang': 'panggang',
+    'mengasap': 'asap',
+    'mengiris': 'iris',
+    'memotong': 'potong',
+    'mencincang': 'cincang',
+    'memarut': 'parut',
+    'mengupas': 'kupas',
+    'mengaduk': 'aduk',
+    'mengocok': 'kocok',
+    'menyaring': 'saring',
+    'rendam': 'rebus',
+    'merendam': 'rebus',
+    'mendidih': 'rebus',
+    'tiris': 'saring',
+    'peras': 'saring',
+    // 宗教与传统（top_宗教信仰 / top_节日庆典）延伸词直连
+    'langgar': 'musala',
+    'surau': 'musala',
+    'kubah': 'masjid',
+    'menara': 'masjid',
+    'sajadah': 'masjid',
+    'tasbih': 'masjid',
+    'katedral': 'gereja',
+    'wayang kulit': 'wayang',
+    'reog': 'wayang',
+    'lemper': 'ketupat',
+    'kemenyan': 'dupa',
+    'lebaran': 'ketupat',
+    'idulfitri': 'masjid',
+    'natal': 'gereja',
+    // 街头与建筑（top_城市建筑）高频延伸词直连
+    'kaki lima': 'gerobak',
+    'pedagang kaki lima': 'gerobak',
+    'dermaga': 'terminal',
+    'pelabuhan': 'terminal',
+    'bandara': 'terminal',
+    'bengkel': 'toko',
+    'kantor pos': 'toko',
+    'kantor polisi': 'puskesmas',
+    'balai desa': 'puskesmas',
+    'pendopo': 'pasar',
+    'rumah gadang': 'pasar',
+    'pos ronda': 'kios',
+    'trotoar': 'halte',
+    'alun-alun': 'pasar',
+    'perempatan': 'halte',
+    'pertigaan': 'halte',
+    'gang': 'kios',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
