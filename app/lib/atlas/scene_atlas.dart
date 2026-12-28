@@ -17,6 +17,7 @@ import 'indonesia_region_atlases.dart';
 import 'kitchen_atlas.dart';
 import 'number_atlas.dart';
 import 'produce_atlas.dart';
+import 'spices_atlas.dart';
 import 'stationery_atlas.dart';
 import 'time_calendar_atlas.dart';
 import 'transport_atlas.dart';
@@ -285,6 +286,7 @@ class SceneAtlasRegistry {
     kEmotionAtlas,
     kNumberAtlas,
     kFoodAtlas,
+    kSpicesAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -731,9 +733,6 @@ class SceneAtlasRegistry {
     'selada': 'bayam',
     'seledri': 'kangkung',
     'kemangi': 'kangkung',
-    'daun jeruk': 'kangkung',
-    'daun salam': 'kangkung',
-    'serai': 'kangkung',
     'buncis': 'kacang panjang',
     'kacang tanah': 'kacang panjang',
     'kacang hijau': 'kacang panjang',
@@ -755,9 +754,6 @@ class SceneAtlasRegistry {
     'bawang': 'bawang merah',
     'bawang bombai': 'bawang merah',
     'bawang daun': 'bawang merah',
-    'kunyit': 'jahe',
-    'lengkuas': 'jahe',
-    'kencur': 'jahe',
     // 情绪感受（emotion_atlas，联动 top_情感心理，覆盖 topc_情绪感受 43/44）
     'bergembira': 'gembira',
     'bersenang-senang': 'senang',
@@ -915,6 +911,30 @@ class SceneAtlasRegistry {
     'jus': 'jus alpukat',
     'es campur': 'es cendol',
     'es krim': 'es cendol',
+    // 香料与调料（top_食材调料）高频延伸/基础词
+    'jahe merah': 'jahe',
+    'lada': 'ketumbar',
+    'merica': 'ketumbar',
+    'adas': 'jintan',
+    'bumbu': 'sambal',
+    'rempah': 'ketumbar',
+    'rempah-rempah': 'ketumbar',
+    'kecap': 'kecap manis',
+    'saus': 'kecap manis',
+    'saus tiram': 'kecap asin',
+    'cabai merah': 'sambal',
+    'gula merah': 'gula aren',
+    'gula jawa': 'gula aren',
+    'gula pasir': 'gula aren',
+    'kaldu': 'santan',
+    'garam': 'kecap asin',
+    'cuka': 'asam jawa',
+    'belimbing wuluh': 'asam jawa',
+    'ebi': 'terasi',
+    'kelapa parut': 'santan',
+    'sambal terasi': 'sambal',
+    'sambal matah': 'sambal',
+    'sambal bajak': 'sambal',
   };
 
   /// 反查某个词条出现在哪些图解标点中（先精确匹配 pins，再查 [kAtlasWordAliases] 回退）。
