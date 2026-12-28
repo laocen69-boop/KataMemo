@@ -5,45 +5,93 @@ import 'package:flutter/material.dart';
 import '../theme/k_colors.dart';
 import 'scene_atlas.dart';
 
-/// 书桌文具场景图解（绑定 `topc_学习用品`，全节点 19/19 覆盖）。
+/// 书桌文具场景图解（绑定 `topc_学习用品`，全套 32 词 4 张图）。
 ///
-/// 2 视角教学陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
-/// - 视角 1「书桌」（`Meja Tulis`）：`buku`/`kamus`/`kertas`/`pensil`/`pena`/`penggaris`/`penghapus`/`rautan`（8 词）；
-/// - 视角 2「工具」（`Alat Tulis`）：`gunting`/`stapler`/`klip`/`lem`/`lakban`/`spidol`/`map`/`kotak pensil`（8 词）。
+/// 2 大类 × 2 张竖向滚动陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
+/// - Tab 1「书写与绘图」：
+///   - 书桌书写（`Meja Tulis`）：`buku`/`kamus`/`kertas`/`pensil`/`pena`/`penggaris`/`penghapus`/`rautan`（8 词）；
+///   - 绘图美术（`Gambar & Warna`）：`jangka`/`busur derajat`/`pensil warna`/`krayon`/`cat air`/`kuas`/`palet`/`tinta`（8 词）；
+/// - Tab 2「收纳与教室」：
+///   - 剪裁收纳（`Alat Tulis`）：`gunting`/`stapler`/`klip`/`lem`/`lakban`/`spidol`/`map`/`kotak pensil`（8 词）；
+///   - 教室办公（`Kelas & Kantor`）：`tas`/`papan tulis`/`kapur tulis`/`kalkulator`/`stempel`/`pita koreksi`/`globe`/`proyektor`（8 词）。
 final SceneAtlas kStationeryAtlas = SceneAtlas(
   id: 'id_stationery',
   bookId: 'topc_学习用品',
   title: '书桌文具',
-  subtitle: '书桌书写 · 剪裁收纳（纯印尼语图面）',
+  subtitle: '书写与绘图（16 词）· 收纳与教室（16 词），上下滚动一览',
   sourceNote: '无文字教学插画（按 KBBI 规范词形标注；其余同主题词通过别名直连）',
   views: [
     AtlasViewSpec(
-      id: 'desk',
-      label: '书桌',
+      id: 'writing_all',
+      label: '书写与绘图',
       aspectRatio: 0.96,
-      assetPath: 'assets/atlas/stationery_desk.png',
-      primaryLegendLabel: 'Utama',
-      minorLegendLabel: 'Detail',
-      painterBuilder: (ctx) => _StationeryCalloutPainter(
-        anchors: _kDeskAnchors,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _kDeskPins,
+      pins: const [],
+      sections: [
+        AtlasViewSpec(
+          id: 'desk',
+          label: 'Meja Tulis · 书桌书写',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/stationery_desk.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Detail',
+          painterBuilder: (ctx) => _StationeryCalloutPainter(
+            anchors: _kDeskAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kDeskPins,
+        ),
+        AtlasViewSpec(
+          id: 'art',
+          label: 'Gambar & Warna · 绘图美术',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/stationery_art.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Detail',
+          painterBuilder: (ctx) => _StationeryCalloutPainter(
+            anchors: _kArtAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kArtPins,
+        ),
+      ],
     ),
     AtlasViewSpec(
-      id: 'tools',
-      label: '工具',
+      id: 'tools_all',
+      label: '收纳与教室',
       aspectRatio: 0.96,
-      assetPath: 'assets/atlas/stationery_tools.png',
-      primaryLegendLabel: 'Utama',
-      minorLegendLabel: 'Detail',
-      painterBuilder: (ctx) => _StationeryCalloutPainter(
-        anchors: _kToolsAnchors,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _kToolsPins,
+      pins: const [],
+      sections: [
+        AtlasViewSpec(
+          id: 'tools',
+          label: 'Alat Tulis · 剪裁收纳',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/stationery_tools.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Detail',
+          painterBuilder: (ctx) => _StationeryCalloutPainter(
+            anchors: _kToolsAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kToolsPins,
+        ),
+        AtlasViewSpec(
+          id: 'classroom',
+          label: 'Kelas & Kantor · 教室办公',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/stationery_classroom.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Detail',
+          painterBuilder: (ctx) => _StationeryCalloutPainter(
+            anchors: _kClassroomAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kClassroomPins,
+        ),
+      ],
     ),
   ],
 );
@@ -94,6 +142,52 @@ const List<_StLeader> _kToolsAnchors = [
   (px: 0.615, py: 0.845, ax: 0.618, ay: 0.650, top: false, minor: false), // map
   (px: 0.38, py: 0.935, ax: 0.380, ay: 0.645, top: false, minor: true), // spidol
   (px: 0.84, py: 0.935, ax: 0.845, ay: 0.655, top: false, minor: false), // kotak pensil
+];
+
+// ── 视角 3：绘图美术（8 词，4 上 + 4 下）──
+const List<AtlasPin> _kArtPins = [
+  AtlasPin(id: 'sa_jangka', x: 0.150, y: 0.065, wordId: 'jangka', shortLabel: '圆规（亦指期限）', kind: AtlasPinKind.label, displayName: 'Jangka', badgeLabel: '绘图'),
+  AtlasPin(id: 'sa_pwarna', x: 0.617, y: 0.065, wordId: 'pensil warna', shortLabel: '彩色铅笔', kind: AtlasPinKind.label, displayName: 'Pensil Warna', badgeLabel: '美术'),
+  AtlasPin(id: 'sa_busur', x: 0.383, y: 0.155, wordId: 'busur derajat', shortLabel: '量角器', kind: AtlasPinKind.label, displayName: 'Busur Derajat', badgeLabel: '绘图', isMinor: true),
+  AtlasPin(id: 'sa_krayon', x: 0.850, y: 0.155, wordId: 'krayon', shortLabel: '蜡笔', kind: AtlasPinKind.label, displayName: 'Krayon', badgeLabel: '美术', isMinor: true),
+  AtlasPin(id: 'sa_catair', x: 0.150, y: 0.845, wordId: 'cat air', shortLabel: '水彩颜料', kind: AtlasPinKind.label, displayName: 'Cat Air', badgeLabel: '美术'),
+  AtlasPin(id: 'sa_palet', x: 0.617, y: 0.845, wordId: 'palet', shortLabel: '调色盘；托盘', kind: AtlasPinKind.label, displayName: 'Palet', badgeLabel: '美术', isMinor: true),
+  AtlasPin(id: 'sa_kuas', x: 0.383, y: 0.935, wordId: 'kuas', shortLabel: '画笔；漆刷', kind: AtlasPinKind.label, displayName: 'Kuas', badgeLabel: '美术'),
+  AtlasPin(id: 'sa_tinta', x: 0.850, y: 0.935, wordId: 'tinta', shortLabel: '墨水；油墨', kind: AtlasPinKind.label, displayName: 'Tinta', badgeLabel: '书写', isMinor: true),
+];
+
+const List<_StLeader> _kArtAnchors = [
+  (px: 0.150, py: 0.065, ax: 0.165, ay: 0.295, top: true, minor: false), // jangka
+  (px: 0.617, py: 0.065, ax: 0.617, ay: 0.315, top: true, minor: false), // pensil warna
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.297, top: true, minor: true), // busur derajat
+  (px: 0.850, py: 0.155, ax: 0.850, ay: 0.296, top: true, minor: true), // krayon
+  (px: 0.150, py: 0.845, ax: 0.150, ay: 0.725, top: false, minor: false), // cat air
+  (px: 0.617, py: 0.845, ax: 0.617, ay: 0.724, top: false, minor: true), // palet
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.655, top: false, minor: false), // kuas
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.758, top: false, minor: true), // tinta
+];
+
+// ── 视角 4：教室办公（8 词，4 上 + 4 下）──
+const List<AtlasPin> _kClassroomPins = [
+  AtlasPin(id: 'sc_tas', x: 0.150, y: 0.065, wordId: 'tas', shortLabel: '书包；背包', kind: AtlasPinKind.label, displayName: 'Tas', badgeLabel: '教室'),
+  AtlasPin(id: 'sc_kapur', x: 0.617, y: 0.065, wordId: 'kapur tulis', shortLabel: '粉笔', kind: AtlasPinKind.label, displayName: 'Kapur Tulis', badgeLabel: '教室', isMinor: true),
+  AtlasPin(id: 'sc_papan', x: 0.383, y: 0.155, wordId: 'papan tulis', shortLabel: '黑板；白板', kind: AtlasPinKind.label, displayName: 'Papan Tulis', badgeLabel: '教室'),
+  AtlasPin(id: 'sc_kalk', x: 0.850, y: 0.155, wordId: 'kalkulator', shortLabel: '计算器', kind: AtlasPinKind.label, displayName: 'Kalkulator', badgeLabel: '学习'),
+  AtlasPin(id: 'sc_stempel', x: 0.150, y: 0.845, wordId: 'stempel', shortLabel: '印章；戳记', kind: AtlasPinKind.label, displayName: 'Stempel', badgeLabel: '办公', isMinor: true),
+  AtlasPin(id: 'sc_globe', x: 0.617, y: 0.845, wordId: 'globe', shortLabel: '地球仪', kind: AtlasPinKind.label, displayName: 'Globe', badgeLabel: '教室', isMinor: true),
+  AtlasPin(id: 'sc_pita', x: 0.383, y: 0.935, wordId: 'pita koreksi', shortLabel: '修正带', kind: AtlasPinKind.label, displayName: 'Pita Koreksi', badgeLabel: '文具'),
+  AtlasPin(id: 'sc_proy', x: 0.850, y: 0.935, wordId: 'proyektor', shortLabel: '投影仪；放映机', kind: AtlasPinKind.label, displayName: 'Proyektor', badgeLabel: '教室', isMinor: true),
+];
+
+const List<_StLeader> _kClassroomAnchors = [
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.240, top: true, minor: false), // tas
+  (px: 0.617, py: 0.065, ax: 0.617, ay: 0.287, top: true, minor: true), // kapur tulis
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.282, top: true, minor: false), // papan tulis
+  (px: 0.850, py: 0.155, ax: 0.850, ay: 0.257, top: true, minor: false), // kalkulator
+  (px: 0.150, py: 0.845, ax: 0.150, ay: 0.695, top: false, minor: true), // stempel
+  (px: 0.617, py: 0.845, ax: 0.617, ay: 0.758, top: false, minor: true), // globe
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.678, top: false, minor: false), // pita koreksi
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.675, top: false, minor: true), // proyektor
 ];
 
 class _StationeryCalloutPainter extends CustomPainter {

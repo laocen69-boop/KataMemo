@@ -1970,7 +1970,7 @@
    "id": "topc_学习用品",
    "name": "学习用品",
    "parent": "top",
-   "count": 35,
+   "count": 55,
    "filter": {
     "topicsAny": [
      "学习用品"
@@ -2662,7 +2662,7 @@
    "id": "phr_工作与学习",
    "name": "短语·工作与学习",
    "parent": "phr",
-   "count": 3158,
+   "count": 3170,
    "filter": {
     "tier": [
      "phrase"
