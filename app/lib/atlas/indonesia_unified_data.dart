@@ -133,7 +133,7 @@ const List<IdnPin> kIdnUnifiedPins = [
   IdnPin('isl_rajaampat', 'raja ampat', 'Raja Ampat', IdnPinKind.island, 0.7550, 0.4010, minZoom: 2.6, maxZoom: 99.0, focusZoom: 4.8, priority: 54, badge: '群岛'),
   IdnPin('isl_penida', 'nusa penida', 'Nusa Penida', IdnPinKind.island, 0.4504, 0.8297, minZoom: 5.5, maxZoom: 99.0, focusZoom: 8.0, priority: 36, badge: '岛屿'),
   IdnPin('pc_surabaya', 'surabaya', 'Surabaya', IdnPinKind.provCapital, 0.3942, 0.7530, minZoom: 1.0, maxZoom: 99.0, focusZoom: 5.2, priority: 87, badge: '省会城市'),
-  IdnPin('pc_medan', 'medan', 'Medan', IdnPinKind.provCapital, 0.1103, 0.1878, minZoom: 1.0, maxZoom: 99.0, focusZoom: 4.8, priority: 86, badge: '省会城市'),
+  IdnPin('pc_medan', 'medan-prop', 'Medan', IdnPinKind.provCapital, 0.1103, 0.1878, minZoom: 1.0, maxZoom: 99.0, focusZoom: 4.8, priority: 86, badge: '省会城市'),
   IdnPin('pc_makassar', 'makassar', 'Makassar', IdnPinKind.provCapital, 0.5289, 0.6431, minZoom: 1.0, maxZoom: 99.0, focusZoom: 4.8, priority: 85, badge: '省会城市'),
   IdnPin('pc_jayapura', 'jayapura', 'Jayapura', IdnPinKind.provCapital, 0.9580, 0.5070, minZoom: 1.0, maxZoom: 99.0, focusZoom: 4.5, priority: 83, badge: '省会城市'),
   IdnPin('pc_bandung', 'bandung', 'Bandung', IdnPinKind.provCapital, 0.2907, 0.7353, minZoom: 1.8, maxZoom: 99.0, focusZoom: 5.4, priority: 82, badge: '省会城市'),

@@ -103,6 +103,23 @@ class ClozeSpan {
   String after(String src) => src.substring(end);
 }
 
+const List<String> _kHomographSuffixes = ['-abbr', '-alt', '-prop'];
+
+String _stripHomographSuffix(String id) {
+  for (final suf in _kHomographSuffixes) {
+    if (id.endsWith(suf)) {
+      return id.substring(0, id.length - suf.length);
+    }
+  }
+  return id;
+}
+
+final RegExp _kAlnumOnlyRe = RegExp(r'^[A-Za-z0-9]+$');
+final RegExp _kDigitRe = RegExp(r'[0-9]');
+
+bool _isAlnumAcronym(String id) =>
+    _kAlnumOnlyRe.hasMatch(id) && _kDigitRe.hasMatch(id);
+
 /// 在 [text] 里找这张卡的词形 → 挖空段；找不到返回 null。
 ///
 /// 词形里带空格（`isi ulang`）或连字符（重叠式 `anak-anak`）时按**整段**匹配，
@@ -110,15 +127,11 @@ class ClozeSpan {
 ClozeSpan? clozeSpan(String text, String cardId) {
   if (text.isEmpty || cardId.trim().isEmpty) return null;
   // 同形拆分卡（`<宿主>-abbr` / `-alt` / `-prop`）：要挖的是句子里的基础词形——与 `cloze.py` 同规则
-  for (final suf in const ['-abbr', '-alt', '-prop']) {
-    if (cardId.endsWith(suf)) {
-      cardId = cardId.substring(0, cardId.length - suf.length);
-      break;
-    }
-  }
+  cardId = _stripHomographSuffix(cardId);
+  final wid = foldCloze(cardId);
+  if (wid.isEmpty) return null;
   // 字母+数字混合的单一缩略语（如 K3、P5M、SP1）：按整词精确边界匹配，避免被 split 成纯字母片段
-  if (RegExp(r'^[A-Za-z0-9]+$').hasMatch(cardId) &&
-      RegExp(r'[0-9]').hasMatch(cardId)) {
+  if (_isAlnumAcronym(cardId)) {
     final pat = RegExp(
       r'(?<![A-Za-z0-9\u00C0-\u024F])' +
           RegExp.escape(cardId) +
@@ -146,8 +159,6 @@ ClozeSpan? clozeSpan(String text, String cardId) {
     if (m == null) return null;
     return ClozeSpan(m.start, m.end, m.group(0)!);
   }
-  final wid = foldCloze(cardId);
-  if (wid.isEmpty) return null;
   final cands = <String>{wid};
   for (final p in kClozeParticles) {
     cands.add('$wid$p');
@@ -190,7 +201,7 @@ class ClozeQuestion {
 /// [clozeLooksUsable] + [clozeSpan] 现算（用户改写过的例句走这条路）。
 List<ClozeQuestion> clozeQuestions(List<WordExample> examples, String cardId,
     {int limit = 3}) {
-  final targetFold = foldCloze(cardId);
+  final targetFold = foldCloze(_stripHomographSuffix(cardId));
   final strict = <ClozeQuestion>[];
   for (var i = 0; i < examples.length; i++) {
     final e = examples[i];
@@ -257,7 +268,7 @@ bool clozeAnswerOk(String input,
     {required String cardId, String? cardWord, String? answer}) {
   final x = foldCloze(input);
   if (x.isEmpty) return false;
-  if (x == foldCloze(cardId)) return true;
+  if (x == foldCloze(_stripHomographSuffix(cardId))) return true;
   if (cardWord != null && x == foldCloze(cardWord)) return true;
   if (answer != null && x == foldCloze(answer)) return true;
   return false;
@@ -377,18 +388,23 @@ String maskTargetWordInGloss(
 
   final rawTargets = <String>{};
   for (final cand in [cardId, cardWord ?? '']) {
-    var c = cand.trim();
+    final c = _stripHomographSuffix(cand.trim());
     if (c.isEmpty) continue;
-    for (final suf in const ['-abbr', '-alt', '-prop']) {
-      if (c.endsWith(suf)) {
-        c = c.substring(0, c.length - suf.length);
-        break;
-      }
-    }
     rawTargets.add(c);
   }
 
   for (final target in rawTargets) {
+    if (_isAlnumAcronym(target)) {
+      if (foldCloze(target).isEmpty) continue;
+      final pat = RegExp(
+        r'(?<![A-Za-z0-9\u00C0-\u024F])' +
+            RegExp.escape(target) +
+            r'(?![A-Za-z0-9\u00C0-\u024F])',
+        caseSensitive: false,
+      );
+      out = out.replaceAll(pat, '___');
+      continue;
+    }
     final parts = target
         .split(RegExp(r"[^A-Za-z\u00C0-\u024F]+"))
         .where((p) => p.isNotEmpty)

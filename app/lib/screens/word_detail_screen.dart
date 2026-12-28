@@ -563,7 +563,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             sliver: SliverToBoxAdapter(
 
               child: HomographHint(
-                  card: card, onOpenDetail: detailOpener(context)),
+                  key: ValueKey('hg-${card.id}'),
+                  card: card,
+                  onOpenDetail: detailOpener(context)),
             ),
           ),
 

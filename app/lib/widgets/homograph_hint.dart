@@ -15,7 +15,6 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme/k_colors.dart';
-import 'speak_button.dart' show kSpeakGreen;
 import 'word_sheet.dart';
 
 /// 缩写卡的 id 后缀（与 `A80_abbr_cards.py` / `cloze.py` 同一约定）。
@@ -87,7 +86,11 @@ class _HomographHintState extends State<HomographHint> {
   @override
   void didUpdateWidget(covariant HomographHint old) {
     super.didUpdateWidget(old);
-    if (old.card.id != widget.card.id) _load();
+    if (old.card.id != widget.card.id) {
+      // 切卡时先清空上一张的兄弟列表，避免异步查询期间闪现旧词。
+      _others = const [];
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -96,9 +99,16 @@ class _HomographHintState extends State<HomographHint> {
     final db = context.read<AppState>().db;
     final cands = homographCandidateIds(id);
     final found = <WordCard>[];
-    for (final cid in cands) {
-      final w = await db.getWord(cid);
-      if (w != null) found.add(w);
+    try {
+      for (final cid in cands) {
+        final w = await db.getWord(cid);
+        if (!mounted || _loadedFor != id) return;
+        if (w != null) found.add(w);
+      }
+    } catch (e) {
+      // 测试收尾或切库时数据库可能已关闭，不把 database_closed 抛进 zone。
+      if (e.toString().contains('database_closed')) return;
+      rethrow;
     }
     if (!mounted || _loadedFor != id) return;
     setState(() => _others = found);
@@ -143,6 +153,7 @@ class _HomographHintState extends State<HomographHint> {
         ? ' ${other.phonetic!.trim()}'
         : '';
     final head = '${other.word}$ph';
+    final accent = context.k.deep;
     return Padding(
       padding: EdgeInsets.only(top: topPad),
       child: GestureDetector(
@@ -156,7 +167,7 @@ class _HomographHintState extends State<HomographHint> {
           decoration: widget.bare
               ? null
               : BoxDecoration(
-                  color: kSpeakGreen.withValues(alpha: 0.08),
+                  color: context.k.brand.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
           child: Row(
@@ -171,11 +182,11 @@ class _HomographHintState extends State<HomographHint> {
                   style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: kSpeakGreen),
+                      color: accent),
                 ),
               ),
               const SizedBox(width: 2),
-              Icon(Icons.chevron_right, size: 16, color: kSpeakGreen),
+              Icon(Icons.chevron_right, size: 16, color: accent),
             ],
           ),
         ),

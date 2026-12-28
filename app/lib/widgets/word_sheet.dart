@@ -32,7 +32,24 @@ import 'word_tile.dart'
 
 typedef OpenWordDetail = void Function(String cardId);
 
+class _WordSheetReq {
+  final String query;
+  final OpenWordDetail? onOpenDetail;
+  final String? kbbiDef;
+  final String? kbbiZh;
+  final BookNode? contextBook;
+
+  const _WordSheetReq({
+    required this.query,
+    this.onOpenDetail,
+    this.kbbiDef,
+    this.kbbiZh,
+    this.contextBook,
+  });
+}
+
 bool _wordSheetOpen = false;
+void Function(_WordSheetReq req)? _activeWordSheetPush;
 
 Future<void> showWordSheet(
   BuildContext context,
@@ -42,7 +59,18 @@ Future<void> showWordSheet(
   String? kbbiZh,
   BookNode? contextBook,
 }) async {
-  if (_wordSheetOpen) return;
+  final req = _WordSheetReq(
+    query: query,
+    onOpenDetail: onOpenDetail,
+    kbbiDef: kbbiDef,
+    kbbiZh: kbbiZh,
+    contextBook: contextBook,
+  );
+  if (_wordSheetOpen) {
+    // 单弹窗防叠层：已在弹窗内时改为弹窗内栈式切换，避免 11 条下钻入口变成死点击。
+    _activeWordSheetPush?.call(req);
+    return;
+  }
   _wordSheetOpen = true;
   try {
     await showModalBottomSheet<void>(
@@ -55,17 +83,119 @@ Future<void> showWordSheet(
       ),
       builder: (_) => SafeArea(
         top: false,
-        child: WordSheet(
-          query: query,
-          onOpenDetail: onOpenDetail,
-          kbbiDef: kbbiDef,
-          kbbiZh: kbbiZh,
-          contextBook: contextBook,
-        ),
+        child: _WordSheetHost(initial: req),
       ),
     );
   } finally {
     _wordSheetOpen = false;
+    _activeWordSheetPush = null;
+  }
+}
+
+class _WordSheetHost extends StatefulWidget {
+  final _WordSheetReq initial;
+
+  const _WordSheetHost({required this.initial});
+
+  @override
+  State<_WordSheetHost> createState() => _WordSheetHostState();
+}
+
+class _WordSheetHostState extends State<_WordSheetHost> {
+  static const int _kMaxStack = 8;
+  late final List<_WordSheetReq> _stack = [widget.initial];
+
+  @override
+  void initState() {
+    super.initState();
+    _activeWordSheetPush = _push;
+  }
+
+  @override
+  void dispose() {
+    if (_activeWordSheetPush == _push) _activeWordSheetPush = null;
+    super.dispose();
+  }
+
+  void _push(_WordSheetReq req) {
+    if (!mounted) return;
+    final nextKey = req.query.trim().toLowerCase();
+    final curKey = _stack.last.query.trim().toLowerCase();
+    if (nextKey.isEmpty || nextKey == curKey) return;
+    setState(() {
+      if (_stack.length >= 2 &&
+          _stack[_stack.length - 2].query.trim().toLowerCase() == nextKey) {
+        _stack.removeLast();
+        return;
+      }
+      if (_stack.length >= _kMaxStack) _stack.removeAt(0);
+      _stack.add(req);
+    });
+  }
+
+  void _pop() {
+    if (!mounted || _stack.length <= 1) return;
+    setState(() => _stack.removeLast());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = _stack.last;
+    final sheet = WordSheet(
+      key: ValueKey('ws-${_stack.length}-${cur.query}'),
+      query: cur.query,
+      onOpenDetail: cur.onOpenDetail,
+      kbbiDef: cur.kbbiDef,
+      kbbiZh: cur.kbbiZh,
+      contextBook: cur.contextBook,
+    );
+    if (_stack.length <= 1) return sheet;
+    final prev = _stack[_stack.length - 2];
+    final maxH = MediaQuery.sizeOf(context).height * 0.9;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxH),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 16, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: _pop,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.arrow_back_ios_new,
+                          size: 13, color: context.k.deep),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '返回 ${prev.query}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.k.deep,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Flexible(child: sheet),
+        ],
+      ),
+    );
   }
 }
 
