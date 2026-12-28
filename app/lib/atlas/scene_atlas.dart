@@ -176,7 +176,18 @@ class AtlasViewSpec {
     this.primaryLegendLabel,
     this.minorLegendLabel,
     this.isDetailGeoMap = false,
+    this.sections = const [],
   }) : assert(aspectRatio > 0, 'aspectRatio 必须大于 0');
+
+  /// 同一 Tab 内竖向滚动堆叠的子图块（消除「基础 / 进阶 / 扩展 / 更多」等碎片 Tab）。
+  /// 若非空，整页模式上下无缝滚动展示；内嵌预览模式自动定位到包含目标词的那一块。
+  final List<AtlasViewSpec> sections;
+
+  List<AtlasViewSpec> get effectiveSections =>
+      sections.isNotEmpty ? sections : [this];
+
+  List<AtlasPin> get allPins =>
+      sections.isNotEmpty ? [for (final s in sections) ...s.pins] : pins;
 
   final String id;
   final String label;
@@ -1039,11 +1050,13 @@ class SceneAtlasRegistry {
     final map = <String, List<AtlasRef>>{};
     for (final atlas in list) {
       for (final view in atlas.views) {
-        for (var i = 0; i < view.pins.length; i++) {
-          final pin = view.pins[i];
-          (map[pin.wordId] ??= <AtlasRef>[]).add(
-            AtlasRef(atlas: atlas, view: view, pin: pin, pinNumber: i + 1),
-          );
+        for (final sec in view.effectiveSections) {
+          for (var i = 0; i < sec.pins.length; i++) {
+            final pin = sec.pins[i];
+            (map[pin.wordId] ??= <AtlasRef>[]).add(
+              AtlasRef(atlas: atlas, view: sec, pin: pin, pinNumber: i + 1),
+            );
+          }
         }
       }
     }

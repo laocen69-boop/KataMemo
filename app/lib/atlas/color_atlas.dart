@@ -8,53 +8,59 @@ import 'scene_atlas.dart';
 /// 颜色色卡墙图解（绑定 `topc_颜色`）。
 ///
 /// 纯矢量 Pantone 色卡设计（零图片体积、真实色值直觉记忆、亮暗双模式自适应）：
-/// - 视角 1「基础色卡」：12 个高频基础色（含金属色 `Emas`）；
-/// - 视角 2「深浅与进阶」：12 个深浅/复合/传统色（直觉掌握 `muda` 浅 / `tua` 深与自然物象组合词）；
-/// - 视角 3「常见扩展」：12 个日常高频色（`Biru Muda`、`Merah Marun`、`Khaki`、`Pirang`、`Perunggu` 等）。
+/// - 单页竖向无缝滚动：一次看完「基础色卡 → 深浅与进阶 → 常见扩展」全部 36 色（无碎片 Tab）。
 final SceneAtlas kColorAtlas = SceneAtlas(
   id: 'id_color_swatches',
   bookId: 'topc_颜色',
   title: '颜色色卡墙',
-  subtitle: '基础 · 深浅进阶 · 常见扩展（36 色，纯印尼语图面）',
+  subtitle: '全部 36 色（基础 · 深浅进阶 · 常见扩展，上下滚动一览）',
   sourceNote: '纯矢量色卡（按标准 RGB 色值与 KBBI 规范拼写绘制）',
   views: [
     AtlasViewSpec(
-      id: 'basic',
-      label: '基础色卡',
+      id: 'all',
+      label: '全部色卡',
       aspectRatio: 0.90,
-      primaryLegendLabel: 'Warna Dasar',
-      painterBuilder: (ctx) => _ColorSwatchGridPainter(
-        swatches: _kBasicSwatches,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _pinsFromSwatches(_kBasicSwatches, isMinor: false, badge: '基础色'),
-    ),
-    AtlasViewSpec(
-      id: 'shades',
-      label: '深浅与进阶',
-      aspectRatio: 0.90,
-      primaryLegendLabel: 'Warna Dasar',
-      minorLegendLabel: 'Warna Turunan',
-      painterBuilder: (ctx) => _ColorSwatchGridPainter(
-        swatches: _kShadeSwatches,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _pinsFromSwatches(_kShadeSwatches, isMinor: true, badge: '进阶色'),
-    ),
-    AtlasViewSpec(
-      id: 'extra',
-      label: '常见扩展',
-      aspectRatio: 0.90,
-      primaryLegendLabel: 'Warna Dasar',
-      minorLegendLabel: 'Warna Ekstra',
-      painterBuilder: (ctx) => _ColorSwatchGridPainter(
-        swatches: _kExtraSwatches,
-        k: ctx.k,
-        isLight: Theme.of(ctx).brightness == Brightness.light,
-      ),
-      pins: _pinsFromSwatches(_kExtraSwatches, isMinor: true, badge: '扩展色'),
+      pins: const [],
+      sections: [
+        AtlasViewSpec(
+          id: 'basic',
+          label: 'Warna Dasar · 基础色卡',
+          aspectRatio: 0.90,
+          primaryLegendLabel: 'Warna Dasar',
+          painterBuilder: (ctx) => _ColorSwatchGridPainter(
+            swatches: _kBasicSwatches,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _pinsFromSwatches(_kBasicSwatches, isMinor: false, badge: '基础色'),
+        ),
+        AtlasViewSpec(
+          id: 'shades',
+          label: 'Warna Turunan · 深浅与进阶',
+          aspectRatio: 0.90,
+          primaryLegendLabel: 'Warna Dasar',
+          minorLegendLabel: 'Warna Turunan',
+          painterBuilder: (ctx) => _ColorSwatchGridPainter(
+            swatches: _kShadeSwatches,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _pinsFromSwatches(_kShadeSwatches, isMinor: true, badge: '进阶色'),
+        ),
+        AtlasViewSpec(
+          id: 'extra',
+          label: 'Warna Ekstra · 常见扩展',
+          aspectRatio: 0.90,
+          primaryLegendLabel: 'Warna Dasar',
+          minorLegendLabel: 'Warna Ekstra',
+          painterBuilder: (ctx) => _ColorSwatchGridPainter(
+            swatches: _kExtraSwatches,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _pinsFromSwatches(_kExtraSwatches, isMinor: true, badge: '扩展色'),
+        ),
+      ],
     ),
   ],
 );

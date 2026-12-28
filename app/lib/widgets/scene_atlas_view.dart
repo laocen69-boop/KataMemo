@@ -145,7 +145,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     final target = widget.initialWordId;
     if (target != null && target.isNotEmpty) {
       for (var vi = 0; vi < widget.atlas.views.length; vi++) {
-        for (final p in widget.atlas.views[vi].pins) {
+        for (final p in widget.atlas.views[vi].allPins) {
           if (p.wordId == target) {
             _viewIndex = vi;
             _selectedPinId = p.id;
@@ -155,8 +155,8 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       }
     }
     if (widget.atlas.views.isNotEmpty &&
-        widget.atlas.views.first.pins.isNotEmpty) {
-      _selectedPinId = widget.atlas.views.first.pins.first.id;
+        widget.atlas.views.first.allPins.isNotEmpty) {
+      _selectedPinId = widget.atlas.views.first.allPins.first.id;
     }
   }
 
@@ -171,7 +171,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
   AtlasViewSpec get _currentView => widget.atlas.views[_viewIndex];
 
   (AtlasPin?, int) get _selectedPinWithNumber {
-    final pins = _currentView.pins;
+    final pins = _currentView.allPins;
     if (_selectedPinId != null) {
       for (var i = 0; i < pins.length; i++) {
         if (pins[i].id == _selectedPinId) return (pins[i], i + 1);
@@ -196,7 +196,13 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     final (selectedPin, pinNo) = _selectedPinWithNumber;
     if (widget.previewOnly) {
       if (view.customBuilder != null) return const SizedBox.shrink();
-      return _inlinePreviewCanvas(context, view, selectedPin);
+      final previewSec = view.sections.isNotEmpty
+          ? view.sections.firstWhere(
+              (s) => s.pins.any((p) => p.id == selectedPin?.id),
+              orElse: () => view.sections.first,
+            )
+          : view;
+      return _inlinePreviewCanvas(context, previewSec, selectedPin);
     }
     final selectedCard =
         selectedPin != null ? widget.cardsById[selectedPin.wordId] : null;
@@ -224,22 +230,39 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             labels: [for (final v in widget.atlas.views) v.label],
             compact: true,
             padding: const EdgeInsets.fromLTRB(0, 0, 0, 7),
-            onChanged: (i) {
-              setState(() {
-                _viewIndex = i;
-                _zoomCtl.value = Matrix4.identity();
-                _zoomUnlocked = false;
-                _pinchArmed = false;
-                final nextPins = widget.atlas.views[i].pins;
-                _selectedPinId = nextPins.isNotEmpty ? nextPins.first.id : null;
-              });
-            },
+              onChanged: (i) {
+                setState(() {
+                  _viewIndex = i;
+                  _zoomCtl.value = Matrix4.identity();
+                  _zoomUnlocked = false;
+                  _pinchArmed = false;
+                  final nextPins = widget.atlas.views[i].allPins;
+                  _selectedPinId = nextPins.isNotEmpty ? nextPins.first.id : null;
+                });
+              },
           ),
         ],
         if (view.customBuilder != null)
           view.customBuilder!(context, widget.initialWordId)
         else ...[
-          _canvasCard(context, view, selectedPin),
+          for (var si = 0; si < view.effectiveSections.length; si++) ...[
+            if (view.sections.isNotEmpty) ...[
+              if (si > 0) const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 5),
+                child: Text(
+                  view.effectiveSections[si].label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: context.k.t2,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ],
+            _canvasCard(context, view.effectiveSections[si], selectedPin),
+          ],
           if (!widget.floatingBottomCard) ...[
             const SizedBox(height: 12),
             if (selectedPin != null)

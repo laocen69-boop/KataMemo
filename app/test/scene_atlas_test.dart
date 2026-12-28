@@ -151,12 +151,14 @@ void main() {
           continue;
         }
         for (final view in atlas.views) {
-          final overlaps = SceneAtlasRegistry.findOverlappingPins(
-            view.pins,
-            aspectRatio: view.aspectRatio,
-          );
-          expect(overlaps, isEmpty,
-              reason: '${atlas.id}/${view.id} 存在重叠标点: $overlaps');
+          for (final sec in view.effectiveSections) {
+            final overlaps = SceneAtlasRegistry.findOverlappingPins(
+              sec.pins,
+              aspectRatio: sec.aspectRatio,
+            );
+            expect(overlaps, isEmpty,
+                reason: '${atlas.id}/${view.id}/${sec.id} 存在重叠标点: $overlaps');
+          }
         }
       }
     });
