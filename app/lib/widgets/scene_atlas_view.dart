@@ -1261,7 +1261,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1727,7 +1727,8 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
     _precached = true;
     final assets = <String>{
       for (final v in widget.atlas.views)
-        if (v.assetPath != null && v.assetPath!.isNotEmpty) v.assetPath!,
+        for (final s in v.effectiveSections)
+          if (s.assetPath != null && s.assetPath!.isNotEmpty) s.assetPath!,
     };
     for (final a in assets) {
       precacheImage(AssetImage(a), context, onError: (_, __) {});
@@ -1738,7 +1739,7 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
     final app = context.read<AppState>();
     final ids = <String>{
       for (final v in widget.atlas.views)
-        for (final p in v.pins) p.wordId,
+        for (final p in v.allPins) p.wordId,
     }.toList();
     final cards = ids.isEmpty
         ? const <WordCard>[]

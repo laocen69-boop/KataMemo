@@ -132,7 +132,7 @@ class _WordListScreenState extends State<WordListScreen>
     final app = context.read<AppState>();
     final ids = <String>{
       for (final v in atlas.views)
-        for (final p in v.pins) p.wordId,
+        for (final p in v.allPins) p.wordId,
     }.toList();
     final cards = ids.isEmpty
         ? const <WordCard>[]
@@ -155,7 +155,8 @@ class _WordListScreenState extends State<WordListScreen>
     _atlasPrecached = true;
     final assets = <String>{
       for (final v in atlas.views)
-        if (v.assetPath != null && v.assetPath!.isNotEmpty) v.assetPath!,
+        for (final s in v.effectiveSections)
+          if (s.assetPath != null && s.assetPath!.isNotEmpty) s.assetPath!,
     };
     for (final a in assets) {
       precacheImage(AssetImage(a), context, onError: (_, __) {});

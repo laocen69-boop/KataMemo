@@ -519,5 +519,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Jumat, 21 Agustus 2026'), findsOneWidget);
     });
+
+    testWidgets('sections 视图底部悬浮卡必须完整显示朗读 / 加入记忆 / 详情按钮', (tester) async {
+      final palet = WordCard(
+        id: 'palet',
+        word: 'palet',
+        zh: '调色盘；托盘',
+        tier: 't5',
+      );
+      final stationery = SceneAtlasRegistry.atlasForBook('topc_学习用品')!;
+      WordCard? opened;
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 390,
+            height: 580,
+            child: SceneAtlasView(
+              atlas: stationery,
+              cardsById: {'palet': palet},
+              initialWordId: 'palet',
+              floatingBottomCard: true,
+              onTogglePlan: (_) async {},
+              onOpenDetail: (c) => opened = c,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('atlas.floatingBottomCard')), findsOneWidget);
+      expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
+      expect(find.text('详情'), findsOneWidget);
+      await tester.tap(find.text('详情'));
+      expect(opened?.id, 'palet');
+    });
   });
 }
