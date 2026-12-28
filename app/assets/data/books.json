@@ -75,7 +75,7 @@
    "id": "t6",
    "name": "较少用",
    "parent": null,
-   "count": 5959,
+   "count": 5961,
    "filter": {
     "tier": [
      "t6"
@@ -103,7 +103,7 @@
    "id": "nofreq",
    "name": "词频未知",
    "parent": null,
-   "count": 31350,
+   "count": 31397,
    "filter": {
     "noFreq": true
    },
@@ -191,7 +191,7 @@
    "id": "phr",
    "name": "词组与短语",
    "parent": null,
-   "count": 62686,
+   "count": 62710,
    "filter": {
     "tier": [
      "phrase"
@@ -264,7 +264,7 @@
    "id": "all",
    "name": "全部词汇",
    "parent": null,
-   "count": 97360,
+   "count": 97430,
    "filter": {},
    "desc": "完整词库 96,891 词",
    "group": "其他"
@@ -273,7 +273,7 @@
    "id": "cls_n",
    "name": "名词",
    "parent": "cls",
-   "count": 18903,
+   "count": 18949,
    "filter": {
     "wordClass": [
      "n"
@@ -964,7 +964,7 @@
    "id": "cls_other",
    "name": "未分类",
    "parent": "cls",
-   "count": 62639,
+   "count": 62663,
    "filter": {
     "wordClassIsNull": true
    },
@@ -1582,7 +1582,7 @@
    "id": "top_购物金钱",
    "name": "购物金钱",
    "parent": "top",
-   "count": 1529,
+   "count": 1530,
    "filter": {
     "topicsAny": [
      "购物金钱"
@@ -1858,7 +1858,7 @@
    "id": "top_身体健康",
    "name": "身体健康",
    "parent": "top",
-   "count": 1075,
+   "count": 1077,
    "filter": {
     "topicsAny": [
      "身体健康"
@@ -1888,7 +1888,7 @@
    "id": "top_医疗就医",
    "name": "医疗就医",
    "parent": "top",
-   "count": 1134,
+   "count": 1136,
    "filter": {
     "topicsAny": [
      "医疗就医"
@@ -1957,7 +1957,7 @@
    "id": "top_学习教育",
    "name": "学习教育",
    "parent": "top",
-   "count": 1646,
+   "count": 1650,
    "filter": {
     "topicsAny": [
      "学习教育"
@@ -2043,7 +2043,7 @@
    "id": "top_计算机网络",
    "name": "计算机网络",
    "parent": "top",
-   "count": 821,
+   "count": 822,
    "filter": {
     "topicsAny": [
      "计算机网络"
@@ -2173,7 +2173,7 @@
    "id": "top_宗教信仰",
    "name": "宗教信仰",
    "parent": "top",
-   "count": 982,
+   "count": 984,
    "filter": {
     "topicsAny": [
      "宗教信仰"
@@ -2287,7 +2287,7 @@
    "id": "top_农业渔业",
    "name": "农业渔业",
    "parent": "top",
-   "count": 694,
+   "count": 695,
    "filter": {
     "topicsAny": [
      "农业渔业"
