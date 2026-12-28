@@ -154,7 +154,7 @@ const List<_CloLeader> _kEverydayAnchors = [
   (px: 0.60, py: 0.065, ax: 0.605, ay: 0.330, top: true, minor: false),
   (px: 0.39, py: 0.155, ax: 0.395, ay: 0.330, top: true, minor: false),
   (px: 0.81, py: 0.155, ax: 0.815, ay: 0.330, top: true, minor: true),
-  (px: 0.195, py: 0.845, ax: 0.185, ay: 0.620, top: false, minor: false),
+  (px: 0.195, py: 0.845, ax: 0.155, ay: 0.620, top: false, minor: false),
   (px: 0.60, py: 0.845, ax: 0.605, ay: 0.590, top: false, minor: false),
   (px: 0.41, py: 0.935, ax: 0.395, ay: 0.580, top: false, minor: true),
   (px: 0.82, py: 0.935, ax: 0.815, ay: 0.620, top: false, minor: false),
@@ -198,10 +198,10 @@ const List<AtlasPin> _kAccessoriesPins = [
 const List<_CloLeader> _kAccessoriesAnchors = [
   (px: 0.155, py: 0.065, ax: 0.160, ay: 0.335, top: true, minor: false),
   (px: 0.62, py: 0.065, ax: 0.618, ay: 0.330, top: true, minor: false),
-  (px: 0.39, py: 0.155, ax: 0.392, ay: 0.340, top: true, minor: true),
+  (px: 0.39, py: 0.155, ax: 0.350, ay: 0.340, top: true, minor: true),
   (px: 0.845, py: 0.155, ax: 0.850, ay: 0.355, top: true, minor: true),
   (px: 0.16, py: 0.845, ax: 0.155, ay: 0.660, top: false, minor: true),
-  (px: 0.62, py: 0.845, ax: 0.625, ay: 0.655, top: false, minor: false),
+  (px: 0.62, py: 0.845, ax: 0.585, ay: 0.655, top: false, minor: false),
   (px: 0.39, py: 0.935, ax: 0.390, ay: 0.670, top: false, minor: false),
   (px: 0.85, py: 0.935, ax: 0.848, ay: 0.665, top: false, minor: false),
 ];
