@@ -173,7 +173,7 @@ const List<_PrLeader> _kFruitExtra1Anchors = [
   (px: 0.614, py: 0.065, ax: 0.614, ay: 0.279, top: true, minor: false), // ceri
   (px: 0.387, py: 0.155, ax: 0.387, ay: 0.278, top: true, minor: false), // stroberi
   (px: 0.843, py: 0.155, ax: 0.843, ay: 0.279, top: true, minor: true), // plum
-  (px: 0.155, py: 0.845, ax: 0.155, ay: 0.720, top: false, minor: true), // delima
+  (px: 0.155, py: 0.845, ax: 0.155, ay: 0.708, top: false, minor: true), // delima
   (px: 0.616, py: 0.845, ax: 0.616, ay: 0.715, top: false, minor: false), // kiwi
   (px: 0.385, py: 0.935, ax: 0.385, ay: 0.715, top: false, minor: true), // kesemek
   (px: 0.842, py: 0.935, ax: 0.842, ay: 0.716, top: false, minor: true), // aprikot
@@ -192,9 +192,9 @@ const List<AtlasPin> _kFruitExtra2Pins = [
 ];
 
 const List<_PrLeader> _kFruitExtra2Anchors = [
-  (px: 0.159, py: 0.065, ax: 0.159, ay: 0.306, top: true, minor: true), // kurma
-  (px: 0.613, py: 0.065, ax: 0.613, ay: 0.290, top: true, minor: false), // zaitun
-  (px: 0.385, py: 0.155, ax: 0.385, ay: 0.293, top: true, minor: false), // tin
+  (px: 0.159, py: 0.065, ax: 0.159, ay: 0.318, top: true, minor: true), // kurma
+  (px: 0.613, py: 0.065, ax: 0.613, ay: 0.295, top: true, minor: false), // zaitun
+  (px: 0.385, py: 0.155, ax: 0.385, ay: 0.305, top: true, minor: false), // tin
   (px: 0.838, py: 0.155, ax: 0.838, ay: 0.290, top: true, minor: true), // markisa
   (px: 0.159, py: 0.845, ax: 0.159, ay: 0.712, top: false, minor: true), // jambu monyet
   (px: 0.612, py: 0.845, ax: 0.612, ay: 0.703, top: false, minor: true), // matoa
