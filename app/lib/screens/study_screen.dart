@@ -1366,7 +1366,9 @@ class _StudyScreenState extends State<StudyScreen>
                       child: _flipped
                           ? KeyedSubtree(
                               key: _backKey,
-                              child: _buildBack(card, isNew: item.isNew))
+                              child: _buildBack(card,
+                                  isNew: item.isNew,
+                                  isConfirm: qItem.isConfirm))
                           : _buildFront(card, spelling: spelling),
                     ),
 
@@ -1376,7 +1378,9 @@ class _StudyScreenState extends State<StudyScreen>
                         child: Offstage(
                           child: KeyedSubtree(
                               key: _backKey,
-                              child: _buildBack(card, isNew: item.isNew)),
+                              child: _buildBack(card,
+                                  isNew: item.isNew,
+                                  isConfirm: qItem.isConfirm)),
                         ),
                       ),
                   ],

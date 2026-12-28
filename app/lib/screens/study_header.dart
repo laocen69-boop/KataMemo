@@ -776,10 +776,10 @@ extension _StudyHeader on _StudyScreenState {
         _frozenRecallMs != null;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final againHintText = app.simpleRating
-        ? (isNew ? '没记住或只是眼熟，请必按「不认识」' : '忘了或没想起，请必按「再记」')
+        ? (isNew ? '只眼熟必按「不认识」' : '没想起必按「再记」')
         : (isNew
-            ? '没记住或只眼熟，请必按「不认识」；勉强推对才按「勉强」（本轮再巩固）'
-            : '忘了或没想起，请必按「再记」；想起了但慢才按「吃力」（本轮再巩固）');
+            ? '只眼熟必按「不认识」· 推对才按「勉强」'
+            : '没想起必按「再记」· 慢才按「吃力」');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1026,7 +1026,7 @@ extension _StudyHeader on _StudyScreenState {
                         hint: app.showIntervals
                             ? nextStudyLabel(_curSrs, Fsrs.ratingFuzzy,
                                 elapsedDays: _elapsedDays)
-                            : (isNew ? '靠推·本轮巩固' : '慢·本轮巩固'),
+                            : '本轮巩固',
                         onTap: () => _rate(Fsrs.ratingFuzzy),
                       ),
                       const SizedBox(width: 7),

@@ -2,9 +2,9 @@ library;
 
 const String kAppName = 'KataMemo';
 
-const String kAppVersion = '1.0.6';
+const String kAppVersion = '1.0.7';
 
-const String kBuildNumber = '29';
+const String kBuildNumber = '30';
 
 const bool kOpenTheme = false;
 

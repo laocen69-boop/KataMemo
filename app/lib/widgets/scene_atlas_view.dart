@@ -1088,10 +1088,9 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
     final cards = ids.isEmpty
         ? const <WordCard>[]
         : await app.db.wordsByIdsChunked(ids);
-    final planned = <String>{};
-    for (final c in cards) {
-      if (await app.db.isPlanned(c.id)) planned.add(c.id);
-    }
+    final planned = cards.isEmpty
+        ? const <String>{}
+        : await app.db.plannedIds([for (final c in cards) c.id]);
     if (!mounted) return;
     setState(() {
       _cardsById = {for (final c in cards) c.id: c};

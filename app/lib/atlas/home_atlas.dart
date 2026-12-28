@@ -100,11 +100,11 @@ typedef _HomeLeader = ({double px, double py, double ax, double ay, bool top, bo
 // ── 视角 1：客厅（10 词，5 上 + 5 下，零交叉）──
 const List<AtlasPin> _kLivingPins = [
   // 上排（错开 x 坐标，零压胶囊）
-  AtlasPin(id: 'hl_tirai', x: 0.16, y: 0.065, wordId: 'tirai', shortLabel: '窗帘；门帘；帷幕', kind: AtlasPinKind.label, displayName: 'Tirai', badgeLabel: '客厅', isMinor: true),
-  AtlasPin(id: 'hl_lampu', x: 0.48, y: 0.065, wordId: 'lampu', shortLabel: '灯；灯光', kind: AtlasPinKind.label, displayName: 'Lampu', badgeLabel: '客厅'),
+  AtlasPin(id: 'hl_tirai', x: 0.145, y: 0.065, wordId: 'tirai', shortLabel: '窗帘；门帘；帷幕', kind: AtlasPinKind.label, displayName: 'Tirai', badgeLabel: '客厅', isMinor: true),
+  AtlasPin(id: 'hl_lampu', x: 0.45, y: 0.065, wordId: 'lampu', shortLabel: '灯；灯光', kind: AtlasPinKind.label, displayName: 'Lampu', badgeLabel: '客厅'),
   AtlasPin(id: 'hl_tv', x: 0.81, y: 0.065, wordId: 'televisi', shortLabel: '电视', kind: AtlasPinKind.label, displayName: 'Televisi', badgeLabel: '客厅'),
-  AtlasPin(id: 'hl_jendela', x: 0.27, y: 0.155, wordId: 'jendela', shortLabel: '窗户；窗口', kind: AtlasPinKind.label, displayName: 'Jendela', badgeLabel: '客厅'),
-  AtlasPin(id: 'hl_jam', x: 0.60, y: 0.155, wordId: 'jam dinding', shortLabel: '挂钟；墙钟', kind: AtlasPinKind.label, displayName: 'Jam Dinding', badgeLabel: '客厅', isMinor: true),
+  AtlasPin(id: 'hl_jendela', x: 0.295, y: 0.155, wordId: 'jendela', shortLabel: '窗户；窗口', kind: AtlasPinKind.label, displayName: 'Jendela', badgeLabel: '客厅'),
+  AtlasPin(id: 'hl_jam', x: 0.635, y: 0.155, wordId: 'jam dinding', shortLabel: '挂钟；墙钟', kind: AtlasPinKind.label, displayName: 'Jam Dinding', badgeLabel: '客厅', isMinor: true),
   // 下排
   AtlasPin(id: 'hl_sofa', x: 0.19, y: 0.845, wordId: 'sofa', shortLabel: '沙发', kind: AtlasPinKind.label, displayName: 'Sofa', badgeLabel: '客厅'),
   AtlasPin(id: 'hl_meja', x: 0.50, y: 0.845, wordId: 'meja', shortLabel: '桌子', kind: AtlasPinKind.label, displayName: 'Meja', badgeLabel: '客厅'),
@@ -114,11 +114,11 @@ const List<AtlasPin> _kLivingPins = [
 ];
 
 const List<_HomeLeader> _kLivingAnchors = [
-  (px: 0.16, py: 0.065, ax: 0.215, ay: 0.365, top: true, minor: true), // tirai
-  (px: 0.48, py: 0.065, ax: 0.500, ay: 0.395, top: true, minor: false), // lampu
+  (px: 0.145, py: 0.065, ax: 0.215, ay: 0.365, top: true, minor: true), // tirai
+  (px: 0.45, py: 0.065, ax: 0.500, ay: 0.395, top: true, minor: false), // lampu
   (px: 0.81, py: 0.065, ax: 0.645, ay: 0.550, top: true, minor: false), // televisi
-  (px: 0.27, py: 0.155, ax: 0.268, ay: 0.440, top: true, minor: false), // jendela
-  (px: 0.60, py: 0.155, ax: 0.595, ay: 0.435, top: true, minor: true), // jam dinding
+  (px: 0.295, py: 0.155, ax: 0.268, ay: 0.440, top: true, minor: false), // jendela
+  (px: 0.635, py: 0.155, ax: 0.595, ay: 0.435, top: true, minor: true), // jam dinding
   (px: 0.19, py: 0.845, ax: 0.305, ay: 0.635, top: false, minor: false), // sofa
   (px: 0.50, py: 0.845, ax: 0.495, ay: 0.635, top: false, minor: false), // meja
   (px: 0.82, py: 0.845, ax: 0.742, ay: 0.600, top: false, minor: true), // rak

@@ -111,7 +111,7 @@ class AiAskCard extends StatelessWidget {
     super.key,
     required this.onTap,
     this.title = '还不太懂？问问 AI',
-    this.subtitle = '讲用法 · 近义词辨析 · 帮你记 · 造句批改',
+    this.subtitle = '讲用法 · 辨析 · 助记 · 批改',
   });
 
   @override

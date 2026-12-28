@@ -126,7 +126,7 @@ extension _StudyFaces on _StudyScreenState {
         onToggle: () => _setState(() => _showAllGk = !_showAllGk),
       );
 
-  Widget _buildBack(WordCard card, {required bool isNew}) {
+  Widget _buildBack(WordCard card, {required bool isNew, bool isConfirm = false}) {
 
     final userOrdered = card.userWord && (card.cardOrder ?? '').isNotEmpty;
     return Container(
@@ -294,7 +294,7 @@ extension _StudyFaces on _StudyScreenState {
               ),
             ],
 
-            if (_histDays.isNotEmpty) ...[
+            if (_histDays.isNotEmpty && !isConfirm) ...[
               const SizedBox(height: 11),
               ReviewHistory(
                 key: ValueKey('review-history-${card.id}'),
