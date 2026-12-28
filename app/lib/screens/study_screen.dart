@@ -173,11 +173,51 @@ class _PenPainter extends CustomPainter {
   bool shouldRepaint(covariant _PenPainter old) => old.color != color;
 }
 
+class _FuzzyConfirm {
+  final int round;
+  final int logId;
+  final FsrsState? prevBeforeFuzzy;
+  final double origElapsedDays;
+  final FsrsState fuzzyState;
+
+  const _FuzzyConfirm({
+    required this.round,
+    required this.logId,
+    required this.prevBeforeFuzzy,
+    required this.origElapsedDays,
+    required this.fuzzyState,
+  });
+
+  _FuzzyConfirm nextRound() => _FuzzyConfirm(
+        round: round + 1,
+        logId: logId,
+        prevBeforeFuzzy: prevBeforeFuzzy,
+        origElapsedDays: origElapsedDays,
+        fuzzyState: fuzzyState,
+      );
+}
+
+class _StudyItem {
+  final String id;
+  final bool isNew;
+  final _FuzzyConfirm? confirm;
+
+  const _StudyItem({
+    required this.id,
+    required this.isNew,
+    this.confirm,
+  });
+
+  bool get isConfirm => confirm != null;
+}
+
 class _Undo {
   final int index;
   final String cardId;
   final FsrsState? prevSrs;
   final int logId;
+  final bool memoryOnly;
+  final int? revisedFromRating;
 
   int? insertedAt;
 
@@ -186,6 +226,8 @@ class _Undo {
     required this.cardId,
     required this.prevSrs,
     required this.logId,
+    this.memoryOnly = false,
+    this.revisedFromRating,
   });
 }
 
@@ -226,14 +268,15 @@ class StudyScreen extends StatefulWidget {
 class _StudyScreenState extends State<StudyScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
 
-  List<({String id, bool isNew})> _queue = [];
+  List<_StudyItem> _queue = [];
   final Map<String, WordCard> _cards = {};
   static const int _window = 30;
+  static const int _maxFuzzyConfirmRounds = 2;
 
   WordCard? _cardAt(int i) =>
       (i >= 0 && i < _queue.length) ? _cards[_queue[i].id] : null;
 
-  Future<void> _hydrate(List<({String id, bool isNew})> q, int from,
+  Future<void> _hydrate(List<_StudyItem> q, int from,
       Map<String, WordCard> into) async {
     final start = from < 0 ? 0 : from;
     final end = math.min(start + _window, q.length);
@@ -423,7 +466,7 @@ class _StudyScreenState extends State<StudyScreen>
     _scroll.addListener(_onBackScroll);
     if (_previewMode) {
 
-      _queue = [(id: widget.previewCard!.id, isNew: true)];
+      _queue = [_StudyItem(id: widget.previewCard!.id, isNew: true)];
       _cards[widget.previewCard!.id] = widget.previewCard!;
       _index = 0;
       _loading = false;
@@ -510,9 +553,9 @@ class _StudyScreenState extends State<StudyScreen>
         disperseSimilarCardIds(s.due, minGap: 4, baseWords: baseWords);
     final freshOrdered =
         disperseSimilarCardIds(s.fresh, minGap: 4, baseWords: baseWords);
-    final queue = <({String id, bool isNew})>[
-      for (final id in dueOrdered) (id: id, isNew: newIds.contains(id)),
-      for (final id in freshOrdered) (id: id, isNew: true),
+    final queue = <_StudyItem>[
+      for (final id in dueOrdered) _StudyItem(id: id, isNew: newIds.contains(id)),
+      for (final id in freshOrdered) _StudyItem(id: id, isNew: true),
     ];
 
     if (!mounted) return;
@@ -609,10 +652,21 @@ class _StudyScreenState extends State<StudyScreen>
   Future<void> _rate(int rating) async {
     if (_previewMode) return;
     if (_busy || _index >= _queue.length) return;
+    final item = _queue[_index];
+    if (item.isConfirm) {
+      if (rating == Fsrs.ratingForget) {
+        return _confirmReviseForget();
+      }
+      if (rating == Fsrs.ratingFuzzy &&
+          item.confirm!.round < _maxFuzzyConfirmRounds) {
+        return _confirmAgain();
+      }
+      return _confirmKeep();
+    }
     final idx = _index;
     final card = _cardAt(idx);
     if (idx + 1 >= _queue.length || card == null) return _rateSlow(rating);
-    final wasNew = _queue[idx].isNew;
+    final wasNew = item.isNew;
     final app = context.read<AppState>();
     unawaited(HapticFeedback.selectionClick());
     _tapGuardUntil = DateTime.now().add(const Duration(milliseconds: 350));
@@ -632,6 +686,134 @@ class _StudyScreenState extends State<StudyScreen>
       }
     });
     unawaited(_loadCurrent(resetFlip: false));
+  }
+
+  Future<void> _confirmKeep() async {
+    if (_previewMode || _busy || _index >= _queue.length) return;
+    final idx = _index;
+    final item = _queue[idx];
+    if (!item.isConfirm) return;
+    unawaited(HapticFeedback.selectionClick());
+    _undo.add(_Undo(
+      index: idx,
+      cardId: item.id,
+      prevSrs: null,
+      logId: -1,
+      memoryOnly: true,
+    ));
+    setState(() {
+      _index = idx + 1;
+      _flipped = false;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
+    if (_index < _queue.length) {
+      unawaited(_loadCurrent(resetFlip: false));
+      return;
+    }
+    await _autoContinue();
+  }
+
+  Future<void> _confirmAgain() async {
+    if (_previewMode || _busy || _index >= _queue.length) return;
+    final idx = _index;
+    final item = _queue[idx];
+    final c = item.confirm;
+    if (c == null) return;
+    unawaited(HapticFeedback.selectionClick());
+    final undo = _Undo(
+      index: idx,
+      cardId: item.id,
+      prevSrs: null,
+      logId: -1,
+      memoryOnly: true,
+    );
+    setState(() {
+      _index = idx + 1;
+      _flipped = false;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      if (c.round < _maxFuzzyConfirmRounds) {
+        undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
+        _queue.insert(
+          undo.insertedAt!,
+          _StudyItem(id: item.id, isNew: item.isNew, confirm: c.nextRound()),
+        );
+      }
+    });
+    _undo.add(undo);
+    if (_index < _queue.length) {
+      unawaited(_loadCurrent(resetFlip: false));
+      return;
+    }
+    await _autoContinue();
+  }
+
+  Future<void> _confirmReviseForget() async {
+    if (_previewMode || _busy || _index >= _queue.length) return;
+    _busy = true;
+    var advanced = false;
+    try {
+      try {
+        await _writeChain;
+      } catch (_) {}
+      if (!mounted || _index >= _queue.length) return;
+      final idx = _index;
+      final item = _queue[idx];
+      final c = item.confirm;
+      if (c == null) return;
+      final app = context.read<AppState>();
+      Fsrs.requestedRetention = app.retention;
+      final againState = Fsrs.apply(
+        c.prevBeforeFuzzy,
+        Fsrs.ratingForget,
+        elapsedDays: c.origElapsedDays,
+      );
+      await app.db.reviseRating(
+        item.id,
+        c.logId,
+        Fsrs.ratingForget,
+        againState,
+      );
+      final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
+      if (!mounted) return;
+      final undo = _Undo(
+        index: idx,
+        cardId: item.id,
+        prevSrs: c.fuzzyState,
+        logId: c.logId,
+        revisedFromRating: Fsrs.ratingFuzzy,
+      );
+      setState(() {
+        _plan = plan;
+        _index = idx + 1;
+        _flipped = false;
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+        if (StudyScreen.needsRequeue(againState)) {
+          undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
+          _queue.insert(
+            undo.insertedAt!,
+            _StudyItem(id: item.id, isNew: item.isNew),
+          );
+        }
+      });
+      _undo.add(undo);
+      app.bumpPlan(latest: plan);
+      advanced = true;
+    } catch (e) {
+      debugPrint('改判评分写库失败: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('改判失败，请稍后重试')),
+        );
+      }
+    } finally {
+      _busy = false;
+    }
+    if (!advanced || !mounted) return;
+    if (_index < _queue.length) {
+      await _loadCurrent();
+      return;
+    }
+    await _autoContinue();
   }
 
   Future<FsrsState> _applyLoadBalance(
@@ -670,11 +852,15 @@ class _StudyScreenState extends State<StudyScreen>
     final prev = await app.db.getSrs(card.id);
     final elapsed = _elapsed(prev);
     var next = Fsrs.apply(prev, rating, elapsedDays: elapsed);
+    if (rating == Fsrs.ratingFuzzy) {
+      next = applyFuzzyDamping(prev, next, elapsedDays: elapsed);
+    }
     next = await _applyLoadBalance(app, next, elapsedDays: elapsed.round());
     final logId = await app.db.commitRating(card.id, rating, next);
     final undo =
         _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
     final willRequeue = StudyScreen.needsRequeue(next);
+    final addConfirm = !willRequeue && rating == Fsrs.ratingFuzzy;
     final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
     if (!mounted) return;
     setState(() {
@@ -682,7 +868,24 @@ class _StudyScreenState extends State<StudyScreen>
       if (willRequeue) {
         undo.insertedAt = math.min(
             math.max(_index + 1, idx + 1 + _relearnGap), _queue.length);
-        _queue.insert(undo.insertedAt!, (id: card.id, isNew: wasNew));
+        _queue.insert(undo.insertedAt!, _StudyItem(id: card.id, isNew: wasNew));
+      } else if (addConfirm) {
+        undo.insertedAt = math.min(
+            math.max(_index + 1, idx + 1 + _relearnGap), _queue.length);
+        _queue.insert(
+          undo.insertedAt!,
+          _StudyItem(
+            id: card.id,
+            isNew: wasNew,
+            confirm: _FuzzyConfirm(
+              round: 1,
+              logId: logId,
+              prevBeforeFuzzy: prev,
+              origElapsedDays: elapsed,
+              fuzzyState: next,
+            ),
+          ),
+        );
       }
     });
     _undo.add(undo);
@@ -716,6 +919,9 @@ class _StudyScreenState extends State<StudyScreen>
 
       final elapsed = _elapsed(prev);
       var next = Fsrs.apply(prev, rating, elapsedDays: elapsed);
+      if (rating == Fsrs.ratingFuzzy) {
+        next = applyFuzzyDamping(prev, next, elapsedDays: elapsed);
+      }
       next = await _applyLoadBalance(app, next, elapsedDays: elapsed.round());
       if (!mounted) return;
 
@@ -724,6 +930,7 @@ class _StudyScreenState extends State<StudyScreen>
           _Undo(index: idx, cardId: card.id, prevSrs: prev, logId: logId);
 
       final willRequeue = StudyScreen.needsRequeue(next);
+      final addConfirm = !willRequeue && rating == Fsrs.ratingFuzzy;
 
       final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
       perfLog('rate.db', sw);
@@ -737,7 +944,23 @@ class _StudyScreenState extends State<StudyScreen>
         if (_scroll.hasClients) _scroll.jumpTo(0);
         if (willRequeue) {
           undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
-          _queue.insert(undo.insertedAt!, (id: card.id, isNew: wasNew));
+          _queue.insert(undo.insertedAt!, _StudyItem(id: card.id, isNew: wasNew));
+        } else if (addConfirm) {
+          undo.insertedAt = math.min(_index + _relearnGap, _queue.length);
+          _queue.insert(
+            undo.insertedAt!,
+            _StudyItem(
+              id: card.id,
+              isNew: wasNew,
+              confirm: _FuzzyConfirm(
+                round: 1,
+                logId: logId,
+                prevBeforeFuzzy: prev,
+                origElapsedDays: elapsed,
+                fuzzyState: next,
+              ),
+            ),
+          );
         }
       });
       _undo.add(undo);
@@ -775,26 +998,52 @@ class _StudyScreenState extends State<StudyScreen>
       if (_undo.isEmpty || !mounted) return;
       final app = context.read<AppState>();
       final u = _undo.last;
-      await app.db.undoRating(u.cardId, u.logId, u.prevSrs);
-      _undo.removeLast();
+      if (u.memoryOnly) {
+        _undo.removeLast();
+        var removed = 0;
+        final at = u.insertedAt;
+        if (at != null && at < _queue.length && _queue[at].id == u.cardId) {
+          removed = 1;
+        }
+        if (!mounted) return;
+        setState(() {
+          if (removed == 1) _queue.removeAt(at!);
+          _index = u.index;
+          _flipped = false;
+          if (_scroll.hasClients) _scroll.jumpTo(0);
+        });
+        undone = true;
+      } else {
+        if (u.revisedFromRating != null && u.prevSrs != null) {
+          await app.db.reviseRating(
+            u.cardId,
+            u.logId,
+            u.revisedFromRating!,
+            u.prevSrs!,
+          );
+        } else {
+          await app.db.undoRating(u.cardId, u.logId, u.prevSrs);
+        }
+        _undo.removeLast();
 
-      var removed = 0;
-      final at = u.insertedAt;
-      if (at != null && at < _queue.length && _queue[at].id == u.cardId) {
-        removed = 1;
+        var removed = 0;
+        final at = u.insertedAt;
+        if (at != null && at < _queue.length && _queue[at].id == u.cardId) {
+          removed = 1;
+        }
+
+        final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
+        if (!mounted) return;
+        setState(() {
+          if (removed == 1) _queue.removeAt(at!);
+          _index = u.index;
+          _flipped = false;
+          if (_scroll.hasClients) _scroll.jumpTo(0);
+          _plan = plan;
+        });
+        app.bumpPlan(latest: plan);
+        undone = true;
       }
-
-      final plan = await app.db.todayPlan(dailyQuota: app.dailyQuota);
-      if (!mounted) return;
-      setState(() {
-        if (removed == 1) _queue.removeAt(at!);
-        _index = u.index;
-        _flipped = false;
-        if (_scroll.hasClients) _scroll.jumpTo(0);
-        _plan = plan;
-      });
-      app.bumpPlan(latest: plan);
-      undone = true;
     } catch (e) {
       debugPrint('撤销写库失败: $e');
       if (mounted) {
@@ -855,7 +1104,26 @@ class _StudyScreenState extends State<StudyScreen>
       return false;
     }
     if (_flipped) {
-      if (app.simpleRating) {
+      if (_queue[_index].isConfirm) {
+        final c = _queue[_index].confirm!;
+        if (key == LogicalKeyboardKey.digit1 ||
+            key == LogicalKeyboardKey.numpad1) {
+          unawaited(_confirmReviseForget());
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit2 ||
+            key == LogicalKeyboardKey.numpad2) {
+          unawaited(c.round < _maxFuzzyConfirmRounds
+              ? _confirmAgain()
+              : _confirmKeep());
+          return true;
+        }
+        if (key == LogicalKeyboardKey.digit3 ||
+            key == LogicalKeyboardKey.numpad3) {
+          unawaited(_confirmKeep());
+          return true;
+        }
+      } else if (app.simpleRating) {
         if (key == LogicalKeyboardKey.digit1 ||
             key == LogicalKeyboardKey.numpad1) {
           unawaited(_rate(Fsrs.ratingForget));
@@ -1010,8 +1278,10 @@ class _StudyScreenState extends State<StudyScreen>
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final card = cardOrNull;
-    final item = (card: card, isNew: _queue[_index].isNew);
-    final spelling = _spellingOf(app, card);
+    final qItem = _queue[_index];
+    final item = (card: card, isNew: qItem.isNew);
+    final confirmInfo = qItem.confirm;
+    final spelling = !qItem.isConfirm && _spellingOf(app, card);
 
     final token = '$_groupNo:$_index:${card.id}';
     if (token != _backToken) {
@@ -1130,7 +1400,9 @@ class _StudyScreenState extends State<StudyScreen>
               CoachAnchor(
                 id: 'study.ratings',
                 child: _controls(app, card,
-                    isNew: item.isNew, spelling: spelling),
+                    isNew: item.isNew,
+                    spelling: spelling,
+                    confirm: confirmInfo),
               ),
           ],
         ),

@@ -67,7 +67,7 @@ Zh2IdTimingVerdict zh2idObjectiveSpellVerdict({
       rating: Fsrs.ratingFuzzy,
       elapsedMs: safeMs,
       slowDowngraded: false,
-      feedback: '$tStr · 用提示答对，记为「吃力」',
+      feedback: '$tStr · 用提示答对，记为「吃力」（本轮再巩固）',
     );
   }
   if (retriedNearMiss) {
@@ -75,7 +75,7 @@ Zh2IdTimingVerdict zh2idObjectiveSpellVerdict({
       rating: Fsrs.ratingFuzzy,
       elapsedMs: safeMs,
       slowDowngraded: false,
-      feedback: '$tStr · 修正后答对，记为「吃力」',
+      feedback: '$tStr · 修正后答对，记为「吃力」（本轮再巩固）',
     );
   }
   final th = zh2idFluencyThresholds(targetWord);
@@ -84,7 +84,7 @@ Zh2IdTimingVerdict zh2idObjectiveSpellVerdict({
       rating: Fsrs.ratingFuzzy,
       elapsedMs: safeMs,
       slowDowngraded: true,
-      feedback: '$tStr · 提取偏慢，已按「吃力」安排更早巩固',
+      feedback: '$tStr · 提取偏慢，已按「吃力」安排本轮巩固与保守排期',
     );
   }
   if (safeMs <= th.fastMs) {
@@ -113,5 +113,5 @@ String zh2idFlipAdvice(int elapsedMs, {required bool isNew}) {
   if (safeMs <= 5500) {
     return '本次回忆 $tStr · 节奏正常${isNew ? '（认识）' : '（记得）'}';
   }
-  return '本次回忆 $tStr · 若自己想起了可点「${isNew ? '勉强' : '吃力'}」，忘了或只眼熟必按「${isNew ? '不认识' : '再记'}」';
+  return '本次回忆 $tStr · 若自己想起了可点「${isNew ? '勉强' : '吃力'}」（本轮再巩固），忘了或只眼熟必按「${isNew ? '不认识' : '再记'}」';
 }

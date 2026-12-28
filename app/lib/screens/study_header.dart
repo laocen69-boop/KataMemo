@@ -761,19 +761,25 @@ extension _StudyHeader on _StudyScreenState {
   /// 出不了题的卡（没例句）保持原样，否则会出现一个点了没反应的按钮。
   /// 四个等宽圆角方块按钮，默认显示简洁语义提示小字（设置可切回显示下次复习天数）。
   Widget _controls(AppState app, WordCard card,
-      {required bool isNew, required bool spelling}) {
-    // 「轻松/已掌握」的禁用条件：卡正在学习/重学阶段时不可点。
+      {required bool isNew, required bool spelling, _FuzzyConfirm? confirm}) {
+    // 「熟知」的禁用条件：卡正在学习/重学阶段时不可点。
     final easyDisabled = _curSrs != null &&
         (_curSrs!.state == FsrsState.learning ||
             _curSrs!.state == FsrsState.relearning);
-    final showZh2IdAdvice =
-        _flipped && app.studyMode == 'zh2id' && !spelling && _frozenRecallMs != null;
+    final isConfirm = confirm != null;
+    final canReconfirm =
+        isConfirm && confirm.round < _StudyScreenState._maxFuzzyConfirmRounds;
+    final showZh2IdAdvice = !isConfirm &&
+        _flipped &&
+        app.studyMode == 'zh2id' &&
+        !spelling &&
+        _frozenRecallMs != null;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final againHintText = app.simpleRating
         ? (isNew ? '没记住或只是眼熟，请必按「不认识」' : '忘了或没想起，请必按「再记」')
         : (isNew
-            ? '没记住或只眼熟，请必按「不认识」；勉强推对才按「勉强」'
-            : '忘了或没想起，请必按「再记」；想起了但慢才按「吃力」');
+            ? '没记住或只眼熟，请必按「不认识」；勉强推对才按「勉强」（本轮再巩固）'
+            : '忘了或没想起，请必按「再记」；想起了但慢才按「吃力」（本轮再巩固）');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -785,7 +791,36 @@ extension _StudyHeader on _StudyScreenState {
             onTap: (!_flipped && !_busy) ? _flip : null,
             child: SizedBox(height: _flipped ? 6 : 34, width: double.infinity),
           ),
-        if (showZh2IdAdvice)
+        if (isConfirm)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+            child: Container(
+              key: const Key('study.confirmHint'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: kRatingFuzzy.withValues(alpha: dark ? 0.16 : 0.10),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: kRatingFuzzy.withValues(alpha: 0.30),
+                  width: 0.7,
+                ),
+              ),
+              child: Text(
+                _flipped
+                    ? '当堂巩固（第 ${confirm.round} 次）· 点「记住了」不影响排期'
+                    : '当堂巩固 · 刚才标为「${isNew ? '勉强' : '吃力'}」，再试着想起一次',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: HSLColor.fromColor(kRatingFuzzy)
+                      .withLightness(dark ? 0.80 : 0.34)
+                      .toColor(),
+                ),
+              ),
+            ),
+          )
+        else if (showZh2IdAdvice)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
             child: Container(
@@ -872,7 +907,47 @@ extension _StudyHeader on _StudyScreenState {
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: _flipped
-              ? (app.simpleRating
+              ? (isConfirm
+                  ? Padding(
+                      key: const Key('study.confirmRateRow'),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                      child: Row(
+                        children: [
+                          _RateButton(
+                            label: '记住了',
+                            color: kRatingKnow,
+                            icon: Icons.check,
+                            flex: canReconfirm ? 40 : 55,
+                            enabled: !_busy,
+                            hint: '保留排期',
+                            onTap: _confirmKeep,
+                          ),
+                          if (canReconfirm) ...[
+                            const SizedBox(width: 7),
+                            _RateButton(
+                              label: '再过一遍',
+                              color: kRatingFuzzy,
+                              icon: Icons.schedule_rounded,
+                              flex: 26,
+                              enabled: !_busy,
+                              hint: '稍后再看',
+                              onTap: _confirmAgain,
+                            ),
+                          ],
+                          const SizedBox(width: 7),
+                          _RateButton(
+                            label: isNew ? '改判不认识' : '改判再记',
+                            color: kRatingForget,
+                            icon: Icons.refresh_rounded,
+                            flex: canReconfirm ? 34 : 45,
+                            enabled: !_busy,
+                            hint: '重新安排',
+                            onTap: _confirmReviseForget,
+                          ),
+                        ],
+                      ),
+                    )
+                  : (app.simpleRating
                   ? Padding(
                       key: const Key('study.simpleRateRow'),
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -885,7 +960,7 @@ extension _StudyHeader on _StudyScreenState {
                             flex: 50,
                             enabled: !_busy,
                             hint: app.showIntervals
-                                ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
+                                ? nextStudyLabel(_curSrs, Fsrs.ratingKnow,
                                     elapsedDays: _elapsedDays)
                                 : (isNew ? '正常排期' : '正常想起'),
                             onTap: () => _rate(Fsrs.ratingKnow),
@@ -898,7 +973,7 @@ extension _StudyHeader on _StudyScreenState {
                             flex: 50,
                             enabled: !_busy,
                             hint: app.showIntervals
-                                ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
+                                ? nextStudyLabel(_curSrs, Fsrs.ratingForget,
                                     elapsedDays: _elapsedDays)
                                 : (isNew ? '没记住·重学' : '没想起·重学'),
                             onTap: () => _rate(Fsrs.ratingForget),
@@ -906,7 +981,7 @@ extension _StudyHeader on _StudyScreenState {
                         ],
                       ),
                     )
-                  // 统一使用等宽等重圆角方块（25 : 25 : 25 : 25），默认显示简洁提示小字
+                  // 统一使用等宽等重圆角方块（25 : 25 : 25 : 25），吃力/勉强本轮会当堂巩固
                   : Padding(
                   key: const Key('study.rateRow'),
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -923,7 +998,7 @@ extension _StudyHeader on _StudyScreenState {
                         hint: easyDisabled
                             ? '—'
                             : (app.showIntervals
-                                ? Fsrs.nextLabel(_curSrs, Fsrs.ratingEasy,
+                                ? nextStudyLabel(_curSrs, Fsrs.ratingEasy,
                                     elapsedDays: _elapsedDays)
                                 : (isNew ? '完全熟识' : '秒想起')),
                         onTap: () => _rate(Fsrs.ratingEasy),
@@ -936,7 +1011,7 @@ extension _StudyHeader on _StudyScreenState {
                         flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
-                            ? Fsrs.nextLabel(_curSrs, Fsrs.ratingKnow,
+                            ? nextStudyLabel(_curSrs, Fsrs.ratingKnow,
                                 elapsedDays: _elapsedDays)
                             : (isNew ? '正常排期' : '正常想起'),
                         onTap: () => _rate(Fsrs.ratingKnow),
@@ -949,9 +1024,9 @@ extension _StudyHeader on _StudyScreenState {
                         flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
-                            ? Fsrs.nextLabel(_curSrs, Fsrs.ratingFuzzy,
+                            ? nextStudyLabel(_curSrs, Fsrs.ratingFuzzy,
                                 elapsedDays: _elapsedDays)
-                            : (isNew ? '靠推·偏慢' : '想起了但慢'),
+                            : (isNew ? '靠推·本轮巩固' : '慢·本轮巩固'),
                         onTap: () => _rate(Fsrs.ratingFuzzy),
                       ),
                       const SizedBox(width: 7),
@@ -962,14 +1037,14 @@ extension _StudyHeader on _StudyScreenState {
                         flex: 25,
                         enabled: !_busy,
                         hint: app.showIntervals
-                            ? Fsrs.nextLabel(_curSrs, Fsrs.ratingForget,
+                            ? nextStudyLabel(_curSrs, Fsrs.ratingForget,
                                 elapsedDays: _elapsedDays)
                             : (isNew ? '没记住·重学' : '没想起·重学'),
                         onTap: () => _rate(Fsrs.ratingForget),
                       ),
                     ],
                   ),
-                ))
+                )))
               : const SizedBox(width: double.infinity, height: 0),
         ),
       ],

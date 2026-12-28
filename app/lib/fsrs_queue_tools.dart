@@ -79,6 +79,89 @@ int chooseBalancedDays(
   return bestDay;
 }
 
+/// 「模糊」档外层温和阻尼系数（只缩放正向跳幅，不动 FSRS-6 内部的 `S` / `D`）：
+/// - 成熟复习卡在纯 FSRS-6 的 `Hard(2)` 下仍常放大 2× 以上（如 `S=30d → 63d`），
+///   对「只是勉强想起、怕遗忘」的学习者过于激进；
+/// - 外层只把 `rawDays - anchor` 的正向增量保留 35%，既保留 FSRS-6 内部状态纯净
+///   （后续实际复习时按真实的 `R(elapsed, S)` 更新），又避免把模糊词甩到数月之后。
+const double kFuzzyGrowthFactor = 0.35;
+
+/// 对「模糊」档的排期天数做外层温和阻尼（不修改 `stability` / `difficulty` / `reps`）。
+///
+/// 规则：
+/// - 仅对 `prev != null && prev.state == FsrsState.review && next.state == FsrsState.review`
+///   且 `elapsedDays >= 1.0` 的复习卡生效（新卡 `模糊` 原样保留 1 天）；
+/// - 基准 `anchor = max(prev.stability, elapsedDays)`，防止提前复习时误砍间隔；
+/// - 下界 `elapsedDays.floor() + 1`（通过即不倒退），上界 `rawDays`（不突破 FSRS `Hard`）。
+FsrsState applyFuzzyDamping(
+  FsrsState? prev,
+  FsrsState next, {
+  required double elapsedDays,
+  double growthFactor = kFuzzyGrowthFactor,
+}) {
+  if (prev == null ||
+      prev.state != FsrsState.review ||
+      next.state != FsrsState.review ||
+      elapsedDays < 1.0) {
+    return next;
+  }
+  final base = next.lastReview ?? DateTime.now();
+  final rawDays =
+      (next.due.difference(base).inMilliseconds / Duration.millisecondsPerDay)
+          .round();
+  if (rawDays <= 2) return next;
+
+  final safeS = prev.stability.isFinite && prev.stability > 0
+      ? prev.stability
+      : elapsedDays;
+  final anchor = math.max(safeS, elapsedDays);
+  final minDays = elapsedDays.floor() + 1;
+  final growth = rawDays - anchor;
+  final int targetDays;
+  if (growth <= 0) {
+    targetDays = rawDays;
+  } else {
+    targetDays = (anchor + growth * growthFactor.clamp(0.0, 1.0))
+        .round()
+        .clamp(minDays, rawDays);
+  }
+  if (targetDays == rawDays) return next;
+  return FsrsState(
+    stability: next.stability,
+    difficulty: next.difficulty,
+    due: base.add(Duration(days: targetDays)),
+    reps: next.reps,
+    lapses: next.lapses,
+    state: next.state,
+    lastReview: next.lastReview,
+    step: next.step,
+  );
+}
+
+/// 面向学习页按钮的间隔预览（与实际落库排期一致：`模糊` 档同步应用外层阻尼）。
+String nextStudyLabel(
+  FsrsState? prev,
+  int rating, {
+  double elapsedDays = 0,
+  DateTime? now,
+}) {
+  final t = now ?? DateTime.now();
+  var s = Fsrs.apply(prev, rating, elapsedDays: elapsedDays, now: t);
+  if (rating == Fsrs.ratingFuzzy) {
+    s = applyFuzzyDamping(prev, s, elapsedDays: elapsedDays);
+  }
+  if (s.state == FsrsState.learning || s.state == FsrsState.relearning) {
+    return '重学';
+  }
+  final days =
+      (s.due.difference(t).inMilliseconds / Duration.millisecondsPerDay)
+          .round();
+  if (days <= 0) return '今天';
+  if (days == 1) return '1天后';
+  if (days < 30) return '$days天后';
+  return '${(days / 30).ceil()}个月后';
+}
+
 /// 规划断签逾期复习卡的顺延排期（Postpone）。
 ///
 /// 只应传入 `state == review` 且已逾期的复习卡：当提供 [nowMs] 与 [lastReviewByCard] 时，

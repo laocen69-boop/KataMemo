@@ -93,6 +93,34 @@ extension AppDbStudy on AppDb {
     });
   }
 
+  Future<void> reviseRating(
+    String cardId,
+    int logId,
+    int newRating,
+    FsrsState newState,
+  ) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      await txn.update(
+        'study_log',
+        {'rating': newRating},
+        where: 'id = ?',
+        whereArgs: [logId],
+      );
+      final prev = await txn.query('srs',
+          columns: ['first_seen'],
+          where: 'card_id = ?',
+          whereArgs: [cardId],
+          limit: 1);
+      final firstSeen =
+          (prev.isEmpty ? null : prev.first['first_seen'] as int?) ??
+              DateTime.now().millisecondsSinceEpoch;
+      await txn.insert(
+          'srs', {...newState.toMap(cardId), 'first_seen': firstSeen},
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
   Future<int> todayNewCount() async {
     final d = await db;
     final start = AppDb.dayStartMs();
