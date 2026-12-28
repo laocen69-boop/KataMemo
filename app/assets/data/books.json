@@ -61,7 +61,7 @@
       "id": "t5",
       "name": "常用",
       "parent": null,
-      "count": 4025,
+      "count": 4026,
       "filter": {
         "tier": [
           "t5"
@@ -75,7 +75,7 @@
       "id": "t6",
       "name": "较少用",
       "parent": null,
-      "count": 5970,
+      "count": 5971,
       "filter": {
         "tier": [
           "t6"
@@ -103,7 +103,7 @@
       "id": "nofreq",
       "name": "词频未知",
       "parent": null,
-      "count": 31409,
+      "count": 31444,
       "filter": {
         "noFreq": true
       },
@@ -167,7 +167,7 @@
       "id": "prop",
       "name": "专有名词",
       "parent": null,
-      "count": 449,
+      "count": 470,
       "filter": {
         "properAny": true
       },
@@ -264,7 +264,7 @@
       "id": "all",
       "name": "全部词汇",
       "parent": null,
-      "count": 97460,
+      "count": 97497,
       "filter": {},
       "desc": "完整词库 96,891 词",
       "group": "其他"
@@ -273,7 +273,7 @@
       "id": "cls_n",
       "name": "名词",
       "parent": "cls",
-      "count": 18966,
+      "count": 19001,
       "filter": {
         "wordClass": [
           "n"
@@ -618,7 +618,7 @@
       "id": "cls_v",
       "name": "动词",
       "parent": "cls",
-      "count": 13125,
+      "count": 13127,
       "filter": {
         "wordClass": [
           "v"
@@ -1026,7 +1026,7 @@
       "id": "reg_缩写简称",
       "name": "缩写简称",
       "parent": "reg",
-      "count": 482,
+      "count": 493,
       "filter": {
         "domainsAny": [
           "akronim",
@@ -1569,7 +1569,7 @@
       "id": "top_交通出行",
       "name": "交通出行",
       "parent": "top",
-      "count": 941,
+      "count": 942,
       "filter": {
         "topicsAny": [
           "交通出行"
@@ -1845,7 +1845,7 @@
       "id": "top_数学计量",
       "name": "数学计量",
       "parent": "top",
-      "count": 771,
+      "count": 772,
       "filter": {
         "topicsAny": [
           "数学计量"
@@ -1944,7 +1944,7 @@
       "id": "top_工作职场",
       "name": "工作职场",
       "parent": "top",
-      "count": 1173,
+      "count": 1174,
       "filter": {
         "topicsAny": [
           "工作职场"
@@ -1957,7 +1957,7 @@
       "id": "top_学习教育",
       "name": "学习教育",
       "parent": "top",
-      "count": 1648,
+      "count": 1649,
       "filter": {
         "topicsAny": [
           "学习教育"
@@ -2121,7 +2121,7 @@
       "id": "top_科技工程",
       "name": "科技工程",
       "parent": "top",
-      "count": 1268,
+      "count": 1269,
       "filter": {
         "topicsAny": [
           "科技工程"
@@ -2257,7 +2257,7 @@
       "id": "top_自然万物",
       "name": "自然万物",
       "parent": "top",
-      "count": 1116,
+      "count": 1115,
       "filter": {
         "topicsAny": [
           "自然万物"
@@ -2911,7 +2911,7 @@
       "id": "pk_place",
       "name": "地名",
       "parent": "prop",
-      "count": 267,
+      "count": 284,
       "filter": {
         "properKind": [
           "place"
@@ -2924,7 +2924,7 @@
       "name": "全部地名",
       "parent": "pk_place",
       "group": "总览",
-      "count": 267,
+      "count": 284,
       "filter": {
         "properKind": [
           "place"
@@ -2950,7 +2950,7 @@
       "name": "爪哇与巴厘",
       "parent": "pk_place",
       "group": "印度尼西亚",
-      "count": 81,
+      "count": 83,
       "filter": {
         "topicsAny": [
           "印尼·爪哇与巴厘"
@@ -2963,7 +2963,7 @@
       "name": "苏门答腊",
       "parent": "pk_place",
       "group": "印度尼西亚",
-      "count": 35,
+      "count": 37,
       "filter": {
         "topicsAny": [
           "印尼·苏门答腊"
@@ -3002,7 +3002,7 @@
       "name": "努沙登加拉",
       "parent": "pk_place",
       "group": "印度尼西亚",
-      "count": 18,
+      "count": 20,
       "filter": {
         "topicsAny": [
           "印尼·努沙登加拉"
@@ -3015,7 +3015,7 @@
       "name": "马鲁古与巴布亚",
       "parent": "pk_place",
       "group": "印度尼西亚",
-      "count": 32,
+      "count": 34,
       "filter": {
         "topicsAny": [
           "印尼·马鲁古与巴布亚"
@@ -3067,7 +3067,7 @@
       "name": "国外城市与水域",
       "parent": "pk_place",
       "group": "中国与世界",
-      "count": 7,
+      "count": 10,
       "filter": {
         "topicsAny": [
           "国外·城市与水域"
@@ -3115,7 +3115,7 @@
       "id": "pk_other",
       "name": "其他专名",
       "parent": "prop",
-      "count": 10,
+      "count": 14,
       "filter": {
         "properKind": [
           "other"
