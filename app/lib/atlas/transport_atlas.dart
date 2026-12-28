@@ -5,21 +5,23 @@ import 'package:flutter/material.dart';
 import '../theme/k_colors.dart';
 import 'scene_atlas.dart';
 
-/// 海陆空交通场景图解（绑定 `topc_交通工具`，全套 4 张严格 2×4 = 32 词）。
+/// 海陆空交通场景图解（绑定 `topc_交通工具`，全套 6 张严格 2×4 网格 = 48 词）。
 ///
-/// 2 大类 × 2 张竖向滚动陈列图（全部严格 2×4 = 8 图标 / 页，纯印尼语图面，亮暗双模式自适应）：
-/// - Tab 1「陆路」（16 词）：
-///   - 常见车辆（`Darat Umum`）：`sepeda`/`motor`/`mobil`/`bus`/`kereta api` + 印尼特色 `becak`/`bajaj`/`delman`（8 词）；
+/// 2 大类 × 3 张竖向滚动陈列图（全部严格 2×4 = 8 图标 / 页，纯印尼语图面，亮暗双模式自适应）：
+/// - Tab 1「陆路」（24 词）：
+///   - 常见陆路（`Darat Umum`）：`sepeda`/`motor`/`mobil`/`bus`/`kereta api` + 印尼特色 `becak`/`bajaj`/`delman`（8 词）；
 ///   - 工程与特种（`Kerja & Kota`）：`truk`/`ambulans`/`mobil pemadam kebakaran`/`taksi`/`traktor`/`buldoser`/`forklift`/`kereta gantung`（8 词）；
-/// - Tab 2「海空」（16 词）：
+///   - 通勤与特色（`Kota & ID`）：`mikrolet`/`ojek online`/`bentor`/`mobil bak`/`ekskavator`/`truk kontainer`/`truk sampah`/`truk molen`（8 词）；
+/// - Tab 2「海空与轨道」（24 词）：
 ///   - 常见船机（`Laut & Udara`）：`perahu`/`sampan`/`kapal`/`kapal feri`/`kapal selam`/`pesawat`/`helikopter`/`balon udara`（8 词）；
-///   - 特色船艇（`Kapal Khas`）：`pinisi`/`kapal kargo`/`tanker`/`kapal perang`/`yacht`/`rakit`/`kano`/`pesawat amfibi`（8 词）。
+///   - 特色船艇（`Kapal Khas`）：`pinisi`/`kapal kargo`/`tanker`/`kapal perang`/`yacht`/`rakit`/`kano`/`pesawat amfibi`（8 词）；
+///   - 轨道与舟艇（`Rel & Laut`）：`commuter line`/`lokomotif`/`trem`/`monorel`/`kapal nelayan`/`speedboat`/`perahu karet`/`kapal induk`（8 词）。
 final SceneAtlas kTransportAtlas = SceneAtlas(
   id: 'id_transport',
   bookId: 'topc_交通工具',
   title: '海陆空交通',
-  subtitle: '陆路（16 词）· 海空（16 词），全套统一 2×4',
-  sourceNote: '无文字教学插画（融入印尼特色 becak、bajaj、delman、sampan、pinisi，按 KBBI 规范词形标注）',
+  subtitle: '陆路（24 词）· 海空与轨道（24 词），全套统一 2×4',
+  sourceNote: '无文字教学插画（融入印尼特色 becak、bajaj、delman、bentor、mikrolet、sampan、pinisi，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
       id: 'land_all',
@@ -55,11 +57,25 @@ final SceneAtlas kTransportAtlas = SceneAtlas(
           ),
           pins: _kWorkPins,
         ),
+        AtlasViewSpec(
+          id: 'city',
+          label: 'Kota & ID · 通勤与特色',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/transport_city.png',
+          primaryLegendLabel: 'Kota',
+          minorLegendLabel: 'Khas ID',
+          painterBuilder: (ctx) => _TransportCalloutPainter(
+            anchors: _kCityAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kCityPins,
+        ),
       ],
     ),
     AtlasViewSpec(
       id: 'sea_air_all',
-      label: '海空',
+      label: '海空与轨道',
       aspectRatio: 0.96,
       pins: const [],
       sections: [
@@ -90,6 +106,20 @@ final SceneAtlas kTransportAtlas = SceneAtlas(
             isLight: Theme.of(ctx).brightness == Brightness.light,
           ),
           pins: _kMaritimePins,
+        ),
+        AtlasViewSpec(
+          id: 'rail_water',
+          label: 'Rel & Laut · 轨道与舟艇',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/transport_rail_water.png',
+          primaryLegendLabel: 'Rel',
+          minorLegendLabel: 'Laut',
+          painterBuilder: (ctx) => _TransportCalloutPainter(
+            anchors: _kRailWaterAnchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kRailWaterPins,
         ),
       ],
     ),
@@ -188,6 +218,52 @@ const List<_TrLeader> _kMaritimeAnchors = [
   (px: 0.617, py: 0.845, ax: 0.617, ay: 0.652, top: false, minor: false), // kano
   (px: 0.383, py: 0.935, ax: 0.383, ay: 0.672, top: false, minor: false), // rakit
   (px: 0.850, py: 0.935, ax: 0.850, ay: 0.676, top: false, minor: true), // pesawat amfibi
+];
+
+// ── 视角 5：通勤与特色车辆（严格 2×4 = 8 词，4 上 + 4 下）──
+const List<AtlasPin> _kCityPins = [
+  AtlasPin(id: 'tc_mikro', x: 0.150, y: 0.065, wordId: 'mikrolet', shortLabel: '小巴；面包车公交', kind: AtlasPinKind.label, displayName: 'Mikrolet', badgeLabel: '印尼特色', isMinor: true),
+  AtlasPin(id: 'tc_bentor', x: 0.617, y: 0.065, wordId: 'bentor', shortLabel: '机动三轮车（becak motor）', kind: AtlasPinKind.label, displayName: 'Bentor', badgeLabel: '印尼特色', isMinor: true),
+  AtlasPin(id: 'tc_ojol', x: 0.383, y: 0.155, wordId: 'ojek online', shortLabel: '网约摩的（简称 ojol）', kind: AtlasPinKind.label, displayName: 'Ojek Online', badgeLabel: '城市'),
+  AtlasPin(id: 'tc_bak', x: 0.850, y: 0.155, wordId: 'mobil bak', shortLabel: '敞篷小货车；皮卡', kind: AtlasPinKind.label, displayName: 'Mobil Bak', badgeLabel: '货运'),
+  AtlasPin(id: 'tc_eks', x: 0.150, y: 0.845, wordId: 'ekskavator', shortLabel: '挖掘机', kind: AtlasPinKind.label, displayName: 'Ekskavator', badgeLabel: '工程'),
+  AtlasPin(id: 'tc_sampah', x: 0.617, y: 0.845, wordId: 'truk sampah', shortLabel: '垃圾车', kind: AtlasPinKind.label, displayName: 'Truk Sampah', badgeLabel: '城市'),
+  AtlasPin(id: 'tc_kont', x: 0.383, y: 0.935, wordId: 'truk kontainer', shortLabel: '集装箱卡车', kind: AtlasPinKind.label, displayName: 'Truk Kontainer', badgeLabel: '货运'),
+  AtlasPin(id: 'tc_molen', x: 0.850, y: 0.935, wordId: 'truk molen', shortLabel: '混凝土搅拌车', kind: AtlasPinKind.label, displayName: 'Truk Molen', badgeLabel: '工程'),
+];
+
+const List<_TrLeader> _kCityAnchors = [
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.312, top: true, minor: true), // mikrolet
+  (px: 0.617, py: 0.065, ax: 0.625, ay: 0.338, top: true, minor: true), // bentor
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.312, top: true, minor: false), // ojek online
+  (px: 0.850, py: 0.155, ax: 0.850, ay: 0.348, top: true, minor: false), // mobil bak
+  (px: 0.150, py: 0.845, ax: 0.150, ay: 0.692, top: false, minor: false), // ekskavator
+  (px: 0.617, py: 0.845, ax: 0.617, ay: 0.686, top: false, minor: false), // truk sampah
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.680, top: false, minor: false), // truk kontainer
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.686, top: false, minor: false), // truk molen
+];
+
+// ── 视角 6：轨道与舟艇（严格 2×4 = 8 词，4 上 + 4 下）──
+const List<AtlasPin> _kRailWaterPins = [
+  AtlasPin(id: 'tr_krl', x: 0.150, y: 0.065, wordId: 'commuter line', shortLabel: '通勤城铁；市郊快轨', kind: AtlasPinKind.label, displayName: 'Commuter Line', badgeLabel: '轨道'),
+  AtlasPin(id: 'tr_trem', x: 0.617, y: 0.065, wordId: 'trem', shortLabel: '有轨电车', kind: AtlasPinKind.label, displayName: 'Trem', badgeLabel: '轨道'),
+  AtlasPin(id: 'tr_loko', x: 0.383, y: 0.155, wordId: 'lokomotif', shortLabel: '火车头', kind: AtlasPinKind.label, displayName: 'Lokomotif', badgeLabel: '轨道'),
+  AtlasPin(id: 'tr_mono', x: 0.850, y: 0.155, wordId: 'monorel', shortLabel: '单轨列车', kind: AtlasPinKind.label, displayName: 'Monorel', badgeLabel: '轨道'),
+  AtlasPin(id: 'tr_nel', x: 0.150, y: 0.845, wordId: 'kapal nelayan', shortLabel: '渔船（印尼传统舷外浮木船）', kind: AtlasPinKind.label, displayName: 'Kapal Nelayan', badgeLabel: '水路', isMinor: true),
+  AtlasPin(id: 'tr_karet', x: 0.617, y: 0.845, wordId: 'perahu karet', shortLabel: '橡皮船；冲锋舟', kind: AtlasPinKind.label, displayName: 'Perahu Karet', badgeLabel: '水路', isMinor: true),
+  AtlasPin(id: 'tr_speed', x: 0.383, y: 0.935, wordId: 'speedboat', shortLabel: '快艇；汽艇', kind: AtlasPinKind.label, displayName: 'Speedboat', badgeLabel: '水路', isMinor: true),
+  AtlasPin(id: 'tr_induk', x: 0.850, y: 0.935, wordId: 'kapal induk', shortLabel: '航空母舰', kind: AtlasPinKind.label, displayName: 'Kapal Induk', badgeLabel: '水路', isMinor: true),
+];
+
+const List<_TrLeader> _kRailWaterAnchors = [
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.330, top: true, minor: false), // commuter line
+  (px: 0.617, py: 0.065, ax: 0.617, ay: 0.332, top: true, minor: false), // trem
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.320, top: true, minor: false), // lokomotif
+  (px: 0.850, py: 0.155, ax: 0.850, ay: 0.330, top: true, minor: false), // monorel
+  (px: 0.150, py: 0.845, ax: 0.150, ay: 0.680, top: false, minor: true), // kapal nelayan
+  (px: 0.617, py: 0.845, ax: 0.617, ay: 0.672, top: false, minor: true), // perahu karet
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.675, top: false, minor: true), // speedboat
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.675, top: false, minor: true), // kapal induk
 ];
 
 class _TransportCalloutPainter extends CustomPainter {
