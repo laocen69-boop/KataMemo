@@ -24,6 +24,7 @@ import '../widgets/word_search.dart';
 import '../widgets/word_tile.dart';
 import 'dict_screen.dart';
 import 'scan_screen.dart';
+import 'scene_atlas_gallery_screen.dart';
 import 'search_screen.dart';
 import 'study_screen.dart' show studyStopOf, StudyStop;
 import 'my_words_screen.dart';
@@ -1257,6 +1258,76 @@ class _SelectScreenState extends State<SelectScreen> {
     );
   }
 
+  Widget _atlasGalleryBanner() {
+    final k = context.k;
+    final count = SceneAtlasRegistry.kSceneAtlases.length;
+    return Material(
+      color: k.tint,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: const ValueKey('library.atlasGalleryBanner'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SceneAtlasGalleryScreen(),
+          ),
+        ).then((_) {
+          if (mounted) _load();
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: k.brand.withValues(alpha: 0.28),
+              width: 0.85,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: k.brand.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.explore_outlined, size: 19, color: k.deep),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '场景图解 · $count 套可视化词图',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: k.deep,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '地理 · 亲属 · 调料 · 烹调 · 宗教 · 街景 · 家居等',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: k.t2),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: k.deep),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _bookList(AppState app) {
     final roots = _books.where((b) => b.parent == null).toList();
     final segs = _groupRoots(roots);
@@ -1284,6 +1355,10 @@ class _SelectScreenState extends State<SelectScreen> {
           _memoryCardNew(app),
           const SizedBox(height: 6),
           _quickToolsStrip(),
+          if (SceneAtlasRegistry.kSceneAtlases.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _atlasGalleryBanner(),
+          ],
           const SizedBox(height: 2),
 
           CoachAnchor(

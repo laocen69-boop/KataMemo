@@ -34,6 +34,7 @@ import '../theme/k_colors.dart';
 import '../version.dart' show kAiChat, kKbbiLocal, kOpenStudyLayout;
 import '../kbbi_link.dart';
 import '../widgets/affix_section.dart';
+import '../widgets/atlas_mnemonic_card.dart';
 import '../widgets/ai_chat_sheet.dart' show showAiChatSheet;
 import '../widgets/ai_widgets.dart' show AiAskCard;
 import '../widgets/clitic_section.dart';

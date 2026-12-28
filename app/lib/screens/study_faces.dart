@@ -55,8 +55,14 @@ extension _StudyFaces on _StudyScreenState {
 
   Widget _nonStdBody(WordCard card) => _NonStdBody(card: card);
 
-  Widget _mnemonicBody(WordCard card) =>
-      _MnemonicBody(card: card, onAdd: () => _editCard(card, only: 'mn'));
+  Widget _mnemonicBody(WordCard card) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _MnemonicBody(card: card, onAdd: () => _editCard(card, only: 'mn')),
+          AtlasMnemonicBanner(wordId: card.id),
+        ],
+      );
 
   Widget _exampleBlock(WordCard card, WordExample e, {bool inset = false}) =>
       _ExampleItem(card: card, example: e, inset: inset);

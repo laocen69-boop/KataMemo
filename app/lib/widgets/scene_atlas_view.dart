@@ -317,6 +317,37 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     );
   }
 
+  Widget _atlasImage(BuildContext context, String assetPath) {
+    return Image.asset(
+      assetPath,
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+      frameBuilder: (ctx, child, frame, wasSync) {
+        if (wasSync || frame != null) return child;
+        return Container(
+          decoration: BoxDecoration(
+            color: ctx.k.alt.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.image_outlined,
+              size: 28,
+              color: ctx.k.nFaint2.withValues(alpha: 0.6),
+            ),
+          ),
+        );
+      },
+      errorBuilder: (_, __, ___) => Center(
+        child: Text(
+          '图解资源缺失：$assetPath',
+          style: TextStyle(fontSize: 12, color: context.k.nT2),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBackground(BuildContext context, AtlasViewSpec view) {
     final hasAsset = view.assetPath != null && view.assetPath!.isNotEmpty;
     final hasPainter = view.painterBuilder != null;
@@ -324,31 +355,13 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       return Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            view.assetPath!,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Center(
-              child: Text(
-                '图解资源缺失：${view.assetPath}',
-                style: TextStyle(fontSize: 12, color: context.k.nT2),
-              ),
-            ),
-          ),
+          _atlasImage(context, view.assetPath!),
           CustomPaint(painter: view.painterBuilder!(context)),
         ],
       );
     }
     if (hasAsset) {
-      return Image.asset(
-        view.assetPath!,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Center(
-          child: Text(
-            '图解资源缺失：${view.assetPath}',
-            style: TextStyle(fontSize: 12, color: context.k.nT2),
-          ),
-        ),
-      );
+      return _atlasImage(context, view.assetPath!);
     }
     if (hasPainter) {
       return CustomPaint(painter: view.painterBuilder!(context));
@@ -1072,11 +1085,26 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
   Map<String, WordCard> _cardsById = const {};
   Set<String> _plannedIds = const {};
   bool _loading = true;
+  bool _precached = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    final assets = <String>{
+      for (final v in widget.atlas.views)
+        if (v.assetPath != null && v.assetPath!.isNotEmpty) v.assetPath!,
+    };
+    for (final a in assets) {
+      precacheImage(AssetImage(a), context, onError: (_, __) {});
+    }
   }
 
   Future<void> _load() async {
