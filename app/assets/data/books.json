@@ -1382,7 +1382,7 @@
    "id": "top_日常起居",
    "name": "日常起居",
    "parent": "top",
-   "count": 682,
+   "count": 683,
    "filter": {
     "topicsAny": [
      "日常起居"
@@ -1957,7 +1957,7 @@
    "id": "top_学习教育",
    "name": "学习教育",
    "parent": "top",
-   "count": 1643,
+   "count": 1646,
    "filter": {
     "topicsAny": [
      "学习教育"
@@ -1970,7 +1970,7 @@
    "id": "topc_学习用品",
    "name": "学习用品",
    "parent": "top",
-   "count": 55,
+   "count": 83,
    "filter": {
     "topicsAny": [
      "学习用品"
@@ -2095,7 +2095,7 @@
    "id": "top_化学",
    "name": "化学",
    "parent": "top",
-   "count": 859,
+   "count": 860,
    "filter": {
     "topicsAny": [
      "化学"
@@ -2134,7 +2134,7 @@
    "id": "top_金融银行",
    "name": "金融银行",
    "parent": "top",
-   "count": 807,
+   "count": 808,
    "filter": {
     "topicsAny": [
      "金融银行"
@@ -2376,7 +2376,7 @@
    "id": "top_工具材料",
    "name": "工具材料",
    "parent": "top",
-   "count": 1176,
+   "count": 1177,
    "filter": {
     "topicsAny": [
      "工具材料"
@@ -2587,7 +2587,7 @@
    "id": "phr_生活起居",
    "name": "短语·生活起居",
    "parent": "phr",
-   "count": 5208,
+   "count": 5209,
    "filter": {
     "tier": [
      "phrase"
@@ -2662,7 +2662,7 @@
    "id": "phr_工作与学习",
    "name": "短语·工作与学习",
    "parent": "phr",
-   "count": 3170,
+   "count": 3196,
    "filter": {
     "tier": [
      "phrase"
@@ -2684,7 +2684,7 @@
    "id": "phr_科学与技术",
    "name": "短语·科学与技术",
    "parent": "phr",
-   "count": 4073,
+   "count": 4074,
    "filter": {
     "tier": [
      "phrase"
@@ -2706,7 +2706,7 @@
    "id": "phr_社会与文化",
    "name": "短语·社会与文化",
    "parent": "phr",
-   "count": 5215,
+   "count": 5216,
    "filter": {
     "tier": [
      "phrase"
@@ -2730,7 +2730,7 @@
    "id": "phr_自然与万物",
    "name": "短语·自然与万物",
    "parent": "phr",
-   "count": 4384,
+   "count": 4385,
    "filter": {
     "tier": [
      "phrase"
