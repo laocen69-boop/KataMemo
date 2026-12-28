@@ -304,18 +304,31 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 children: [
                   Positioned.fill(
                     child: RepaintBoundary(
-                      child: _buildBackground(ctx, view),
+                      child: _buildBackground(ctx, view, selectedPin?.wordId),
                     ),
                   ),
                   for (var i = 0; i < view.pins.length; i++)
-                    _buildPin(
-                      ctx,
-                      pin: view.pins[i],
-                      number: i + 1,
-                      canvasWidth: w,
-                      canvasHeight: h,
-                      selected: selectedPin?.id == view.pins[i].id,
-                    ),
+                    if (view.pins[i].adminLevel == AtlasAdminLevel.province)
+                      _buildPin(
+                        ctx,
+                        pin: view.pins[i],
+                        number: i + 1,
+                        canvasWidth: w,
+                        canvasHeight: h,
+                        selected: selectedPin?.id == view.pins[i].id,
+                        isDetailGeoMap: view.isDetailGeoMap,
+                      ),
+                  for (var i = 0; i < view.pins.length; i++)
+                    if (view.pins[i].adminLevel != AtlasAdminLevel.province)
+                      _buildPin(
+                        ctx,
+                        pin: view.pins[i],
+                        number: i + 1,
+                        canvasWidth: w,
+                        canvasHeight: h,
+                        selected: selectedPin?.id == view.pins[i].id,
+                        isDetailGeoMap: view.isDetailGeoMap,
+                      ),
                 ],
               );
             },
@@ -376,18 +389,37 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                             children: [
                               Positioned.fill(
                                 child: RepaintBoundary(
-                                  child: _buildBackground(ctx, view),
+                                  child: _buildBackground(
+                                    ctx,
+                                    view,
+                                    selectedPin?.wordId,
+                                  ),
                                 ),
                               ),
                               for (var i = 0; i < view.pins.length; i++)
-                                _buildPin(
-                                  ctx,
-                                  pin: view.pins[i],
-                                  number: i + 1,
-                                  canvasWidth: w,
-                                  canvasHeight: h,
-                                  selected: selectedPin?.id == view.pins[i].id,
-                                ),
+                                if (view.pins[i].adminLevel ==
+                                    AtlasAdminLevel.province)
+                                  _buildPin(
+                                    ctx,
+                                    pin: view.pins[i],
+                                    number: i + 1,
+                                    canvasWidth: w,
+                                    canvasHeight: h,
+                                    selected: selectedPin?.id == view.pins[i].id,
+                                    isDetailGeoMap: view.isDetailGeoMap,
+                                  ),
+                              for (var i = 0; i < view.pins.length; i++)
+                                if (view.pins[i].adminLevel !=
+                                    AtlasAdminLevel.province)
+                                  _buildPin(
+                                    ctx,
+                                    pin: view.pins[i],
+                                    number: i + 1,
+                                    canvasWidth: w,
+                                    canvasHeight: h,
+                                    selected: selectedPin?.id == view.pins[i].id,
+                                    isDetailGeoMap: view.isDetailGeoMap,
+                                  ),
                             ],
                           ),
                         ),
@@ -441,18 +473,16 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 if (view.pins.any((p) => p.kind != AtlasPinKind.numbered)) ...[
                   Expanded(
                     child: Wrap(
-                      spacing: 9,
-                      runSpacing: 3,
+                      spacing: 10,
+                      runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (view.pins.any((p) =>
                             p.adminLevel == AtlasAdminLevel.capital ||
                             (p.adminLevel == AtlasAdminLevel.none && p.isCapital)))
-                          _adminLegendDot(context, _capitalRed, 'Ibu Kota Negara', ring: true),
-                        if (view.pins.any((p) => p.adminLevel == AtlasAdminLevel.province))
-                          _provinceLegendBox(context, 'Provinsi'),
+                          _adminLegendDot(context, _capitalRed, '首都', ring: true),
                         if (view.pins.any((p) => p.adminLevel == AtlasAdminLevel.provCapital))
-                          _adminLegendDot(context, kSpeakGreen, 'Ibu Kota Prov.', ring: true),
+                          _adminLegendDot(context, kSpeakGreen, '省会', ring: true),
                         if (view.pins.any((p) =>
                             p.adminLevel == AtlasAdminLevel.city ||
                             (p.adminLevel == AtlasAdminLevel.none &&
@@ -460,25 +490,22 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                                 !p.isCapital)))
                           _adminLegendDot(
                             context,
-                            kSpeakGreen,
-                            view.pins.any((p) => p.adminLevel != AtlasAdminLevel.none)
-                                ? 'Kota / Kab.'
-                                : 'Kota',
+                            const Color(0xFF64748B),
+                            '市/县',
                             ring: false,
                           ),
-                        if (view.pins.any((p) => p.kind == AtlasPinKind.island))
-                          _legendItem(context, AtlasPinKind.island, 'Pulau'),
+                        if (view.pins.any((p) => p.adminLevel == AtlasAdminLevel.province))
+                          _provinceLegendMark(context, '省/特区'),
+                        if (view.interactivePainterBuilder != null)
+                          _borderLegendDash(context, '省界'),
+                        if (view.pins.any((p) => p.kind == AtlasPinKind.island) &&
+                            !view.isDetailGeoMap)
+                          _legendItem(context, AtlasPinKind.island, '岛屿'),
                         if (view.pins.any((p) =>
                             p.kind == AtlasPinKind.landmark && !p.isWaterLandmark))
-                          _diamondLegend(
-                            context,
-                            _landmarkAmber,
-                            view.pins.any((p) => p.isWaterLandmark)
-                                ? 'Gunung / Wisata'
-                                : 'Selat / Gunung',
-                          ),
+                          _triangleLegend(context, _landmarkAmber, '火山/地标'),
                         if (view.pins.any((p) => p.isWaterLandmark))
-                          _diamondLegend(context, _waterBlue, 'Perairan'),
+                          _waterLegendText(context, '水域'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.label && !p.isMinor))
                           _legendItem(context, AtlasPinKind.label, view.primaryLegendLabel ?? 'Arah Utama'),
                         if (view.pins.any((p) => p.kind == AtlasPinKind.label && p.isMinor))
@@ -571,15 +598,23 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     );
   }
 
-  Widget _buildBackground(BuildContext context, AtlasViewSpec view) {
+  Widget _buildBackground(
+    BuildContext context,
+    AtlasViewSpec view, [
+    String? selectedWordId,
+  ]) {
     final hasAsset = view.assetPath != null && view.assetPath!.isNotEmpty;
-    final hasPainter = view.painterBuilder != null;
+    final hasInteractive = view.interactivePainterBuilder != null;
+    final hasPainter = view.painterBuilder != null || hasInteractive;
+    final CustomPainter? painter = hasInteractive
+        ? view.interactivePainterBuilder!(context, selectedWordId)
+        : (view.painterBuilder != null ? view.painterBuilder!(context) : null);
     if (hasAsset && hasPainter) {
       return Stack(
         fit: StackFit.expand,
         children: [
           _atlasImage(context, view.assetPath!),
-          CustomPaint(painter: view.painterBuilder!(context)),
+          CustomPaint(painter: painter!),
         ],
       );
     }
@@ -587,15 +622,17 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       return _atlasImage(context, view.assetPath!);
     }
     if (hasPainter) {
-      return CustomPaint(painter: view.painterBuilder!(context));
+      return CustomPaint(painter: painter!);
     }
     return ColoredBox(color: context.k.nFaint2.withValues(alpha: 0.06));
   }
 
   static const Color _landmarkAmber = Color(0xFFD97706);
-  static const Color _waterBlue = Color(0xFF0284C7);
+  static const Color _waterBlue = Color(0xFF256D8F);
+  static const Color _waterBlueDark = Color(0xFF7BC4E2);
   static const Color _capitalRed = Color(0xFFDC2626);
-  static const Color _provinceIndigo = Color(0xFF4F46E5);
+  static const Color _capitalInk = Color(0xFF991B1B);
+  static const Color _citySlate = Color(0xFF475569);
 
   Widget _adminLegendDot(BuildContext context, Color color, String text, {required bool ring}) {
     return Row(
@@ -626,18 +663,41 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     );
   }
 
-  Widget _provinceLegendBox(BuildContext context, String text) {
+  Widget _provinceLegendMark(BuildContext context, String text) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 11,
-          height: 8,
-          decoration: BoxDecoration(
-            color: _provinceIndigo.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(2.5),
-            border: Border.all(color: _provinceIndigo.withValues(alpha: 0.85), width: 0.9),
+        Text(
+          'AB',
+          style: TextStyle(
+            fontSize: 9.0,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.0,
+            color: (isLight ? const Color(0xFF1F4E43) : Colors.white)
+                .withValues(alpha: 0.45),
           ),
+        ),
+        const SizedBox(width: 3),
+        Text(text, style: TextStyle(fontSize: 10.0, color: context.k.nT2)),
+      ],
+    );
+  }
+
+  Widget _borderLegendDash(BuildContext context, String text) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final c = (isLight ? const Color(0xFF476C61) : const Color(0xFF7CB2A1))
+        .withValues(alpha: 0.85);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 4, height: 1.2, color: c),
+            const SizedBox(width: 2.5),
+            Container(width: 4, height: 1.2, color: c),
+          ],
         ),
         const SizedBox(width: 3.5),
         Text(text, style: TextStyle(fontSize: 10.0, color: context.k.nT2)),
@@ -645,15 +705,35 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     );
   }
 
-  Widget _diamondLegend(BuildContext context, Color color, String text) {
+  Widget _triangleLegend(BuildContext context, Color color, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Transform.rotate(
-          angle: 0.785398,
-          child: Container(width: 6.0, height: 6.0, color: color),
+        CustomPaint(
+          size: const Size(8, 7),
+          painter: _VolcanoTrianglePainter(fill: color, stroke: Colors.white),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 3.5),
+        Text(text, style: TextStyle(fontSize: 10.0, color: context.k.nT2)),
+      ],
+    );
+  }
+
+  Widget _waterLegendText(BuildContext context, String text) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Laut',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            color: isLight ? _waterBlue : _waterBlueDark,
+          ),
+        ),
+        const SizedBox(width: 3),
         Text(text, style: TextStyle(fontSize: 10.0, color: context.k.nT2)),
       ],
     );
@@ -720,9 +800,49 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     required double canvasWidth,
     required double canvasHeight,
     required bool selected,
+    bool isDetailGeoMap = false,
   }) {
-    // 一级行政区（省/特区）：靛蓝圆角方框描边徽章，绝不和城市圆点混用
+    final isLight = Theme.of(context).brightness == Brightness.light;
+
+    // 一级行政区（省/特区）：传统地图学大号低透明底标（无边框无方块），点击可高亮对应省界多边形
     if (pin.adminLevel == AtlasAdminLevel.province) {
+      final rawLabel = pin.displayName ?? pin.wordId;
+      final label = rawLabel.toUpperCase();
+      final baseColor = isLight ? const Color(0xFF1A473C) : Colors.white;
+      final fontSize = (canvasWidth * 0.032).clamp(10.0, 14.0);
+      return Positioned(
+        left: pin.x * canvasWidth + pin.labelOffset.dx,
+        top: pin.y * canvasHeight + pin.labelOffset.dy,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -0.5),
+          child: GestureDetector(
+            key: ValueKey('atlas.pin-${pin.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _selectedPinId = pin.id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: selected ? fontSize + 0.8 : fontSize,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                  color: selected
+                      ? (isLight ? kSpeakGreen : const Color(0xFF6EE7B7))
+                      : baseColor.withValues(alpha: isLight ? 0.27 : 0.30),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 精细分图里的岛屿：干净斜体地图文字（无多余胶囊气泡）
+    if (isDetailGeoMap && pin.kind == AtlasPinKind.island) {
       final label = pin.displayName ?? pin.wordId;
       return Positioned(
         left: pin.x * canvasWidth + pin.labelOffset.dx,
@@ -733,36 +853,70 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             key: ValueKey('atlas.pin-${pin.id}'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _selectedPinId = pin.id),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: selected
-                    ? _provinceIndigo
-                    : context.k.surface.withValues(alpha: 0.88),
-                borderRadius: BorderRadius.circular(3.5),
-                border: Border.all(
-                  color: selected
-                      ? Colors.white
-                      : _provinceIndigo.withValues(alpha: 0.80),
-                  width: selected ? 1.2 : 0.85,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: selected ? 0.18 : 0.06),
-                    blurRadius: selected ? 4 : 2,
-                  ),
-                ],
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
               child: Text(
                 label,
                 maxLines: 1,
                 softWrap: false,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 7.8,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : _provinceIndigo,
-                  letterSpacing: 0.15,
+                  fontSize: pin.isMinor ? 7.8 : 9.0,
+                  fontStyle: FontStyle.italic,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  letterSpacing: 0.4,
+                  color: selected
+                      ? kSpeakGreen
+                      : (isLight
+                          ? const Color(0xFF285547).withValues(alpha: 0.78)
+                          : const Color(0xFF9ED5C3).withValues(alpha: 0.82)),
+                  shadows: [
+                    Shadow(
+                      color: context.k.surface.withValues(alpha: 0.90),
+                      blurRadius: 3,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 水域类地标（海峡/海域/河/湖）：传统海图蓝斜体字，去掉杂乱实心点
+    if (pin.isWaterLandmark) {
+      final label = pin.displayName ?? pin.wordId;
+      final waterColor = isLight ? _waterBlue : _waterBlueDark;
+      return Positioned(
+        left: pin.x * canvasWidth + pin.labelOffset.dx,
+        top: pin.y * canvasHeight + pin.labelOffset.dy,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -0.5),
+          child: GestureDetector(
+            key: ValueKey('atlas.pin-${pin.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _selectedPinId = pin.id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: selected ? 9.0 : 8.2,
+                  fontStyle: FontStyle.italic,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  letterSpacing: 0.35,
+                  color: selected ? kSpeakGreen : waterColor.withValues(alpha: 0.88),
+                  shadows: [
+                    Shadow(
+                      color: (isLight ? const Color(0xFFEAF2F6) : const Color(0xFF14222A))
+                          .withValues(alpha: 0.92),
+                      blurRadius: 3,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -842,26 +996,27 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
         pin.kind == AtlasPinKind.landmark ||
         (pin.kind == AtlasPinKind.island && pin.isMinor)) {
       final isLandmark = pin.kind == AtlasPinKind.landmark;
-      final isWater = pin.isWaterLandmark;
       final isMinorIsland = pin.kind == AtlasPinKind.island && pin.isMinor;
       final isCapital = pin.adminLevel == AtlasAdminLevel.capital || pin.isCapital;
       final isProvCapital = pin.adminLevel == AtlasAdminLevel.provCapital;
       final hasOuterRing = isCapital || isProvCapital;
       final dotColor = isLandmark
-          ? (isWater ? _waterBlue : _landmarkAmber)
+          ? _landmarkAmber
           : isCapital
               ? _capitalRed
-              : (isMinorIsland ? context.k.nFaint2 : kSpeakGreen);
-      final hitSize = selected ? 22.0 : 19.0;
+              : isProvCapital
+                  ? kSpeakGreen
+                  : (isMinorIsland ? context.k.nFaint2 : _citySlate);
+      final hitSize = selected ? 22.0 : 18.0;
       final visualSize = isLandmark
-          ? (selected ? 10.0 : 7.8)
+          ? (selected ? 11.0 : 9.0)
           : isMinorIsland
-              ? (selected ? 7.5 : 5.0)
+              ? (selected ? 7.0 : 4.6)
               : isCapital
-                  ? (selected ? 14.0 : 12.0)
+                  ? (selected ? 13.5 : 11.5)
                   : isProvCapital
-                      ? (selected ? 12.5 : 10.5)
-                      : (selected ? 9.0 : 6.8);
+                      ? (selected ? 10.5 : 8.5)
+                      : (selected ? 7.2 : 4.6);
       final label = pin.displayName ?? '';
       final left = (pin.x * canvasWidth - hitSize / 2)
           .clamp(0.0, (canvasWidth - hitSize).clamp(0.0, double.infinity));
@@ -869,25 +1024,12 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
           .clamp(0.0, (canvasHeight - hitSize).clamp(0.0, double.infinity));
 
       final Widget marker = isLandmark
-          ? Transform.rotate(
-              angle: 0.785398,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                width: visualSize,
-                height: visualSize,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  border: Border.all(
-                    color: Colors.white,
-                    width: selected ? 1.8 : 1.1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: dotColor.withValues(alpha: selected ? 0.45 : 0.2),
-                      blurRadius: selected ? 5 : 2,
-                    ),
-                  ],
-                ),
+          ? CustomPaint(
+              size: Size(visualSize, visualSize * 0.88),
+              painter: _VolcanoTrianglePainter(
+                fill: dotColor,
+                stroke: Colors.white,
+                strokeWidth: selected ? 1.5 : 0.9,
               ),
             )
           : hasOuterRing
@@ -898,21 +1040,21 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: context.k.surface.withValues(alpha: 0.92),
+                    color: context.k.surface.withValues(alpha: 0.94),
                     border: Border.all(
                       color: dotColor,
-                      width: selected ? 1.9 : 1.35,
+                      width: selected ? 1.9 : (isCapital ? 1.5 : 1.25),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: dotColor.withValues(alpha: selected ? 0.45 : 0.22),
-                        blurRadius: selected ? 6 : 2.5,
+                        color: dotColor.withValues(alpha: selected ? 0.42 : 0.18),
+                        blurRadius: selected ? 6 : 2,
                       ),
                     ],
                   ),
                   child: Container(
-                    width: isCapital ? 5.6 : 4.8,
-                    height: isCapital ? 5.6 : 4.8,
+                    width: isCapital ? 4.8 : 3.6,
+                    height: isCapital ? 4.8 : 3.6,
                     decoration: BoxDecoration(
                       color: dotColor,
                       shape: BoxShape.circle,
@@ -928,14 +1070,8 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: Colors.white,
-                      width: selected ? 1.6 : 1.1,
+                      width: selected ? 1.4 : 0.85,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: dotColor.withValues(alpha: selected ? 0.42 : 0.18),
-                        blurRadius: selected ? 5 : 2,
-                      ),
-                    ],
                   ),
                 );
 
@@ -957,15 +1093,41 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
       ];
 
       if (label.isNotEmpty) {
+        final double labelFs = isCapital
+            ? 10.4
+            : isProvCapital
+                ? 9.2
+                : isLandmark
+                    ? 7.5
+                    : 7.6;
+        final FontWeight labelWeight = selected
+            ? FontWeight.w800
+            : isCapital
+                ? FontWeight.w800
+                : isProvCapital
+                    ? FontWeight.w700
+                    : FontWeight.w500;
+        final Color labelColor = selected
+            ? (isMinorIsland ? kSpeakGreen : dotColor)
+            : isCapital
+                ? (isLight ? _capitalInk : const Color(0xFFFCA5A5))
+                : isProvCapital
+                    ? (isLight ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9))
+                    : isLandmark
+                        ? (isLight ? const Color(0xFF92400E) : const Color(0xFFFCD34D))
+                        : (isLight ? _citySlate : const Color(0xFF94A3B8));
+        final charW = labelFs * 0.62;
         var textW = 0.0;
         for (final rune in label.runes) {
-          textW += rune < 128 ? 5.8 : 9.5;
+          textW += rune < 128 ? charW : labelFs * 1.05;
         }
-        final estW = textW + 8.0;
+        final estW = textW + 6.0;
         final lx = (pin.x * canvasWidth + pin.labelOffset.dx - estW / 2)
             .clamp(2.0, (canvasWidth - estW - 2.0).clamp(2.0, double.infinity));
-        final ly = (pin.y * canvasHeight + pin.labelOffset.dy - 7.0)
-            .clamp(2.0, (canvasHeight - 14.0).clamp(2.0, double.infinity));
+        final ly = (pin.y * canvasHeight + pin.labelOffset.dy - (labelFs * 0.72))
+            .clamp(2.0, (canvasHeight - labelFs * 1.45).clamp(2.0, double.infinity));
+        final haloColor = (isLight ? Colors.white : const Color(0xFF0F1E1A))
+            .withValues(alpha: 0.92);
         children.add(
           Positioned(
             left: lx,
@@ -977,24 +1139,14 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 softWrap: false,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: isMinorIsland ? 8.0 : 9.0,
-                  fontWeight: selected
-                      ? FontWeight.w800
-                      : (isMinorIsland ? FontWeight.w500 : FontWeight.w600),
-                  color: selected
-                      ? (isMinorIsland ? kSpeakGreen : dotColor)
-                      : (isMinorIsland
-                          ? context.k.nT2.withValues(alpha: 0.78)
-                          : context.k.nT1.withValues(alpha: 0.90)),
+                  fontSize: labelFs,
+                  fontWeight: labelWeight,
+                  fontStyle: isLandmark ? FontStyle.italic : FontStyle.normal,
+                  letterSpacing: isCapital ? 0.25 : 0.1,
+                  color: labelColor,
                   shadows: [
-                    Shadow(
-                      color: context.k.surface.withValues(alpha: 0.95),
-                      blurRadius: 3,
-                    ),
-                    Shadow(
-                      color: context.k.surface.withValues(alpha: 0.95),
-                      blurRadius: 3,
-                    ),
+                    Shadow(color: haloColor, blurRadius: 3.0),
+                    Shadow(color: haloColor, blurRadius: 3.0),
                   ],
                 ),
               ),
@@ -1349,7 +1501,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                           (pin.adminLevel == AtlasAdminLevel.none && pin.isCapital)
                       ? _capitalRed
                       : pin.adminLevel == AtlasAdminLevel.province
-                          ? _provinceIndigo
+                          ? k.deep
                           : pin.isWaterLandmark
                               ? _waterBlue
                               : pin.kind == AtlasPinKind.landmark
@@ -1370,7 +1522,7 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                       ),
                       border: pin.adminLevel == AtlasAdminLevel.province
                           ? Border.all(
-                              color: _provinceIndigo.withValues(alpha: 0.45),
+                              color: k.deep.withValues(alpha: 0.35),
                               width: 0.8,
                             )
                           : null,
@@ -1609,4 +1761,40 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
             ),
     );
   }
+}
+
+class _VolcanoTrianglePainter extends CustomPainter {
+  const _VolcanoTrianglePainter({
+    required this.fill,
+    required this.stroke,
+    this.strokeWidth = 0.85,
+  });
+
+  final Color fill;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeJoin = StrokeJoin.round
+        ..color = stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _VolcanoTrianglePainter oldDelegate) =>
+      oldDelegate.fill != fill ||
+      oldDelegate.stroke != stroke ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

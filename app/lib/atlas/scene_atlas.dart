@@ -172,9 +172,11 @@ class AtlasViewSpec {
     required this.pins,
     this.assetPath,
     this.painterBuilder,
+    this.interactivePainterBuilder,
     this.customBuilder,
     this.primaryLegendLabel,
     this.minorLegendLabel,
+    this.isDetailGeoMap = false,
   }) : assert(aspectRatio > 0, 'aspectRatio 必须大于 0');
 
   final String id;
@@ -185,6 +187,13 @@ class AtlasViewSpec {
 
   final String? assetPath;
   final CustomPainter Function(BuildContext context)? painterBuilder;
+
+  /// 可选联动底图绘制器：传入当前选中词 `selectedWordId`（用于地图高亮当前选中省份多边形）。
+  final CustomPainter Function(BuildContext context, String? selectedWordId)?
+      interactivePainterBuilder;
+
+  /// 精细地理分图标志：开启后岛屿用无边框斜体地图文字呈现，避免多余气泡遮挡城市与省界。
+  final bool isDetailGeoMap;
 
   /// 可选自定义交互视角组件（提供时替代 `InteractiveViewer` 与静态底部词卡；接收 `initialWordId` 以便按词自动拨到对应状态）。
   final Widget Function(BuildContext context, String? initialWordId)? customBuilder;
