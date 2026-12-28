@@ -16,13 +16,13 @@ import 'scene_atlas.dart';
 ///   - 配饰与首饰（`Pelengkap`）：`syal`/`sarung tangan`/`helm`/`dompet`/`kalung`/`gelang`/`cincin`/`anting`（8 词）；
 /// - Tab 3「印尼」（16 词）：
 ///   - 印尼经典（`Busana ID`）：`peci`/`belangkon`/`jilbab`/`selendang`/`batik`/`baju koko`/`kebaya`/`sarung`（8 词）；
-///   - 地方与礼拜（`Busana Daerah`）：`songkok`/`udeng`/`mukena`/`gamis`/`songket`/`ulos`/`baju bodo`/`surjan`（8 词）。
+///   - 地方与礼拜（`Busana Daerah`）：`caping`/`udeng`/`mukena`/`gamis`/`songket`/`ulos`/`baju bodo`/`surjan`（8 词）。
 final SceneAtlas kClothesAtlas = SceneAtlas(
   id: 'id_clothing',
   bookId: 'top_服饰穿着',
   title: '日常穿搭与服饰',
   subtitle: '日常（16 词）· 鞋配（16 词）· 印尼（16 词），全套统一 2×4',
-  sourceNote: '无文字服装教学插画（融入印尼特色 peci、belangkon、jilbab、batik、baju koko、kebaya、sarung、songkok、udeng、mukena、gamis、songket、ulos、baju bodo、surjan，按 KBBI 规范词形标注）',
+  sourceNote: '无文字服装教学插画（融入印尼特色 peci、belangkon、jilbab、batik、baju koko、kebaya、sarung、caping、udeng、mukena、gamis、songket、ulos、baju bodo、surjan，按 KBBI 规范词形标注）',
   views: [
     AtlasViewSpec(
       id: 'everyday_all',
@@ -254,7 +254,7 @@ const List<_CloLeader> _kIndonesianAnchors = [
 
 // ── Tab 3 · 图 2：地方与礼拜服饰（8 词）──
 const List<AtlasPin> _kTradExtraPins = [
-  AtlasPin(id: 'ct_songkok', x: 0.150, y: 0.065, wordId: 'songkok', shortLabel: '宋谷帽（黑丝绒男帽，≈ peci）', kind: AtlasPinKind.label, displayName: 'Songkok', badgeLabel: '礼拜'),
+  AtlasPin(id: 'ct_caping', x: 0.150, y: 0.065, wordId: 'caping', shortLabel: '竹编斗笠（印尼农夫帽）', kind: AtlasPinKind.label, displayName: 'Caping', badgeLabel: '地方'),
   AtlasPin(id: 'ct_mukena', x: 0.617, y: 0.065, wordId: 'mukena', shortLabel: '穆斯林女子礼拜服', kind: AtlasPinKind.label, displayName: 'Mukena', badgeLabel: '礼拜'),
   AtlasPin(id: 'ct_udeng', x: 0.383, y: 0.155, wordId: 'udeng', shortLabel: '传统男式头巾（巴厘/爪哇）', kind: AtlasPinKind.label, displayName: 'Udeng', badgeLabel: '地方', isMinor: true),
   AtlasPin(id: 'ct_gamis', x: 0.850, y: 0.155, wordId: 'gamis', shortLabel: '长袍（穆斯林宽松长款连衣袍）', kind: AtlasPinKind.label, displayName: 'Gamis', badgeLabel: '礼拜'),
@@ -265,7 +265,7 @@ const List<AtlasPin> _kTradExtraPins = [
 ];
 
 const List<_CloLeader> _kTradExtraAnchors = [
-  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.365, top: true, minor: false), // songkok
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.365, top: true, minor: false), // caping
   (px: 0.617, py: 0.065, ax: 0.617, ay: 0.350, top: true, minor: false), // mukena
   (px: 0.383, py: 0.155, ax: 0.383, ay: 0.350, top: true, minor: true), // udeng
   (px: 0.850, py: 0.155, ax: 0.850, ay: 0.350, top: true, minor: false), // gamis
