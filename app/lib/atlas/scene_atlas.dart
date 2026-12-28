@@ -758,6 +758,7 @@ class SceneAtlasRegistry {
     'jamur shitake': 'jamur',
     'kecambah': 'taoge',
     'pare': 'peria',
+    'oyong': 'gambas',
     'kacang kapri': 'kacang panjang',
     'labu siam': 'labu',
     'jagung manis': 'jagung',
