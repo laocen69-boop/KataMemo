@@ -109,8 +109,25 @@ class ClozeSpan {
 /// 中间允许连字符/空白互换（`anak-anak` 与 `anak anak` 都算）——与 `cloze.py` 同规则。
 ClozeSpan? clozeSpan(String text, String cardId) {
   if (text.isEmpty || cardId.trim().isEmpty) return null;
-  // 缩写同形卡（id = `<宿主>-abbr`）：要挖的是句子里的缩写词本身——与 `cloze.py` 同规则
-  if (cardId.endsWith('-abbr')) cardId = cardId.substring(0, cardId.length - 5);
+  // 同形拆分卡（`<宿主>-abbr` / `-alt` / `-prop`）：要挖的是句子里的基础词形——与 `cloze.py` 同规则
+  for (final suf in const ['-abbr', '-alt', '-prop']) {
+    if (cardId.endsWith(suf)) {
+      cardId = cardId.substring(0, cardId.length - suf.length);
+      break;
+    }
+  }
+  // 字母+数字混合的单一缩略语（如 K3、P5M、SP1）：按整词精确边界匹配，避免被 split 成纯字母片段
+  if (RegExp(r'^[A-Za-z0-9]+$').hasMatch(cardId) &&
+      RegExp(r'[0-9]').hasMatch(cardId)) {
+    final pat = RegExp(
+      r'(?<![A-Za-z0-9\u00C0-\u024F])' +
+          RegExp.escape(cardId) +
+          r'(?![A-Za-z0-9\u00C0-\u024F])',
+      caseSensitive: false,
+    );
+    final m = pat.firstMatch(text);
+    return m == null ? null : ClozeSpan(m.start, m.end, m.group(0)!);
+  }
   final parts = cardId
       .split(RegExp(r"[^A-Za-z\u00C0-\u024F]+"))
       .where((p) => p.isNotEmpty)
@@ -362,7 +379,12 @@ String maskTargetWordInGloss(
   for (final cand in [cardId, cardWord ?? '']) {
     var c = cand.trim();
     if (c.isEmpty) continue;
-    if (c.endsWith('-abbr')) c = c.substring(0, c.length - 5);
+    for (final suf in const ['-abbr', '-alt', '-prop']) {
+      if (c.endsWith(suf)) {
+        c = c.substring(0, c.length - suf.length);
+        break;
+      }
+    }
     rawTargets.add(c);
   }
 
