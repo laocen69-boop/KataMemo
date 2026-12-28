@@ -66,6 +66,115 @@ class _WordListScreenState extends State<WordListScreen>
 
   bool _searchOpen = false;
 
+  late final SceneAtlas? _bookAtlas =
+      SceneAtlasRegistry.atlasForBook(widget.book.id);
+  late bool _showAtlas = _bookAtlas != null;
+  Map<String, WordCard> _atlasCardsById = const {};
+  Set<String> _atlasPlannedIds = const {};
+  bool _atlasLoading = false;
+  bool _atlasLoaded = false;
+  bool _atlasPrecached = false;
+
+  Future<void> _ensureAtlasLoaded() async {
+    final atlas = _bookAtlas;
+    if (atlas == null || _atlasLoaded || _atlasLoading) return;
+    _atlasLoading = true;
+    final app = context.read<AppState>();
+    final ids = <String>{
+      for (final v in atlas.views)
+        for (final p in v.pins) p.wordId,
+    }.toList();
+    final cards = ids.isEmpty
+        ? const <WordCard>[]
+        : await app.db.wordsByIdsChunked(ids);
+    final planned = cards.isEmpty
+        ? const <String>{}
+        : await app.db.plannedIds([for (final c in cards) c.id]);
+    if (!mounted) return;
+    setState(() {
+      _atlasCardsById = {for (final c in cards) c.id: c};
+      _atlasPlannedIds = planned;
+      _atlasLoading = false;
+      _atlasLoaded = true;
+    });
+  }
+
+  void _precacheBookAtlas() {
+    final atlas = _bookAtlas;
+    if (atlas == null || _atlasPrecached) return;
+    _atlasPrecached = true;
+    final assets = <String>{
+      for (final v in atlas.views)
+        if (v.assetPath != null && v.assetPath!.isNotEmpty) v.assetPath!,
+    };
+    for (final a in assets) {
+      precacheImage(AssetImage(a), context, onError: (_, __) {});
+    }
+  }
+
+  Widget _atlasModePill() {
+    final k = context.k;
+    Widget seg(String label, bool active, VoidCallback onTap) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: active ? k.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active ? k.deep : k.t2,
+              ),
+            ),
+          ),
+        );
+
+    return Container(
+      key: const ValueKey('book.atlasWordToggle'),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: k.alt,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          seg('图解', _showAtlas, () {
+            if (!_showAtlas) {
+              setState(() {
+                _showAtlas = true;
+                _searchOpen = false;
+                _query = '';
+                _results = [];
+                _searching = false;
+              });
+              _ensureAtlasLoaded();
+            }
+          }),
+          seg('单词', !_showAtlas, () {
+            if (_showAtlas) setState(() => _showAtlas = false);
+          }),
+        ],
+      ),
+    );
+  }
+
   BookProgress? _progress;
 
   String _groupModeOf(String sort) =>
@@ -87,6 +196,13 @@ class _WordListScreenState extends State<WordListScreen>
     super.initState();
     _scroll.addListener(_maybeLoadMore);
     _load();
+    if (_bookAtlas != null) _ensureAtlasLoaded();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_bookAtlas != null) _precacheBookAtlas();
   }
 
   @override
@@ -338,22 +454,14 @@ class _WordListScreenState extends State<WordListScreen>
               )
             : null,
 
-        title: Text(widget.book.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
+        title: _bookAtlas != null
+            ? _atlasModePill()
+            : Text(widget.book.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
         actions: [
-          if (SceneAtlasRegistry.atlasForBook(widget.book.id) case final atlas?)
-            IconButton(
-              icon: const Icon(Icons.explore_outlined),
-              tooltip: '场景图解',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SceneAtlasScreen(atlas: atlas),
-                ),
-              ),
-            ),
-
           IconButton(
             icon: Icon(_searchOpen ? Icons.close : Icons.search),
             tooltip: _searchOpen ? '收起搜索' : '搜索',
@@ -367,7 +475,51 @@ class _WordListScreenState extends State<WordListScreen>
           ),
         ],
       ),
-      body: _loading
+      body: (_bookAtlas != null && _showAtlas && !searching && !_searchOpen)
+          ? (_atlasLoading
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8, left: 2),
+                        child: Text(
+                          '${widget.book.name} · ${_bookAtlas.title}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.k.t2,
+                          ),
+                        ),
+                      ),
+                      SceneAtlasView(
+                        atlas: _bookAtlas,
+                        cardsById: _atlasCardsById,
+                        plannedIds: _atlasPlannedIds,
+                        onTogglePlan: (card) async {
+                          final app = context.read<AppState>();
+                          await app.db.planWord([card.id]);
+                          if (!mounted) return;
+                          setState(() {
+                            _atlasPlannedIds = {..._atlasPlannedIds, card.id};
+                            _planned = {..._planned, card.id};
+                          });
+                          app.bumpPlan();
+                        },
+                        onOpenDetail: (card) => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => WordDetailScreen(cardId: card.id),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ))
+          : _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
@@ -873,7 +1025,10 @@ class _WordListScreenState extends State<WordListScreen>
         _searching = false;
       });
     } else {
-      setState(() => _searchOpen = true);
+      setState(() {
+        _searchOpen = true;
+        if (_bookAtlas != null) _showAtlas = false;
+      });
     }
   }
 

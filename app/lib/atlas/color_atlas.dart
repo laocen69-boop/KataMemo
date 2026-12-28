@@ -77,6 +77,17 @@ class _ColorSwatch {
   final bool metallic;
 }
 
+/// 查询某个颜色词条的真实色块数据（供背词卡助记区直接内嵌色卡预览）。
+({Color color, bool metallic})? colorSwatchForWord(String wordId) {
+  final target = wordId.trim().toLowerCase();
+  for (final list in const [_kBasicSwatches, _kShadeSwatches, _kExtraSwatches]) {
+    for (final s in list) {
+      if (s.wordId == target) return (color: s.color, metallic: s.metallic);
+    }
+  }
+  return null;
+}
+
 const List<_ColorSwatch> _kBasicSwatches = [
   _ColorSwatch(id: 'cb_merah', wordId: 'merah', label: 'Merah', shortNote: '红色', color: Color(0xFFDC2626)),
   _ColorSwatch(id: 'cb_oranye', wordId: 'oranye', label: 'Oranye', shortNote: '橙色（标准印尼语拼写）', color: Color(0xFFEA580C)),
