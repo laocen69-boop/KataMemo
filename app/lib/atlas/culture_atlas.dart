@@ -56,7 +56,7 @@ const List<AtlasPin> _kWorshipPins = [
   AtlasPin(id: 'cw_pura', x: 0.616, y: 0.080, wordId: 'pura', shortLabel: '巴厘印度教寺庙', kind: AtlasPinKind.label, displayName: 'Pura', badgeLabel: '宗教场所'),
   AtlasPin(id: 'cw_musala', x: 0.379, y: 0.178, wordId: 'musala', shortLabel: '小型祷告室（无宣礼塔）', kind: AtlasPinKind.label, displayName: 'Musala', badgeLabel: '宗教场所'),
   AtlasPin(id: 'cw_candi', x: 0.855, y: 0.178, wordId: 'candi', shortLabel: '古代石造佛塔/神庙', kind: AtlasPinKind.label, displayName: 'Candi', badgeLabel: '古迹', isMinor: true),
-  AtlasPin(id: 'cw_vihara', x: 0.140, y: 0.822, wordId: 'vihara', shortLabel: '佛寺（带金塔尖）', kind: AtlasPinKind.label, displayName: 'Vihara', badgeLabel: '宗教场所'),
+  AtlasPin(id: 'cw_vihara', x: 0.140, y: 0.822, wordId: 'vihara', shortLabel: '佛寺（白墙金钟形佛塔）', kind: AtlasPinKind.label, displayName: 'Vihara', badgeLabel: '宗教场所'),
   AtlasPin(id: 'cw_kelenteng', x: 0.616, y: 0.822, wordId: 'kelenteng', shortLabel: '华人庙宇（红瓦灯笼）', kind: AtlasPinKind.label, displayName: 'Kelenteng', badgeLabel: '宗教场所'),
   AtlasPin(id: 'cw_gereja', x: 0.371, y: 0.918, wordId: 'gereja', shortLabel: '教堂', kind: AtlasPinKind.label, displayName: 'Gereja', badgeLabel: '宗教场所'),
   AtlasPin(id: 'cw_gapura', x: 0.855, y: 0.918, wordId: 'gapura', shortLabel: '牌楼；巴厘对开石门', kind: AtlasPinKind.label, displayName: 'Gapura', badgeLabel: '门楼', isMinor: true),
