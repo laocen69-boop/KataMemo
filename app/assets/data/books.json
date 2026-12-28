@@ -1395,7 +1395,7 @@
    "id": "top_餐饮食物",
    "name": "餐饮食物",
    "parent": "top",
-   "count": 1388,
+   "count": 1389,
    "filter": {
     "topicsAny": [
      "餐饮食物"
@@ -1552,7 +1552,7 @@
    "id": "topc_交通工具",
    "name": "交通工具",
    "parent": "top",
-   "count": 100,
+   "count": 109,
    "filter": {
     "topicsAny": [
      "交通工具"
@@ -1569,7 +1569,7 @@
    "id": "top_交通出行",
    "name": "交通出行",
    "parent": "top",
-   "count": 913,
+   "count": 942,
    "filter": {
     "topicsAny": [
      "交通出行"
@@ -2587,7 +2587,7 @@
    "id": "phr_生活起居",
    "name": "短语·生活起居",
    "parent": "phr",
-   "count": 5209,
+   "count": 5218,
    "filter": {
     "tier": [
      "phrase"
