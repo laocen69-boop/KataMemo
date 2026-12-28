@@ -275,7 +275,6 @@ class SceneAtlasRegistry {
 
   /// 已上线、经真实图资核验的图解列表。
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
-    kIndonesiaUnifiedAtlas,
     kDirectionAtlas,
     kColorAtlas,
     kFamilyAtlas,
@@ -294,6 +293,7 @@ class SceneAtlasRegistry {
     kCookingAtlas,
     kCultureAtlas,
     kStreetAtlas,
+    kIndonesiaUnifiedAtlas,
   ];
 
   static Map<String, List<AtlasRef>>? _defaultRefCache;
@@ -761,7 +761,6 @@ class SceneAtlasRegistry {
     'cabai rawit': 'cabai',
     'cabe': 'cabai',
     'cili': 'cabai',
-    'lombok': 'cabai',
     'paprika': 'cabai',
     'bawang': 'bawang merah',
     'bawang bombai': 'bawang merah',

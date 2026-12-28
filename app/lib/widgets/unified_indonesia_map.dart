@@ -470,6 +470,7 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
 
     final placedLabelRects = <Rect>[];
     final placedDotRects = <Rect>[];
+    final acceptedPointIds = <String>{};
     final underLayer = <Widget>[]; // province watermarks & water labels
     final overLayer = <Widget>[];  // cities, capitals, volcanoes, islands
 
@@ -488,6 +489,31 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
       return w + 4.0;
     }
 
+    // Pre-compute visible point-feature marker rects BEFORE placing any text labels
+    // so water / island / province labels never collide with dots or volcano triangles!
+    for (final p in candidates) {
+      if (p.kind == IdnPinKind.province ||
+          p.kind == IdnPinKind.island ||
+          p.kind == IdnPinKind.water) {
+        continue;
+      }
+      final isSel = selected?.id == p.id;
+      final sc = _worldToScreen(p.x, p.y, vp);
+      final dotSz = p.kind == IdnPinKind.capital
+          ? (isSel ? 14.0 : 12.0)
+          : p.kind == IdnPinKind.provCapital
+              ? (isSel ? 11.0 : 9.0)
+              : (p.kind == IdnPinKind.volcano || p.kind == IdnPinKind.heritage)
+                  ? (isSel ? 11.5 : 9.2)
+                  : (isSel ? 8.0 : 5.4);
+      final dotRect = Rect.fromCenter(center: sc, width: dotSz + 5, height: dotSz + 5);
+      if (!isSel && collides(dotRect, placedDotRects)) continue;
+      placedDotRects.add(dotRect);
+      acceptedPointIds.add(p.id);
+      // Reserve dot space inside label collision checks too!
+      placedLabelRects.add(dotRect);
+    }
+
     for (final p in candidates) {
       final isSel = selected?.id == p.id;
       final sc = _worldToScreen(p.x, p.y, vp);
@@ -496,9 +522,11 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         final lbl = p.label.toUpperCase();
         final fs = (10.0 + (_zoom - 2.0) * 1.1).clamp(10.0, 14.5);
         final w = estimateWidth(lbl, fs, 1.5);
-        final h = fs * 1.25;
+        const h = 18.0;
         final rect = Rect.fromCenter(center: sc, width: w, height: h);
-        // Watermarks never collide against city dots — only avoid piling on top of each other
+        if (rect.left < 2 || rect.right > vp.width - 2 || rect.top < 2 || rect.bottom > vp.height - 2) {
+          if (!isSel) continue;
+        }
         if (!isSel && collides(rect.inflate(4), placedLabelRects)) continue;
         placedLabelRects.add(rect);
         underLayer.add(
@@ -547,6 +575,9 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         final w = estimateWidth(lbl, fs, isBig ? 1.1 : 0.4);
         final h = fs * 1.3;
         final rect = Rect.fromCenter(center: sc, width: w, height: h);
+        if (rect.left < 2 || rect.right > vp.width - 2 || rect.top < 2 || rect.bottom > vp.height - 2) {
+          if (!isSel) continue;
+        }
         if (!isSel && collides(rect.inflate(3), placedLabelRects)) continue;
         placedLabelRects.add(rect);
         underLayer.add(
@@ -604,13 +635,15 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
         const fs = 8.8;
         final w = estimateWidth(lbl, fs, 0.35);
         const h = fs * 1.3;
-        final rect = Rect.fromCenter(center: sc, width: w, height: h);
+        final cx = sc.dx.clamp(w / 2 + 4, vp.width - w / 2 - 4);
+        final cy = sc.dy.clamp(h / 2 + 4, vp.height - h / 2 - 4);
+        final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
         if (!isSel && collides(rect.inflate(3), placedLabelRects)) continue;
         placedLabelRects.add(rect);
         underLayer.add(
           Positioned(
-            left: sc.dx - w / 2,
-            top: sc.dy - h / 2,
+            left: cx - w / 2,
+            top: cy - h / 2,
             child: GestureDetector(
               key: ValueKey('atlas.pin-${p.id}'),
               behavior: HitTestBehavior.opaque,
@@ -667,9 +700,7 @@ class _UnifiedIndonesiaMapState extends State<UnifiedIndonesiaMap>
               : (isVolc || isHerit)
                   ? (isSel ? 11.5 : 9.2)
                   : (isSel ? 8.0 : 5.4);
-      final dotRect = Rect.fromCenter(center: sc, width: dotSz + 4, height: dotSz + 4);
-      if (!isSel && collides(dotRect, placedDotRects)) continue;
-      placedDotRects.add(dotRect);
+      if (!isSel && !acceptedPointIds.contains(p.id)) continue;
 
       final dotColor = isCap
           ? const Color(0xFFDC2626)
@@ -1171,18 +1202,11 @@ class _UnifiedIndonesiaPainter extends CustomPainter {
       }
     }
 
-    // 2. Muted neighbor landmasses (Malay Peninsula, Borneo north, PNG, Timor-Leste)
+    // 2. Borderless neighbor landmasses (flat calm silhouette — ZERO foreign border lines!)
     final nbrPath = _buildPolyPath(size, kIdnNeighborsBg);
     canvas.drawPath(
       nbrPath,
       Paint()..color = isLight ? const Color(0xFFDEE4E7) : const Color(0xFF233037),
-    );
-    canvas.drawPath(
-      nbrPath,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.5
-        ..color = isLight ? const Color(0xFFC1CBD0) : const Color(0xFF34444C),
     );
 
     // 3. Indonesian 38 provinces (L1: clean uniform sage; L2+: smooth crossfade to 4 harmonious tints!)
