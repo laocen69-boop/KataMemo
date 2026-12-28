@@ -5,21 +5,22 @@ import 'package:flutter/material.dart';
 import '../theme/k_colors.dart';
 import 'scene_atlas.dart';
 
-/// 书桌文具场景图解（绑定 `topc_学习用品`，全套 42 词 5 张图，主题覆盖率 83/83 = 100%）。
+/// 书桌文具场景图解（绑定 `topc_学习用品`，全套 6 张统一 2×4 网格 = 48 词，主题覆盖率 83/83 = 100%）。
 ///
-/// 2 大类竖向滚动陈列图（全图面纯印尼语标签与图例，亮暗双模式自适应）：
-/// - Tab 1「书写与绘图」（16 词）：
+/// 2 大类 × 3 张竖向滚动陈列图（全部严格 2×4 = 8 图标 / 页，纯印尼语图面，亮暗双模式自适应）：
+/// - Tab 1「书写与绘图」（24 词）：
 ///   - 书桌书写（`Meja Tulis`）：`buku`/`kamus`/`kertas`/`pensil`/`pena`/`penggaris`/`penghapus`/`rautan`（8 词）；
 ///   - 绘图美术（`Gambar & Warna`）：`jangka`/`busur derajat`/`pensil warna`/`krayon`/`cat air`/`kuas`/`palet`/`tinta`（8 词）；
-/// - Tab 2「收纳与教室」（26 词）：
+///   - 书桌进阶（`Meja Belajar`）：`lampu belajar`/`kursi belajar`/`pensil mekanik`/`penggaris segitiga`/`spidol papan tulis`/`penghapus papan tulis`/`lem stik`/`catatan tempel`（8 词）；
+/// - Tab 2「收纳与教室」（24 词）：
 ///   - 剪裁收纳（`Alat Tulis`）：`gunting`/`stapler`/`klip`/`lem`/`lakban`/`spidol`/`map`/`kotak pensil`（8 词）；
 ///   - 教室办公（`Kelas & Kantor`）：`tas`/`papan tulis`/`kapur tulis`/`kalkulator`/`stempel`/`pita koreksi`/`globe`/`proyektor`（8 词）；
-///   - 桌面与活页（`Meja & Binder`）：`binder`/`papan klip`/`pelubang kertas`/`stabilo`/`paku payung`/`stiker`/`pembatas buku`/`kalender meja`/`lampu belajar`/`kursi belajar`（10 词）。
+///   - 活页与小物（`Binder & Meja`）：`binder`/`papan klip`/`pelubang kertas`/`stabilo`/`paku payung`/`stiker`/`pembatas buku`/`kalender meja`（8 词）。
 final SceneAtlas kStationeryAtlas = SceneAtlas(
   id: 'id_stationery',
   bookId: 'topc_学习用品',
   title: '书桌文具',
-  subtitle: '书写与绘图（16 词）· 收纳与教室（26 词），上下滚动一览',
+  subtitle: '书写与绘图（24 词）· 收纳与教室（24 词），全套统一 2×4',
   sourceNote: '无文字教学插画（按 KBBI 规范词形标注；其余同主题词通过别名直连）',
   views: [
     AtlasViewSpec(
@@ -55,6 +56,20 @@ final SceneAtlas kStationeryAtlas = SceneAtlas(
             isLight: Theme.of(ctx).brightness == Brightness.light,
           ),
           pins: _kArtPins,
+        ),
+        AtlasViewSpec(
+          id: 'study2',
+          label: 'Meja Belajar · 书桌进阶',
+          aspectRatio: 0.96,
+          assetPath: 'assets/atlas/stationery_study2.png',
+          primaryLegendLabel: 'Utama',
+          minorLegendLabel: 'Detail',
+          painterBuilder: (ctx) => _StationeryCalloutPainter(
+            anchors: _kStudy2Anchors,
+            k: ctx.k,
+            isLight: Theme.of(ctx).brightness == Brightness.light,
+          ),
+          pins: _kStudy2Pins,
         ),
       ],
     ),
@@ -94,7 +109,7 @@ final SceneAtlas kStationeryAtlas = SceneAtlas(
         ),
         AtlasViewSpec(
           id: 'study',
-          label: 'Meja & Binder · 桌面与活页',
+          label: 'Binder & Meja · 活页与小物',
           aspectRatio: 0.96,
           assetPath: 'assets/atlas/stationery_study.png',
           primaryLegendLabel: 'Utama',
@@ -205,31 +220,50 @@ const List<_StLeader> _kClassroomAnchors = [
   (px: 0.850, py: 0.935, ax: 0.850, ay: 0.675, top: false, minor: true), // proyektor
 ];
 
-// ── 视角 5：桌面与活页（10 词，5 上 + 5 下，补齐学习用品至 83/83 = 100%）──
+// ── 视角 5：活页与小物（严格 2×4 = 8 词，4 上 + 4 下）──
 const List<AtlasPin> _kStudyPins = [
-  AtlasPin(id: 'ss_binder', x: 0.115, y: 0.065, wordId: 'binder', shortLabel: '活页夹；装订器', kind: AtlasPinKind.label, displayName: 'Binder', badgeLabel: '收纳'),
-  AtlasPin(id: 'ss_punch', x: 0.500, y: 0.065, wordId: 'pelubang kertas', shortLabel: '打孔机', kind: AtlasPinKind.label, displayName: 'Pelubang Kertas', badgeLabel: '工具'),
-  AtlasPin(id: 'ss_pin', x: 0.885, y: 0.065, wordId: 'paku payung', shortLabel: '图钉；大头钉', kind: AtlasPinKind.label, displayName: 'Paku Payung', badgeLabel: '收纳', isMinor: true),
-  AtlasPin(id: 'ss_clipb', x: 0.307, y: 0.155, wordId: 'papan klip', shortLabel: '剪贴板；垫板', kind: AtlasPinKind.label, displayName: 'Papan Klip', badgeLabel: '收纳', isMinor: true),
-  AtlasPin(id: 'ss_stab', x: 0.693, y: 0.155, wordId: 'stabilo', shortLabel: '荧光笔（品牌词通用化）', kind: AtlasPinKind.label, displayName: 'Stabilo', badgeLabel: '书写'),
-  AtlasPin(id: 'ss_stiker', x: 0.115, y: 0.845, wordId: 'stiker', shortLabel: '贴纸；不干胶', kind: AtlasPinKind.label, displayName: 'Stiker', badgeLabel: '文具', isMinor: true),
-  AtlasPin(id: 'ss_kal', x: 0.500, y: 0.845, wordId: 'kalender meja', shortLabel: '台历', kind: AtlasPinKind.label, displayName: 'Kalender Meja', badgeLabel: '桌面', isMinor: true),
-  AtlasPin(id: 'ss_kursi', x: 0.885, y: 0.845, wordId: 'kursi belajar', shortLabel: '学习椅', kind: AtlasPinKind.label, displayName: 'Kursi Belajar', badgeLabel: '桌面'),
-  AtlasPin(id: 'ss_bmark', x: 0.307, y: 0.935, wordId: 'pembatas buku', shortLabel: '书签', kind: AtlasPinKind.label, displayName: 'Pembatas Buku', badgeLabel: '阅读'),
-  AtlasPin(id: 'ss_lampu', x: 0.693, y: 0.935, wordId: 'lampu belajar', shortLabel: '台灯；学习灯', kind: AtlasPinKind.label, displayName: 'Lampu Belajar', badgeLabel: '桌面'),
+  AtlasPin(id: 'ss_binder', x: 0.150, y: 0.065, wordId: 'binder', shortLabel: '活页夹；装订器', kind: AtlasPinKind.label, displayName: 'Binder', badgeLabel: '收纳'),
+  AtlasPin(id: 'ss_punch', x: 0.617, y: 0.065, wordId: 'pelubang kertas', shortLabel: '打孔机', kind: AtlasPinKind.label, displayName: 'Pelubang Kertas', badgeLabel: '工具'),
+  AtlasPin(id: 'ss_clipb', x: 0.383, y: 0.155, wordId: 'papan klip', shortLabel: '剪贴板；垫板', kind: AtlasPinKind.label, displayName: 'Papan Klip', badgeLabel: '收纳', isMinor: true),
+  AtlasPin(id: 'ss_stab', x: 0.850, y: 0.155, wordId: 'stabilo', shortLabel: '荧光笔（品牌词通用化）', kind: AtlasPinKind.label, displayName: 'Stabilo', badgeLabel: '书写'),
+  AtlasPin(id: 'ss_pin', x: 0.150, y: 0.845, wordId: 'paku payung', shortLabel: '图钉；大头钉', kind: AtlasPinKind.label, displayName: 'Paku Payung', badgeLabel: '收纳', isMinor: true),
+  AtlasPin(id: 'ss_bmark', x: 0.617, y: 0.845, wordId: 'pembatas buku', shortLabel: '书签', kind: AtlasPinKind.label, displayName: 'Pembatas Buku', badgeLabel: '阅读'),
+  AtlasPin(id: 'ss_stiker', x: 0.383, y: 0.935, wordId: 'stiker', shortLabel: '贴纸；不干胶', kind: AtlasPinKind.label, displayName: 'Stiker', badgeLabel: '文具', isMinor: true),
+  AtlasPin(id: 'ss_kal', x: 0.850, y: 0.935, wordId: 'kalender meja', shortLabel: '台历', kind: AtlasPinKind.label, displayName: 'Kalender Meja', badgeLabel: '桌面', isMinor: true),
 ];
 
 const List<_StLeader> _kStudyAnchors = [
-  (px: 0.115, py: 0.065, ax: 0.115, ay: 0.305, top: true, minor: false), // binder
-  (px: 0.500, py: 0.065, ax: 0.500, ay: 0.315, top: true, minor: false), // pelubang kertas
-  (px: 0.885, py: 0.065, ax: 0.892, ay: 0.328, top: true, minor: true), // paku payung
-  (px: 0.307, py: 0.155, ax: 0.307, ay: 0.305, top: true, minor: true), // papan klip
-  (px: 0.693, py: 0.155, ax: 0.693, ay: 0.310, top: true, minor: false), // stabilo
-  (px: 0.115, py: 0.845, ax: 0.115, ay: 0.695, top: false, minor: true), // stiker
-  (px: 0.500, py: 0.845, ax: 0.500, ay: 0.695, top: false, minor: true), // kalender meja
-  (px: 0.885, py: 0.845, ax: 0.885, ay: 0.705, top: false, minor: false), // kursi belajar
-  (px: 0.307, py: 0.935, ax: 0.285, ay: 0.680, top: false, minor: false), // pembatas buku
-  (px: 0.693, py: 0.935, ax: 0.702, ay: 0.708, top: false, minor: false), // lampu belajar
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.280, top: true, minor: false), // binder
+  (px: 0.617, py: 0.065, ax: 0.617, ay: 0.288, top: true, minor: false), // pelubang kertas
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.255, top: true, minor: true), // papan klip
+  (px: 0.850, py: 0.155, ax: 0.850, ay: 0.295, top: true, minor: false), // stabilo
+  (px: 0.150, py: 0.845, ax: 0.185, ay: 0.695, top: false, minor: true), // paku payung
+  (px: 0.617, py: 0.845, ax: 0.608, ay: 0.695, top: false, minor: false), // pembatas buku
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.730, top: false, minor: true), // stiker
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.705, top: false, minor: true), // kalender meja
+];
+
+// ── 视角 6：书桌进阶（严格 2×4 = 8 词，4 上 + 4 下）──
+const List<AtlasPin> _kStudy2Pins = [
+  AtlasPin(id: 's2_lampu', x: 0.150, y: 0.065, wordId: 'lampu belajar', shortLabel: '台灯；学习灯', kind: AtlasPinKind.label, displayName: 'Lampu Belajar', badgeLabel: '桌面'),
+  AtlasPin(id: 's2_mekanik', x: 0.617, y: 0.065, wordId: 'pensil mekanik', shortLabel: '自动铅笔', kind: AtlasPinKind.label, displayName: 'Pensil Mekanik', badgeLabel: '书写'),
+  AtlasPin(id: 's2_kursi', x: 0.383, y: 0.155, wordId: 'kursi belajar', shortLabel: '学习椅', kind: AtlasPinKind.label, displayName: 'Kursi Belajar', badgeLabel: '桌面'),
+  AtlasPin(id: 's2_segitiga', x: 0.850, y: 0.155, wordId: 'penggaris segitiga', shortLabel: '三角尺', kind: AtlasPinKind.label, displayName: 'Penggaris Segitiga', badgeLabel: '绘图', isMinor: true),
+  AtlasPin(id: 's2_spidolp', x: 0.150, y: 0.845, wordId: 'spidol papan tulis', shortLabel: '白板笔', kind: AtlasPinKind.label, displayName: 'Spidol Papan Tulis', badgeLabel: '教室'),
+  AtlasPin(id: 's2_lemstik', x: 0.617, y: 0.845, wordId: 'lem stik', shortLabel: '固体胶棒', kind: AtlasPinKind.label, displayName: 'Lem Stik', badgeLabel: '文具', isMinor: true),
+  AtlasPin(id: 's2_hapusp', x: 0.383, y: 0.935, wordId: 'penghapus papan tulis', shortLabel: '黑板擦；白板擦', kind: AtlasPinKind.label, displayName: 'Penghapus Papan', badgeLabel: '教室', isMinor: true),
+  AtlasPin(id: 's2_tempel', x: 0.850, y: 0.935, wordId: 'catatan tempel', shortLabel: '便利贴', kind: AtlasPinKind.label, displayName: 'Catatan Tempel', badgeLabel: '书写'),
+];
+
+const List<_StLeader> _kStudy2Anchors = [
+  (px: 0.150, py: 0.065, ax: 0.150, ay: 0.258, top: true, minor: false), // lampu belajar
+  (px: 0.617, py: 0.065, ax: 0.625, ay: 0.335, top: true, minor: false), // pensil mekanik
+  (px: 0.383, py: 0.155, ax: 0.383, ay: 0.268, top: true, minor: false), // kursi belajar
+  (px: 0.850, py: 0.155, ax: 0.818, ay: 0.340, top: true, minor: true), // penggaris segitiga
+  (px: 0.150, py: 0.845, ax: 0.150, ay: 0.680, top: false, minor: false), // spidol papan tulis
+  (px: 0.617, py: 0.845, ax: 0.592, ay: 0.705, top: false, minor: true), // lem stik
+  (px: 0.383, py: 0.935, ax: 0.383, ay: 0.700, top: false, minor: true), // penghapus papan tulis
+  (px: 0.850, py: 0.935, ax: 0.850, ay: 0.700, top: false, minor: false), // catatan tempel
 ];
 
 class _StationeryCalloutPainter extends CustomPainter {
