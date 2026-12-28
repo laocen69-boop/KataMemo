@@ -934,14 +934,14 @@ class _WebAudioPackSheetState extends State<_WebAudioPackSheet> {
               FilledButton.icon(
                 onPressed: () => _download(0, 11),
                 icon: const Icon(Icons.bolt_rounded),
-                label: const Text('下载核心高频词语音（t1–t4，约 6 MB）'),
+                label: const Text('下载前 12 个语音分片（约 174 MB）'),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () =>
                     _download(0, AudioService.instance.webTotalShards - 1),
                 icon: const Icon(Icons.cloud_download_outlined),
-                label: const Text('下载全库离线语音（9.7 万词，约 220 MB）'),
+                label: const Text('下载全库离线语音（16 分片，约 233 MB）'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -1011,11 +1011,15 @@ void _showTelemetryPreview(BuildContext context) {
             ),
             child: SelectableText(
               '{\n'
-              '  "event": "study_active",\n'
-              '  "uid": "随机生成的匿名编号（非设备号）",\n'
+              '  "event": "app_open / study_active",\n'
+              '  "uid": "本机随机匿名编号（非设备号）",\n'
+              '  "ver": "$kAppVersion",\n'
+              '  "build": "$kBuildNumber",\n'
               '  "platform": "android / web",\n'
-              '  "today": 20,\n'
-              '  "streak": 3\n'
+              '  "learned": 120,  // 仅 study_active\n'
+              '  "streak": 3,     // 仅 study_active\n'
+              '  "today": 20,     // 仅 study_active\n'
+              '  "ts": 1735360000000\n'
               '}',
               style: TextStyle(
                 fontFamily: 'monospace',

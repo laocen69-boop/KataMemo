@@ -388,6 +388,134 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
     return dir;
   }
 
+  Future<bool> _confirmAnonymousUpload(Map<String, Object?> payload) async {
+    final meta = (payload['meta'] as Map?)?.cast<String, Object?>() ?? const {};
+    final srsCount = (payload['srs'] as List?)?.length ?? 0;
+    final logCount = (payload['logs'] as List?)?.length ?? 0;
+    final pid = '${meta['participantId'] ?? '未填写'}';
+    final prettyJson = const JsonEncoder.withIndent('  ').convert(payload);
+    var agreed = false;
+    var showRaw = false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) {
+          final k = ctx.k;
+          return AlertDialog(
+            key: const Key('exp.uploadConsentDialog'),
+            backgroundColor: k.surface,
+            surfaceTintColor: Colors.transparent,
+            title: const Text(
+              '发送前核对与加密说明',
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+            ),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '本次仅上传以下匿名研究数据，不含 IP、账号、手机号、API Key、笔记或自建词：',
+                            style: TextStyle(fontSize: 12.5, height: 1.45, color: k.t2),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: k.alt,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '• 匿名编号：$pid\n'
+                              '• 卡片排期：$srsCount 条\n'
+                              '• 复习日志：$logCount 条\n'
+                              '• 加密方式：客户端 RSA-OAEP-2048 公钥端到端加密 + HMAC-SHA256 完整性校验\n'
+                              '• 服务器权限：仅接收并保存密文信封，无法解密（私钥仅研究者本地持有）',
+                              style: TextStyle(fontSize: 12, height: 1.5, color: k.text),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            key: const Key('exp.toggleRawPreviewBtn'),
+                            onPressed: () => setModal(() => showRaw = !showRaw),
+                            icon: Icon(
+                              showRaw ? Icons.expand_less : Icons.code_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              showRaw ? '收起完整明文 JSON' : '查看完整明文 JSON',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                          if (showRaw)
+                            Container(
+                              width: double.infinity,
+                              constraints: const BoxConstraints(maxHeight: 160),
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: k.bg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: k.border, width: 0.8),
+                              ),
+                              child: SingleChildScrollView(
+                                child: SelectableText(
+                                  prettyJson,
+                                  style: TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 10.5,
+                                    height: 1.35,
+                                    color: k.text,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  CheckboxListTile(
+                    key: const Key('exp.uploadConsentCheckbox'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: agreed,
+                    onChanged: (v) => setModal(() => agreed = v ?? false),
+                    title: Text(
+                      '我已核对以上发送内容与端到端加密方式，自愿匿名提交',
+                      style: TextStyle(fontSize: 12.5, height: 1.35, color: k.text),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                key: const Key('exp.confirmUploadBtn'),
+                onPressed: agreed ? () => Navigator.of(ctx).pop(true) : null,
+                child: const Text('加密并发送'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    return confirmed == true;
+  }
+
   Future<void> _uploadAnonymous() async {
     final db = _expDb;
     if (db == null || _uploading) return;
@@ -399,6 +527,9 @@ class _ExpScreenState extends State<ExpScreen> with WidgetsBindingObserver {
         now: now,
         refreshedCovariates: cov,
       );
+      if (!mounted) return;
+      final ok = await _confirmAnonymousUpload(payload);
+      if (!ok || !mounted) return;
       final submitFn = widget.submitter ?? ExpUploader.submitPayload;
       final res = await submitFn(payload);
       if (res.ok && res.receiptId != null) {

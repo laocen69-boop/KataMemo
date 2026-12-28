@@ -24,6 +24,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'exp_crypto.dart';
 import 'exp_scheduler.dart';
 import 'platform/io_shim.dart';
 import 'version.dart';
@@ -1044,6 +1045,7 @@ class ExpUploader {
     Map<String, Object?> payload, {
     String endpointUrl = kExpDefaultSubmitUrl,
     Duration timeout = const Duration(seconds: 15),
+    bool encrypt = true,
   }) async {
     final uri = Uri.tryParse(endpointUrl);
     if (uri == null ||
@@ -1057,7 +1059,8 @@ class ExpUploader {
       );
     }
 
-    final payloadJson = jsonEncode(payload);
+    final wireObj = encrypt ? encryptExpPayload(payload) : payload;
+    final payloadJson = jsonEncode(wireObj);
     final checksum = sha256Hex(payloadJson);
     final bodyBytes = utf8.encode(payloadJson);
 
