@@ -68,7 +68,7 @@ class _WordListScreenState extends State<WordListScreen>
 
   late final SceneAtlas? _bookAtlas =
       SceneAtlasRegistry.atlasForBook(widget.book.id);
-  late bool _showAtlas = _bookAtlas != null;
+  late bool _showAtlas = false;
   Map<String, WordCard> _atlasCardsById = const {};
   Set<String> _atlasPlannedIds = const {};
   bool _atlasLoading = false;
@@ -155,6 +155,9 @@ class _WordListScreenState extends State<WordListScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          seg('单词', !_showAtlas, () {
+            if (_showAtlas) setState(() => _showAtlas = false);
+          }),
           seg('图解', _showAtlas, () {
             if (!_showAtlas) {
               setState(() {
@@ -166,9 +169,6 @@ class _WordListScreenState extends State<WordListScreen>
               });
               _ensureAtlasLoaded();
             }
-          }),
-          seg('单词', !_showAtlas, () {
-            if (_showAtlas) setState(() => _showAtlas = false);
           }),
         ],
       ),
@@ -478,45 +478,26 @@ class _WordListScreenState extends State<WordListScreen>
       body: (_bookAtlas != null && _showAtlas && !searching && !_searchOpen)
           ? (_atlasLoading
               ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8, left: 2),
-                        child: Text(
-                          '${widget.book.name} · ${_bookAtlas.title}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: context.k.t2,
-                          ),
-                        ),
-                      ),
-                      SceneAtlasView(
-                        atlas: _bookAtlas,
-                        cardsById: _atlasCardsById,
-                        plannedIds: _atlasPlannedIds,
-                        onTogglePlan: (card) async {
-                          final app = context.read<AppState>();
-                          await app.db.planWord([card.id]);
-                          if (!mounted) return;
-                          setState(() {
-                            _atlasPlannedIds = {..._atlasPlannedIds, card.id};
-                            _planned = {..._planned, card.id};
-                          });
-                          app.bumpPlan();
-                        },
-                        onOpenDetail: (card) => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => WordDetailScreen(cardId: card.id),
-                          ),
-                        ),
-                      ),
-                    ],
+              : SceneAtlasView(
+                  atlas: _bookAtlas,
+                  headerText: '${widget.book.name} · ${_bookAtlas.title}',
+                  cardsById: _atlasCardsById,
+                  plannedIds: _atlasPlannedIds,
+                  floatingBottomCard: true,
+                  onTogglePlan: (card) async {
+                    final app = context.read<AppState>();
+                    await app.db.planWord([card.id]);
+                    if (!mounted) return;
+                    setState(() {
+                      _atlasPlannedIds = {..._atlasPlannedIds, card.id};
+                      _planned = {..._planned, card.id};
+                    });
+                    app.bumpPlan();
+                  },
+                  onOpenDetail: (card) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WordDetailScreen(cardId: card.id),
+                    ),
                   ),
                 ))
           : _loading

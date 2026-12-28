@@ -15,6 +15,7 @@ import 'family_atlas.dart';
 import 'food_atlas.dart';
 import 'home_atlas.dart';
 import 'indonesia_map_atlas.dart';
+import 'indonesia_region_atlases.dart';
 import 'kitchen_atlas.dart';
 import 'number_atlas.dart';
 import 'produce_atlas.dart';
@@ -267,6 +268,13 @@ class SceneAtlasRegistry {
   /// 已上线、经真实图资核验的图解列表。
   static final List<SceneAtlas> kSceneAtlases = <SceneAtlas>[
     kIndonesiaMapAtlas,
+    kJavaBaliMapAtlas,
+    kSumatraMapAtlas,
+    kKalimantanMapAtlas,
+    kSulawesiMapAtlas,
+    kNusaTenggaraMapAtlas,
+    kMalukuPapuaMapAtlas,
+    kIndonesiaNatureMapAtlas,
     kDirectionAtlas,
     kColorAtlas,
     kFamilyAtlas,
@@ -386,9 +394,12 @@ class SceneAtlasRegistry {
     String bookId, {
     List<SceneAtlas>? atlases,
   }) {
+    final normalized = (bookId == 'pkp_all' || bookId == 'prop')
+        ? 'pk_place'
+        : bookId;
     final list = atlases ?? kSceneAtlases;
     for (final a in list) {
-      if (a.bookId == bookId) return a;
+      if (a.bookId == normalized) return a;
     }
     return null;
   }

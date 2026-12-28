@@ -12,7 +12,7 @@ import 'scene_atlas.dart';
 /// 全部标点已通过 `SceneAtlasRegistry.findOverlappingPins` 零重叠校验。
 final SceneAtlas kIndonesiaMapAtlas = SceneAtlas(
   id: 'id_archipelago_map',
-  bookId: 'prop',
+  bookId: 'pk_place',
   title: '印尼群岛地图',
   subtitle: '岛屿、首都与重点城市分层标绘',
   sourceNote: 'Natural Earth 50m 海岸线（Public Domain / CC0），标点按 WGS-84 经纬度投影',

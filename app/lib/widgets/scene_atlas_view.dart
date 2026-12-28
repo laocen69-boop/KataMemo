@@ -1,6 +1,6 @@
 library;
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -29,6 +29,8 @@ class SceneAtlasView extends StatefulWidget {
     this.onTogglePlan,
     this.onOpenDetail,
     this.previewOnly = false,
+    this.floatingBottomCard = false,
+    this.headerText,
   });
 
   final SceneAtlas atlas;
@@ -45,14 +47,81 @@ class SceneAtlasView extends StatefulWidget {
   /// 只渲染当前视角完整图面 + 全套标注（高亮当前词），无视角 Tab、无底部词卡、无手势拦截。
   final bool previewOnly;
 
+  /// 整页图解模式：内部自带可滑动图面区 + 底部固定悬浮可折叠词卡，
+  /// 不管图面滑到哪、放大到哪，当前选中词卡始终贴底触手可及。
+  final bool floatingBottomCard;
+
+  /// 可选顶部标题小字（在 `floatingBottomCard` 模式下置于滑动区顶部）。
+  final String? headerText;
+
   @override
   State<SceneAtlasView> createState() => _SceneAtlasViewState();
 }
 
 class _SceneAtlasViewState extends State<SceneAtlasView> {
   final TransformationController _zoomCtl = TransformationController();
+  final Set<int> _activePointers = <int>{};
+  Timer? _pinchArmTimer;
+  Timer? _zoomHintTimer;
+  bool _pinchArmed = false;
+  bool _zoomUnlocked = false;
+  bool _multiTouchInGesture = false;
+  String? _zoomHint;
+  bool _cardExpanded = false;
   late int _viewIndex;
   String? _selectedPinId;
+
+  void _showZoomHint(String msg, {Duration duration = const Duration(milliseconds: 2400)}) {
+    _zoomHintTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _zoomHint = msg);
+    _zoomHintTimer = Timer(duration, () {
+      if (mounted) setState(() => _zoomHint = null);
+    });
+  }
+
+  void _resetZoomAndLock() {
+    _pinchArmTimer?.cancel();
+    _pinchArmed = false;
+    _zoomCtl.value = Matrix4.identity();
+    if (_zoomUnlocked) {
+      setState(() => _zoomUnlocked = false);
+    }
+  }
+
+  void _handlePointerDown(PointerDownEvent e) {
+    _activePointers.add(e.pointer);
+    if (_activePointers.length >= 2 && !_multiTouchInGesture) {
+      _multiTouchInGesture = true;
+      if (!_zoomUnlocked) {
+        if (_pinchArmed) {
+          _pinchArmTimer?.cancel();
+          _pinchArmed = false;
+          setState(() => _zoomUnlocked = true);
+          _showZoomHint('已解锁缩放 · 缩回原样自动上锁');
+        } else {
+          _pinchArmed = true;
+          _pinchArmTimer?.cancel();
+          _pinchArmTimer = Timer(const Duration(seconds: 4), () {
+            _pinchArmed = false;
+          });
+          _showZoomHint('再双指捏合一次解锁缩放');
+        }
+      }
+    }
+  }
+
+  void _handlePointerUpOrCancel(PointerEvent e) {
+    _activePointers.remove(e.pointer);
+    if (_activePointers.isEmpty) {
+      _multiTouchInGesture = false;
+      if (_zoomUnlocked && _zoomCtl.value.getMaxScaleOnAxis() <= 1.02) {
+        _zoomCtl.value = Matrix4.identity();
+        setState(() => _zoomUnlocked = false);
+        _showZoomHint('已恢复原样并重新锁定', duration: const Duration(milliseconds: 1600));
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -92,6 +161,8 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
 
   @override
   void dispose() {
+    _pinchArmTimer?.cancel();
+    _zoomHintTimer?.cancel();
     _zoomCtl.dispose();
     super.dispose();
   }
@@ -129,9 +200,23 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     final selectedCard =
         selectedPin != null ? widget.cardsById[selectedPin.wordId] : null;
 
-    return Column(
+    final topBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.headerText != null && widget.headerText!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8, left: 2),
+            child: Text(
+              widget.headerText!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: context.k.t2,
+              ),
+            ),
+          ),
         if (widget.atlas.views.length > 1) ...[
           SegmentedPillBar(
             activeIndex: _viewIndex,
@@ -142,6 +227,8 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
               setState(() {
                 _viewIndex = i;
                 _zoomCtl.value = Matrix4.identity();
+                _zoomUnlocked = false;
+                _pinchArmed = false;
                 final nextPins = widget.atlas.views[i].pins;
                 _selectedPinId = nextPins.isNotEmpty ? nextPins.first.id : null;
               });
@@ -152,9 +239,11 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
           view.customBuilder!(context, widget.initialWordId)
         else ...[
           _canvasCard(context, view, selectedPin),
-          const SizedBox(height: 12),
-          if (selectedPin != null)
-            _selectedWordCard(context, selectedPin, pinNo, selectedCard),
+          if (!widget.floatingBottomCard) ...[
+            const SizedBox(height: 12),
+            if (selectedPin != null)
+              _selectedWordCard(context, selectedPin, pinNo, selectedCard),
+          ],
         ],
         if (widget.atlas.sourceNote.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -168,6 +257,24 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
             ),
           ),
         ],
+      ],
+    );
+
+    if (!widget.floatingBottomCard) return topBody;
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            physics: _zoomUnlocked
+                ? const NeverScrollableScrollPhysics()
+                : const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+            child: topBody,
+          ),
+        ),
+        if (view.customBuilder == null && selectedPin != null)
+          _floatingBottomDock(context, selectedPin, pinNo, selectedCard),
       ],
     );
   }
@@ -246,39 +353,78 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
         children: [
           AspectRatio(
             aspectRatio: view.aspectRatio,
-            child: LayoutBuilder(
-              builder: (ctx, constraints) {
-                final w = constraints.maxWidth;
-                final h = constraints.maxHeight;
-                return InteractiveViewer(
-                  transformationController: _zoomCtl,
-                  minScale: 1.0,
-                  maxScale: 3.0,
-                  child: SizedBox(
-                    width: w,
-                    height: h,
-                    child: Stack(
-                      children: [
-                        // 底图单独进 RepaintBoundary：点切换标点时不重绘底图
-                        Positioned.fill(
-                          child: RepaintBoundary(
-                            child: _buildBackground(ctx, view),
+            child: Listener(
+              onPointerDown: _handlePointerDown,
+              onPointerUp: _handlePointerUpOrCancel,
+              onPointerCancel: _handlePointerUpOrCancel,
+              child: LayoutBuilder(
+                builder: (ctx, constraints) {
+                  final w = constraints.maxWidth;
+                  final h = constraints.maxHeight;
+                  return Stack(
+                    children: [
+                      InteractiveViewer(
+                        transformationController: _zoomCtl,
+                        panEnabled: _zoomUnlocked,
+                        scaleEnabled: _zoomUnlocked,
+                        minScale: 1.0,
+                        maxScale: 3.0,
+                        child: SizedBox(
+                          width: w,
+                          height: h,
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: RepaintBoundary(
+                                  child: _buildBackground(ctx, view),
+                                ),
+                              ),
+                              for (var i = 0; i < view.pins.length; i++)
+                                _buildPin(
+                                  ctx,
+                                  pin: view.pins[i],
+                                  number: i + 1,
+                                  canvasWidth: w,
+                                  canvasHeight: h,
+                                  selected: selectedPin?.id == view.pins[i].id,
+                                ),
+                            ],
                           ),
                         ),
-                        for (var i = 0; i < view.pins.length; i++)
-                          _buildPin(
-                            ctx,
-                            pin: view.pins[i],
-                            number: i + 1,
-                            canvasWidth: w,
-                            canvasHeight: h,
-                            selected: selectedPin?.id == view.pins[i].id,
+                      ),
+                      if (_zoomHint != null)
+                        Positioned(
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
+                          child: IgnorePointer(
+                            child: Center(
+                              child: Container(
+                                key: const ValueKey('atlas.zoomHintPill'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  _zoomHint!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           Container(
@@ -354,7 +500,29 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
                 ],
                 const SizedBox(width: 6),
                 GestureDetector(
-                  onTap: () => _zoomCtl.value = Matrix4.identity(),
+                  key: const ValueKey('atlas.zoomLockBtn'),
+                  onTap: () {
+                    if (_zoomUnlocked) {
+                      _resetZoomAndLock();
+                      _showZoomHint('已锁定缩放，可顺滑上下滑动',
+                          duration: const Duration(milliseconds: 1600));
+                    } else {
+                      setState(() => _zoomUnlocked = true);
+                      _showZoomHint('已解锁缩放 · 缩回原样自动上锁');
+                    }
+                  },
+                  child: Text(
+                    _zoomUnlocked ? '解锁中' : '锁定',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _zoomUnlocked ? Colors.orange.shade700 : k.nT2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: _resetZoomAndLock,
                   child: Text(
                     '重置视角',
                     style: TextStyle(
@@ -887,6 +1055,234 @@ class _SceneAtlasViewState extends State<SceneAtlasView> {
     );
   }
 
+  Widget _floatingBottomDock(
+    BuildContext context,
+    AtlasPin pin,
+    int number,
+    WordCard? card,
+  ) {
+    final k = context.k;
+    final planned = card != null && widget.plannedIds.contains(card.id);
+    final audio = card?.audioArdi ?? card?.audioHuman;
+    final displayWord = card?.word ?? pin.displayName ?? pin.wordId;
+    final zhText = card?.zh ?? (pin.shortLabel ?? '词库中未找到该词条');
+    final hasDrillDown = pin.drillDownBookId != null &&
+        SceneAtlasRegistry.atlasForBook(pin.drillDownBookId!) != null;
+
+    return Container(
+      key: const ValueKey('atlas.floatingBottomCard'),
+      decoration: BoxDecoration(
+        color: k.surface,
+        border: Border(top: BorderSide(color: k.line, width: 0.8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _cardExpanded = !_cardExpanded),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: k.tint,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              pin.kind == AtlasPinKind.numbered
+                                  ? '#$number'
+                                  : pin.kindLabel,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: k.deep,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  displayWord,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: k.text,
+                                  ),
+                                ),
+                                Text(
+                                  zhText,
+                                  maxLines: _cardExpanded ? 4 : 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: k.t2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (card != null) ...[
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: '朗读发音',
+                      icon: Icon(Icons.volume_up_rounded,
+                          size: 20, color: kSpeakGreen),
+                      onPressed: () => unawaited(
+                        AudioService.instance.playCard(
+                          audio: audio,
+                          parts: card.audioParts,
+                          word: card.word,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: planned ? '已在记忆中' : '加入记忆',
+                      icon: Icon(
+                        planned
+                            ? Icons.check_circle_rounded
+                            : Icons.add_circle_outline_rounded,
+                        size: 20,
+                        color: planned ? k.brand : k.deep,
+                      ),
+                      onPressed: planned || widget.onTogglePlan == null
+                          ? null
+                          : () => widget.onTogglePlan!(card),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: widget.onOpenDetail == null
+                          ? null
+                          : () => widget.onOpenDetail!(card),
+                      child: const Text(
+                        '详情',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (hasDrillDown && _cardExpanded) ...[
+                const SizedBox(height: 8),
+                Builder(builder: (ctx) {
+                  final sub =
+                      SceneAtlasRegistry.atlasForBook(pin.drillDownBookId!)!;
+                  return SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: kSpeakGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onPressed: () => Navigator.of(ctx).push(
+                        MaterialPageRoute(
+                          builder: (_) => SceneAtlasScreen(atlas: sub),
+                        ),
+                      ),
+                      icon: const Icon(Icons.zoom_in_map_rounded, size: 16),
+                      label: Text(
+                        '展开${sub.title} ▸',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ] else if (hasDrillDown) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Builder(builder: (ctx) {
+                    final sub =
+                        SceneAtlasRegistry.atlasForBook(pin.drillDownBookId!)!;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => Navigator.of(ctx).push(
+                        MaterialPageRoute(
+                          builder: (_) => SceneAtlasScreen(atlas: sub),
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: k.tint,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.zoom_in_map_rounded,
+                                size: 14, color: k.deep),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                '展开${sub.title} ▸',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: k.deep,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _selectedWordCard(
     BuildContext context,
     AtlasPin pin,
@@ -1198,18 +1594,16 @@ class _SceneAtlasScreenState extends State<SceneAtlasScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-              child: SceneAtlasView(
-                atlas: widget.atlas,
-                cardsById: _cardsById,
-                plannedIds: _plannedIds,
-                initialWordId: widget.initialWordId,
-                onTogglePlan: _planCard,
-                onOpenDetail: (card) => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => WordDetailScreen(cardId: card.id),
-                  ),
+          : SceneAtlasView(
+              atlas: widget.atlas,
+              cardsById: _cardsById,
+              plannedIds: _plannedIds,
+              initialWordId: widget.initialWordId,
+              floatingBottomCard: true,
+              onTogglePlan: _planCard,
+              onOpenDetail: (card) => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => WordDetailScreen(cardId: card.id),
                 ),
               ),
             ),
